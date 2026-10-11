@@ -1,38 +1,47 @@
 # CodeGuardian
 
-CodeGuardian is an AI-assisted code review system developed as a Final Degree Project. It connects static analysis, CI/CD automation and controlled developer review in a single workflow.
+CodeGuardian is an AI-assisted code review prototype developed as a Final Degree Project. It connects static analysis, CI automation, model-backed proposal generation and controlled developer review in one reproducible workflow.
 
-The system addresses a common limitation of static-analysis tools: SonarQube can detect issues in a software project, but interpreting and correcting those issues still requires considerable developer time. CodeGuardian coordinates the review process, prepares the relevant code context, generates correction proposals with Gemini, validates them and publishes the resulting feedback as review comments.
+The project explores how a language model can help interpret static-analysis findings without removing the developer from the decision loop. CodeGuardian prepares the relevant source context, requests structured correction proposals, checks whether each proposal still applies to the current code and publishes only reviewable results. It is an academic prototype, not a production service or a guarantee of semantic correctness.
 
-The developer remains responsible for the final decision. Suggestions are reviewed in Bitbucket or locally through the VS Code extension and command-line interface before they are applied.
+## What is demonstrated
 
-## Project Structure
+- An end-to-end academic workflow from pull-request analysis to reviewable suggestions.
+- Structured outputs that can be exported as `codeguardian-results.json`.
+- Batching and caching to keep model calls controlled and observable.
+- Applicability checks that prevent a proposal from being applied to changed source.
+- Python syntax validation and optional Maven compilation when a project provides a `pom.xml`.
+- A human review step through the local CLI and VS Code extension before changes are applied.
+- Execution metrics for findings, proposals, discarded suggestions, cache activity and token usage.
+
+The implementation currently contains adapters for a pull-request provider, CI pipeline and static-analysis service. Provider and model credentials are supplied through the environment; the workflow is designed so that those integrations can be replaced without changing the review contract.
+
+## Project structure
 
 The project is organized into three repositories, integrated here as independent top-level directories:
 
 | Directory | Responsibility |
 | --- | --- |
-| [`codeguardian-core`](codeguardian-core/) | Python agent, validation logic, Bitbucket synchronization, result export, CLI and VS Code extension |
-| [`codeguardian-infra`](codeguardian-infra/) | Docker-based environment with Jenkins, SonarQube, Prometheus, Pushgateway and Grafana |
-| [`sample-mixed`](sample-mixed/) | Controlled Java and Python project used for testing and end-to-end demonstrations |
+| [`codeguardian-core`](codeguardian-core/) | Python agent, validation logic, source-control synchronization, result export, CLI and VS Code extension |
+| [`codeguardian-infra`](codeguardian-infra/) | Docker-based local environment with CI, static analysis and observability services |
+| [`sample-mixed`](sample-mixed/) | Controlled Java and Python project used for tests and end-to-end demonstrations |
 
 The original repository histories are preserved in the Git history of this unified repository.
 
-## How It Works
+## How it works
 
-1. A developer creates or updates a pull request in Bitbucket.
-2. Bitbucket triggers the Jenkins pull-request pipeline.
-3. Jenkins checks out the source code and identifies the project type.
-4. SonarQube analyses the project and reports code-quality issues.
-5. Jenkins starts the CodeGuardian Python agent with the pull-request metadata.
-6. The agent retrieves and normalizes the findings, then locates the affected code.
-7. Related findings are grouped and the required source context is sent to Gemini.
-8. Gemini returns structured correction proposals.
-9. CodeGuardian checks that each proposal is applicable to the current source and validates the generated replacement.
-10. Valid suggestions are synchronized as inline comments in Bitbucket.
-11. Validated suggestions can also be exported to `codeguardian-results.json`.
-12. The VS Code extension invokes the CLI so the developer can review and apply selected changes locally.
-13. Execution metrics are sent to Pushgateway and exposed through Prometheus and Grafana.
+1. A pull request starts the configured CI pipeline.
+2. The pipeline checks out the source and identifies the project type.
+3. The static-analysis service reports code-quality findings.
+4. The CodeGuardian agent reads the pipeline contract and normalizes the findings.
+5. Related findings are grouped and the affected source context is located.
+6. The configured language-model adapter receives the bounded context and returns structured proposals.
+7. CodeGuardian checks that each proposal still matches the current source and validates the generated replacement.
+8. Valid suggestions are exported and synchronized as review comments through the configured source-control adapter.
+9. The developer reviews, accepts or discards suggestions locally through the CLI or VS Code extension.
+10. Execution metrics are exposed to the local observability stack.
+
+The developer remains responsible for the final decision. The system does not claim that a generated proposal is correct merely because it passes syntax or applicability checks.
 
 ## Architecture
 
@@ -42,107 +51,93 @@ The following diagram summarizes the automated and manual parts of the workflow:
 
 The editable source of the diagram is available at [`workflow.mmd`](codeguardian-core/docs/Diagrams/workflow/workflow.mmd).
 
-## Main Components
+## Main components
 
 ### CodeGuardian Core
 
-The core agent is the orchestration layer. It reads the Jenkins pull-request contract, obtains SonarQube findings, prepares context for the language model, validates generated replacements and synchronizes comments with Bitbucket.
+The core agent is the orchestration layer. It reads the CI pull-request contract, obtains static-analysis findings, prepares bounded source context, validates generated replacements and synchronizes review comments through the configured adapter.
 
 It also provides:
 
 - issue normalization and deduplication;
 - scope detection and batching by function or method;
 - Python syntax validation;
-- Maven compilation validation when a `pom.xml` is present;
+- optional Maven compilation validation when a `pom.xml` is present;
 - optional optimization review for changed scopes;
 - incremental comment synchronization;
 - export of validated suggestions and execution metrics.
 
-The agent uses the Atlassian MCP integration to read pull-request information and comments. Bitbucket REST API calls are used where direct control is required for inline comment synchronization.
+### CI and static analysis
 
-### Jenkins and SonarQube
+The local infrastructure includes a CI service, a static-analysis service and an observability stack. Their job is to provide repeatable inputs and execution data; CodeGuardian keeps proposal generation and validation in the core agent.
 
-Jenkins is the CI/CD orchestrator. Its pipeline is focused on pull requests, detects the project type, runs the appropriate SonarQube scanner path and launches the external CodeGuardian agent.
+### VS Code extension and CLI
 
-SonarQube is the static-analysis engine. It detects code-quality and security findings; it does not generate the final correction. CodeGuardian consumes those findings and turns the relevant ones into validated proposals.
-
-### VS Code Extension and CLI
-
-The extension provides the local review interface. The CLI performs the file-level operations: listing suggestions, checking whether the original code still matches the current file and applying selected replacements.
+The extension provides the local review interface. The CLI performs file-level operations: listing suggestions, checking whether the original code still matches the current file and applying selected replacements.
 
 Applications are recorded as local transactions so that Undo can restore the previous file state, including related edits captured by the transaction mechanism.
 
 ### Observability
 
-The infrastructure exports metrics such as analysis latency, token usage, cache activity, SonarQube findings, generated and discarded suggestions, and Bitbucket comment synchronization results.
+The infrastructure exports metrics such as analysis latency, token usage, cache activity, static-analysis findings, generated and discarded suggestions and comment-synchronization results. The included dashboards are intended for local demonstration and diagnosis.
 
-Prometheus collects the metrics and Grafana displays them in dashboards. Pushgateway is used because each CodeGuardian execution is a short-lived process.
-
-## Running the Demonstration
+## Running the demonstration
 
 The complete local environment is documented in [`codeguardian-infra/docs/end-to-end-demo.md`](codeguardian-infra/docs/end-to-end-demo.md).
 
-The main command is:
+Start the documented environment with:
 
 ```bash
 cd codeguardian-infra
 docker compose up -d --build
 ```
 
-The local services are available at:
+The example services are exposed locally on the ports described in the infrastructure documentation. The demonstration target is `sample-mixed`, which contains controlled Java and Python findings for tracing the workflow from analysis to local review.
 
-| Service | URL |
-| --- | --- |
-| Jenkins | <http://localhost:8080> |
-| SonarQube | <http://localhost:9000> |
-| Prometheus | <http://localhost:9090> |
-| Pushgateway | <http://localhost:9091> |
-| Grafana | <http://localhost:3000> |
+External credentials and running services are required for the full integration path. A local build or unit-test pass does not, by itself, prove that every external integration is available.
 
-The demonstration target is `sample-mixed`. It contains controlled Java and Python findings so that the complete flow can be shown from pull-request creation to local correction and a subsequent pipeline execution.
+## Configuration
 
-## Configuration and Credentials
+Credentials must be configured in the CI environment or supplied through environment variables. Keep secrets outside the repository. The exact variable names, pipeline contract and adapter settings are documented in [`codeguardian-core/README.md`](codeguardian-core/README.md) and [`codeguardian-infra/README.md`](codeguardian-infra/README.md).
 
-Credentials must be configured in Jenkins or supplied through the environment. Typical variables include:
+Typical configuration concerns include:
 
-```text
-SONARQUBE_AUTH_TOKEN
-LLM_AUTH_TOKEN
-BITBUCKET_EMAIL
-BITBUCKET_API_TOKEN
-ATLASSIAN_MCP_AUTH_HEADER
-```
+- the static-analysis service and project key;
+- the language-model adapter and its API credential;
+- the pull-request/source-control adapter;
+- CI credentials and comment permissions;
+- metrics and observability endpoints.
 
-Secrets are intentionally not stored in this repository. The exact configuration, pipeline contract and integration details are documented in [`codeguardian-core/README.md`](codeguardian-core/README.md) and [`codeguardian-infra/README.md`](codeguardian-infra/README.md).
+## Validation and tests
 
-## Validation and Tests
+The core repository contains automated unit tests for input parsing, issue normalization, patch applicability, syntax and build validation, comment synchronization, performance review, metrics aggregation and static-analysis result parsing.
 
-The core repository contains automated unit tests for input parsing, issue normalization, patch applicability, syntax and build validation, comment synchronization, performance review, metrics aggregation and SonarQube result parsing.
-
-Run them from the core directory with:
+Run the core tests with:
 
 ```bash
 cd codeguardian-core
 pytest -q
 ```
 
-The end-to-end demonstration additionally verifies the integration between Jenkins, SonarQube, CodeGuardian, Bitbucket, the local tools and the observability stack.
+The end-to-end demonstration additionally exercises the configured CI, static-analysis, source-control and observability services. Those services require their own local setup and credentials.
 
-## Scope and Limitations
+## Scope and limitations
 
-- Generated suggestions are proposals; the developer retains the final decision.
+- Generated suggestions are proposals; a developer must review the result before applying it.
+- Syntax, build and applicability checks are safeguards, not proof of semantic correctness.
 - Python replacements receive syntax validation, while Java projects with Maven can be checked with `mvn compile` when the project contains a `pom.xml`.
-- Other ecosystems use applicability validation by default rather than compilation or test execution.
+- Other ecosystems use applicability validation by default rather than compilation or project-test execution.
 - Optimization review is optional and does not replace profiling, benchmarks or project tests.
-- Automated unit tests focus mainly on the internal core behaviour; external-service integration is covered by the controlled demonstration environment.
+- External-service integration is covered by the controlled demonstration environment and is not represented as an independent production deployment.
+- The repository is an academic prototype and should be evaluated with its documented dependencies, credentials and limits.
 
 ## Documentation
 
 - [Core documentation](codeguardian-core/docs/architecture.md)
 - [Agent behaviour](codeguardian-core/docs/agent.md)
 - [Validation strategy](codeguardian-core/docs/validation.md)
-- [Bitbucket synchronization](codeguardian-core/docs/bitbucket-sync.md)
-- [Jenkins pipeline](codeguardian-core/docs/pipeline.md)
+- [Source-control synchronization](codeguardian-core/docs/bitbucket-sync.md)
+- [CI pipeline](codeguardian-core/docs/pipeline.md)
 - [Metrics](codeguardian-core/docs/metrics.md)
 - [VS Code and CLI assistant](codeguardian-core/docs/ide-assistant.md)
 - [End-to-end demonstration](codeguardian-infra/docs/end-to-end-demo.md)
