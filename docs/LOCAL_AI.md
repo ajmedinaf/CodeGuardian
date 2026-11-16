@@ -37,6 +37,26 @@ No se realiza ninguna descarga al seleccionar un modelo. Ollama debe reconocer e
 
 **Resultado de comprobación en el equipo de desarrollo:** Ollama respondió correctamente a `/api/version` y `/api/tags` y reconoció `qwen3.6-fast:latest`. Una inferencia mínima con ese modelo no terminó dentro de 150 segundos. Esto confirma conectividad y detección, pero **todavía no demuestra inferencia funcional ni aceleración GPU** con esa combinación. El modelo de unos 22 GB excede los 16 GB de VRAM; se recomienda probar `qwen3.5:9b` antes de aumentar el timeout o ampliar el contexto.
 
+**Prueba posterior confirmada:** se descargó `qwen2.5-coder:3b` (1,9 GB) y se
+ejecutó la función real `codeguardian.llm.generate_review` contra un fragmento
+Java de Apache Commons Compress 1.28.0. La salida Pydantic fue
+`{"issues":[]}` (cero propuestas), con **435 tokens de entrada, 8 de salida y
+4,273 segundos**. El servidor Ollama original en `11434` seguía agotando
+el timeout, así que se usó un **segundo servidor CPU limpio** en
+`127.0.0.1:11435`, con Vulkan desactivado. La ejecución y los hashes
+de procedencia están en [ollama-inference.json](showcase/evidence/ollama-inference.json).
+Se ha demostrado inferencia local sin API, **no** una mejora de calidad o
+una reparación compilada de Java.
+
+En un segundo ensayo, con un diagnóstico manual que pedía mejorar el mensaje
+de excepción de `ZipArchiveInputStream.closeEntry()`, el mismo modelo generó
+una **propuesta propia**: `throw new IOException("The stream is closed in the ZIP archive context");`.
+CodeGuardian confirmó su aplicabilidad contra el código Apache real (1/1),
+con **746 tokens** y **14,290 s**. Este resultado está documentado, incluidos
+el prompt, la respuesta y las decisiones del validador, en
+[ollama-proposal.json](showcase/evidence/ollama-proposal.json). No es una
+incidencia detectada por SonarQube ni una compilación Java demostrada.
+
 ### Analizar un repositorio sin Bitbucket
 
 El análisis local necesita una **exportación JSON de hallazgos de SonarQube** y el código fuente correspondiente. Entra en el checkout del repositorio que quieras revisar y ejecuta el agente mediante su ruta absoluta:
@@ -61,6 +81,7 @@ Se conservará el comportamiento de validación y publicación local: no se modi
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Dirección del servidor |
 | `OLLAMA_TIMEOUT_SECONDS` | `300` | Tiempo máximo de respuesta |
 | `OLLAMA_NUM_CTX` | `8192` | Ventana máxima de contexto solicitada |
+| `OLLAMA_NUM_GPU` | Sin valor | Capas delegadas a GPU. `0` fuerza CPU, útil como diagnóstico si el backend de la GPU falla |
 | `OLLAMA_THINK` | `false` | Desactiva el razonamiento extendido para dar prioridad a la salida JSON; puede activarse en modelos compatibles |
 | `OLLAMA_MAX_OUTPUT_TOKENS` | `8192` | Límite máximo de generación |
 | `OPENAI_MODEL` | `gpt-6.1-sol` | Modelo si el proveedor es OpenAI |

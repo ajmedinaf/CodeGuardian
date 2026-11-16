@@ -8,6 +8,7 @@ node_modules/
 .venv/
 .pytest_cache/
 .cache/
+.showcase_tmp/
 dist/
 
 # Compiled Java class files
@@ -50,4 +51,14 @@ Thumbs.db
 *.flv
 *.mov
 *.wmv
+
+# Reproducible technical showcase intermediate renders and original audio stem.
+# Keep only the final PDF and captioned MP4 in version control.
+docs/showcase/media/slides/
+docs/showcase/media/video_frames/
+docs/showcase/media/original_ambient.wav
+docs/showcase/media/scenes.txt
+docs/showcase/media/contact-sheet.png
+docs/showcase/media/video-contact-sheet.png
+!docs/showcase/media/CodeGuardian_Technical_Showcase_36s.mp4
 

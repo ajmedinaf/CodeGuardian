@@ -2,6 +2,20 @@
 
 CodeGuardian is an AI-assisted code review prototype developed as a Final Degree Project. It connects static analysis, CI automation, model-backed proposal generation and controlled developer review in one reproducible workflow.
 
+## Technical Showcase — verified demonstration
+
+The **[CodeGuardian Technical Showcase](docs/showcase/README.md)** is a locally reproducible, evidence-led product demonstration prepared for technical publishing and LinkedIn. It includes an [interactive product website](showcase/index.html), [eight-page carousel PDF](docs/showcase/media/CodeGuardian_LinkedIn_Carousel.pdf), [36-second captioned film](docs/showcase/media/CodeGuardian_Technical_Showcase_36s.mp4), [real-browser screenshots](docs/showcase/screenshots/README.md), [controlled Apache Commons Compress validation report](docs/showcase/evidence/demo-report.html), and [SHA-256 evidence manifest](docs/showcase/manifest.json).
+
+Recorded checks: **9/9** safety/apply/undo/cache-contract cases on CodeGuardian's production code; **4/4** validation scenarios on the unmodified, pinned Apache Commons Compress 1.28.0 source; plus **real offline Ollama inference** (Qwen2.5-Coder 3B, CPU). A conservative model call returned a valid empty issue list in 4.273 s; a separate **human-authored diagnostic** prompted a **model-generated** Java message edit that passed CodeGuardian's source applicability and schema validation (one accepted proposal, 14.290 s). These results do **not** imply a SonarQube-detected bug, verified Java compilation, production CI run, or semantic equivalence.
+
+Reproduce the showcase in Windows PowerShell:
+
+```powershell
+.\scripts\run_showcase.ps1
+```
+
+Everything is prepared without OpenAI API credentials. External Jenkins/Bitbucket integrations are documented, but a complete cloud CI demonstration is **not** claimed without an actual run.
+
 The project explores how a language model can help interpret static-analysis findings without removing the developer from the decision loop. CodeGuardian prepares the relevant source context, requests structured correction proposals, checks whether each proposal still applies to the current code and publishes only reviewable results. It is an academic prototype, not a production service or a guarantee of semantic correctness.
 
 ## What is demonstrated

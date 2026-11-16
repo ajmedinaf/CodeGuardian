@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "tool": "CodeGuardian",
+  "run_id": "",
+  "project_key": "codeguardian-controlled-showcase",
+  "repository": "apache/commons-compress",
+  "workspace": "local-demo",
+  "pull_request": "none",
+  "build_number": "",
+  "head_commit": "852d9c23b94127feafc1649d9c7f13d4df338845",
+  "generated_at": "2026-11-16T21:12:44.808493Z",
+  "summary": {
+    "total_suggestions": 1,
+    "by_severity": {
+      "INFO": 1
+    },
+    "by_source": {
+      "showcase_scenario": 1
+    },
+    "blocking_findings": false
+  },
+  "suggestions": [
+    {
+      "id": "dc470b07a88bd84f",
+      "source": "showcase_scenario",
+      "sonar_key": "",
+      "file": "src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveInputStream.java",
+      "line": 473,
+      "original_start_line": 473,
+      "original_end_line": 473,
+      "target_type": "method",
+      "target_name": "closeEntry",
+      "severity": "INFO",
+      "problem": "Illustrative diagnostic scenario (authored for this demonstration)",
+      "solution": "Demonstrate proposed replacement validation on unchanged third-party Java source",
+      "original_complexity": "",
+      "proposed_complexity": "",
+      "complexity_justification": "",
+      "original_code": "throw new IOException(\"The stream is closed\");",
+      "proposed_code": "throw new IOException(\"ZIP entry cannot be closed because the stream is closed\");",
+      "required_imports": [],
+      "optional_removed_imports": [],
+      "auxiliary_edits": [],
+      "validation_status": "",
+      "validation_notes": [],
+      "content_hash": "905293d473bc65dd17f2b3eda4aa3dd1f24a13e76f9a3f2779d03e95e5fc2c4f",
+      "status": "open"
+    }
+  ],
+  "evidence_classification": "manual_showcase_scenario",
+  "sonarqube_scan_performed": false,
+  "model_generated_fixes": 0,
+  "source_commit_verified": "852d9c23b94127feafc1649d9c7f13d4df338845"
+}

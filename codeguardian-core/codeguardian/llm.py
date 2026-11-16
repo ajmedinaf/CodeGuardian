@@ -103,6 +103,16 @@ def _generate_ollama(prompt: str, instructions: str) -> tuple[IssueBatchDecision
     timeout = _positive_timeout("OLLAMA_TIMEOUT_SECONDS", 300)
     output_limit = _positive_int("OLLAMA_MAX_OUTPUT_TOKENS", 8192)
     context_limit = _positive_int("OLLAMA_NUM_CTX", 8192)
+    gpu_layers_raw = os.getenv("OLLAMA_NUM_GPU", "").strip()
+    if gpu_layers_raw:
+        try:
+            gpu_layers = int(gpu_layers_raw)
+            if gpu_layers < 0:
+                raise ValueError("must not be negative")
+        except ValueError as exc:
+            raise AgentExecutionError("OLLAMA_NUM_GPU must be a nonnegative integer") from exc
+    else:
+        gpu_layers = None
     endpoint = f"{ollama_base_url()}/api/chat"
     payload = {
         "model": OLLAMA_MODEL,
@@ -119,6 +129,9 @@ def _generate_ollama(prompt: str, instructions: str) -> tuple[IssueBatchDecision
             "num_predict": output_limit,
         },
     }
+    if gpu_layers is not None:
+        # num_gpu=0 explicitly forces CPU inference on unsupported GPU setups.
+        payload["options"]["num_gpu"] = gpu_layers
 
     try:
         with httpx.Client(timeout=timeout, trust_env=False) as client:

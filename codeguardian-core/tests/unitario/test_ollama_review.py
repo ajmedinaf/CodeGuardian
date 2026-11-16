@@ -51,6 +51,45 @@ def test_ollama_structured_response_and_token_usage(monkeypatch):
     assert data["model"] == llm.OLLAMA_MODEL
 
 
+def test_ollama_cpu_fallback_sends_num_gpu_zero(monkeypatch):
+    seen = {}
+
+    class Client:
+        def __init__(self, **kwargs):
+            pass
+        def __enter__(self):
+            return self
+        def __exit__(self, *_):
+            pass
+        def post(self, _endpoint, *, json):
+            seen.update(json)
+            return SimpleNamespace(
+                raise_for_status=lambda: None,
+                json=lambda: {
+                    "done": True,
+                    "done_reason": "stop",
+                    "message": {"content": '{"issues":[]}'},
+                    "prompt_eval_count": 5,
+                    "eval_count": 8,
+                },
+            )
+
+    monkeypatch.setenv("CODEGUARDIAN_LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("OLLAMA_NUM_GPU", "0")
+    monkeypatch.setattr(llm.httpx, "Client", Client)
+    decision, metrics = llm.generate_review("context", "instructions")
+    assert decision.issues == []
+    assert metrics.total_tokens == 13
+    assert seen["options"]["num_gpu"] == 0
+
+
+def test_ollama_rejects_negative_num_gpu(monkeypatch):
+    monkeypatch.setenv("CODEGUARDIAN_LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("OLLAMA_NUM_GPU", "-1")
+    with pytest.raises(AgentExecutionError, match="OLLAMA_NUM_GPU"):
+        llm.generate_review("context", "instructions")
+
+
 @pytest.mark.parametrize(
     "body",
     [

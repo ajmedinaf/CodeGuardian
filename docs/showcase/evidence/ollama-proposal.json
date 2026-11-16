@@ -1,0 +1,160 @@
+{
+  "schema_version": "1.0",
+  "recorded_at_utc": "2026-11-16T21:02:10.938515Z",
+  "status": "validated_model_proposal",
+  "classification": "manually_authored_diagnostic_model_generated_proposal",
+  "model_backend": "local_ollama",
+  "model": "qwen2.5-coder:3b",
+  "endpoint": "http://127.0.0.1:11435",
+  "model_metadata": {
+    "name": "qwen2.5-coder:3b",
+    "digest": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225",
+    "size": 1929912626,
+    "modified_at": "2026-11-16T21:46:12.631316+01:00"
+  },
+  "no_paid_api_calls": true,
+  "sonarqube_analysis_performed": false,
+  "sonarqube_issues": 0,
+  "original_source_edited": false,
+  "manual_diagnostic": "The existing IOException message at Apache Commons Compress ZipArchiveInputStream.closeEntry() line 473 could mention ZIP entry context. This diagnostic was authored by the demonstration, not SonarQube.",
+  "source": {
+    "repository": "https://github.com/apache/commons-compress.git",
+    "expected_commit": "852d9c23b94127feafc1649d9c7f13d4df338845",
+    "path": "src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveInputStream.java",
+    "line": 473,
+    "sha256_before": "632741adcbabee76388424fe97e85f8a25b293f1f320d1cfe304aeebc5d46857",
+    "sha256_after": "632741adcbabee76388424fe97e85f8a25b293f1f320d1cfe304aeebc5d46857",
+    "unchanged": true
+  },
+  "llm": {
+    "function": "codeguardian.llm.generate_review",
+    "request_timeout_seconds": 90,
+    "num_gpu": 0,
+    "num_ctx": 2048,
+    "num_predict": 640,
+    "temperature": 0,
+    "schema": "codeguardian.models.IssueBatchDecision",
+    "schema_validated_response": true,
+    "max_calls": 2,
+    "calls": [
+      {
+        "number": 1,
+        "instructions": "You are editing a Java error message for a CONTROLLED DEMONSTRATION. The diagnostic is manually written by the showcase author, NOT produced by SonarQube, and it is NOT a claim that Apache's original line is defective. Return one JSON object conforming exactly to IssueBatchDecision schema, containing one Issue with all required fields. Do not explain outside JSON. Use only the exact source and source location provided. Make one small, useful error-message improvement, preserving IOException, the throw statement and Java behavior except for the diagnostic text. Do not introduce imports, auxiliary edits, code beyond one line or other changes.",
+        "prompt": "MANUALLY-AUTHORED CONTROLLED DIAGNOSTIC (not SonarQube): When closing a ZIP archive entry after the stream is closed, the message 'The stream is closed' could mention the ZIP archive context. Generate one model-authored candidate with a clearer error message.\nUpstream: Apache Commons Compress 852d9c23b94127feafc1649d9c7f13d4df338845\nRequired relative file: src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveInputStream.java\nExact target line: 473\nSource excerpt (numbers not part of code):\n471:     private void closeEntry() throws IOException {\n472:         if (closed) {\n473:             throw new IOException(\"The stream is closed\");\n474:         }\n475:         if (current == null) {\n476:             return;\nReturn issues as an array of EXACTLY one Issue with:\n- sonar_key: empty string (NO SonarQube finding)\n- source: ollama_controlled_prompt\n- file: src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveInputStream.java\n- target_type: method; target_name: closeEntry\n- line: 473; original_start_line: 473; original_end_line: 473\n- severity: INFO\n- problem: describe the manually supplied diagnostic, explicitly say controlled demonstration\n- solution: describe only the message improvement\n- original_code (exact one Java line, NO line number): throw new IOException(\"The stream is closed\");\n- proposed_code: one full Java throw statement, same IOException type and same control flow, with ONLY the string literal message improved\n- required_imports: []; optional_removed_imports: []; auxiliary_edits: []\nDo not copy any example replacement from a reference: invent your own improved wording.",
+        "input_sha256": "2cd176b5f055f16d98942559ccf1135f92521e74cfdfced7d93fc54d4dd3b3a6",
+        "completed": true,
+        "elapsed_seconds": 14.29,
+        "model_response": {
+          "issues": [
+            {
+              "sonar_key": "",
+              "file": "src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveInputStream.java",
+              "target_type": "method",
+              "target_name": "closeEntry",
+              "line": 473,
+              "problem": "The manually-supplied diagnostic 'The stream is closed' in the closeEntry method of ZipArchiveInputStream could be improved to mention the ZIP archive context, providing a clearer error message.",
+              "severity": "INFO",
+              "solution": "Improve the error message to include the ZIP archive context.",
+              "original_code": "throw new IOException(\"The stream is closed\");",
+              "proposed_code": "throw new IOException(\"The stream is closed in the ZIP archive context\");",
+              "required_imports": [],
+              "optional_removed_imports": [],
+              "auxiliary_edits": []
+            }
+          ]
+        },
+        "tokens": {
+          "prompt": 548,
+          "completion": 198,
+          "total": 746
+        },
+        "model_response_sha256": "b541ed2d8bf83d31d828881828672d07c210b96b819de2e9d9c49299bdc14fe0"
+      }
+    ]
+  },
+  "validation": {
+    "functions": [
+      "codeguardian.validation.normalize_issues",
+      "codeguardian.validation.filter_valid_issues",
+      "codeguardian.validation.validate_issue"
+    ],
+    "observations": [
+      {
+        "call_number": 1,
+        "model_file": "src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveInputStream.java",
+        "accepted": true,
+        "reason": "normalize_issues, filter_valid_issues and validate_issue passed",
+        "gate": "codeguardian.production_validation",
+        "production_validation_called": true,
+        "source_label_assigned_by_harness": "ollama_controlled_prompt"
+      }
+    ],
+    "accepted_count": 1
+  },
+  "accepted_results": {
+    "schema_version": "1.0",
+    "tool": "CodeGuardian",
+    "run_id": "",
+    "project_key": "apache-commons-compress-controlled-ollama",
+    "repository": "apache/commons-compress",
+    "workspace": "local-showcase",
+    "pull_request": "none",
+    "build_number": "",
+    "head_commit": "852d9c23b94127feafc1649d9c7f13d4df338845",
+    "generated_at": "2026-11-16T21:02:25.860779Z",
+    "summary": {
+      "total_suggestions": 1,
+      "by_severity": {
+        "INFO": 1
+      },
+      "by_source": {
+        "ollama_controlled_prompt": 1
+      },
+      "blocking_findings": false
+    },
+    "suggestions": [
+      {
+        "id": "602ad8b5315559ce",
+        "source": "ollama_controlled_prompt",
+        "sonar_key": "",
+        "file": "src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveInputStream.java",
+        "line": 473,
+        "original_start_line": 473,
+        "original_end_line": 473,
+        "target_type": "method",
+        "target_name": "closeEntry",
+        "severity": "INFO",
+        "problem": "The manually-supplied diagnostic 'The stream is closed' in the closeEntry method of ZipArchiveInputStream could be improved to mention the ZIP archive context, providing a clearer error message.",
+        "solution": "Improve the error message to include the ZIP archive context.",
+        "original_complexity": "",
+        "proposed_complexity": "",
+        "complexity_justification": "",
+        "original_code": "throw new IOException(\"The stream is closed\");",
+        "proposed_code": "throw new IOException(\"The stream is closed in the ZIP archive context\");",
+        "required_imports": [],
+        "optional_removed_imports": [],
+        "auxiliary_edits": [],
+        "validation_status": "",
+        "validation_notes": [],
+        "content_hash": "03392b5b5ef0a2f836cc2b23948f20695bf275bfc5e37fac55a05d34f04060ff",
+        "status": "open"
+      }
+    ]
+  },
+  "caveats": [
+    "The diagnostic is manual, controlled and illustrative, not a SonarQube finding.",
+    "Only the returned IssueBatchDecision is model-generated; export source labels are assigned by this script.",
+    "Schema validity and CodeGuardian applicability checks do not prove compile success, semantic equivalence, or production suitability.",
+    "A changed exception message is observable to consumers that inspect exception text.",
+    "No source code was edited, no paid API was called and no pull request comments were published."
+  ],
+  "upstream_verification": {
+    "repository": "https://github.com/apache/commons-compress.git",
+    "release_tag": "rel/commons-compress-1.28.0",
+    "annotated_tag_object": "d77a0630c5804303d9da34b4fc02478a8cd779de",
+    "commit_sha": "852d9c23b94127feafc1649d9c7f13d4df338845",
+    "commit_verified": true,
+    "tracked_java_sources": 408,
+    "tracked_java_tests": 233
+  }
+}

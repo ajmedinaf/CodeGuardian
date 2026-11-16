@@ -1,38 +1,106 @@
-# CodeGuardian · presentación técnica para LinkedIn
+# CodeGuardian · publicación para LinkedIn
 
-Este texto describe capacidades implementadas y comprobadas con pruebas locales. Antes de afirmar que el producto ha analizado un pull request real de Apache Commons Compress, completa la ejecución externa descrita en [realworld-demo](realworld-demo/README.md) y captura su evidencia.
+> **Estado:** borrador listo para publicar **cuando** se suba la rama `feature`
+> y se revise la información de este dossier. El material audiovisual se ha
+> generado con código y datos de pruebas; no se afirman resultados de CI externos.
 
-## Propuesta de publicación
+## Publicación principal · versión propuesta
 
-He estado evolucionando **CodeGuardian**, mi proyecto de revisión de código asistida por IA, para llevarlo desde un TFG a una demostración técnica que pueda probarse y entenderse.
+He estado evolucionando **CodeGuardian**, un proyecto que nació de mi Trabajo
+Fin de Grado, con una pregunta en mente:
 
-El funcionamiento combina varias piezas:
+**¿Cómo conseguir que una IA no solo sugiera cambios de código, sino que
+podamos comprobar lo que propone antes de confiar en ello?**
 
-- **SonarQube** detecta incidencias y aporta las referencias al código.
-- El **agente CodeGuardian** identifica el contexto y agrupa hallazgos relacionados.
-- **OpenAI**, configurable con una API key propia, genera propuestas estructuradas para esos hallazgos.
-- El agente comprueba la correspondencia con el código actual, la aplicabilidad del cambio y, cuando procede, su sintaxis o compilación.
-- Las propuestas quedan listas para **revisión humana** en Bitbucket, en la extensión de VS Code o en un informe HTML local.
-- Jenkins, Prometheus y Grafana permiten orquestar y observar las ejecuciones completas.
+El enfoque es combinar análisis estático, contexto del código y modelos de IA
+con validaciones independientes. El LLM forma parte del propio agente:
+CodeGuardian prepara el contexto, solicita una propuesta estructurada,
+comprueba su aplicabilidad y deja la decisión final en manos del desarrollador.
 
-La arquitectura conserva un principio fundamental: **una sugerencia de un LLM sigue siendo una propuesta, no una garantía de corrección**. Por eso incluyo comprobaciones y trazabilidad antes de presentarla al desarrollador.
+Para enseñar su funcionamiento he preparado un **Technical Showcase
+reproducible**, con evidencia que se puede inspeccionar:
 
-He preparado también un recorrido reproducible utilizando **Apache Commons Compress 1.28.0**, una biblioteca Java real del proyecto Apache, clonada en una copia independiente y con procedencia y commit fijados. La guía contempla tanto la previsualización local a partir de hallazgos exportados como la integración con un pull request en Bitbucket.
+- **9/9 comprobaciones locales superadas** sobre el motor: rechazo de parches
+  obsoletos o sintácticamente incorrectos, validación de imports, rutas seguras,
+  aplicación y restauración exacta del archivo.
+- **4/4 escenarios de validación sobre Apache Commons Compress 1.28.0**,
+  una biblioteca Java real, con el commit original verificado y el código fuente
+  intacto. Son escenarios controlados sobre código externo, no hallazgos
+  inventados de SonarQube.
+- Dos proveedores de IA configurables: **OpenAI u Ollama local**. El sistema
+  mantiene cachés separadas y exige salidas estructuradas.
+- Una **inferencia real sin API de pago** con Qwen2.5-Coder 3B: analicé
+  un fragmento de Java del proyecto Apache y obtuve una respuesta estructurada
+  válida en **4,273 s** (443 tokens procesados según Ollama). En esta
+  ejecución el modelo no encontró cambios justificables y respondió
+  `issues=[]`; no presento correcciones manuales como generadas por la IA.
+- Una **segunda prueba con un diagnóstico controlado**, redactado
+  manualmente sobre el mismo código Java, obtuvo una propuesta realmente
+  generada por Qwen2.5-Coder 3B. CodeGuardian validó su correspondencia con
+  el código fuente (**1/1 propuesta aplicable**). El modelo tardó **14,290 s**
+  y procesó **746 tokens**. No fue un hallazgo de SonarQube y una validación
+  de aplicabilidad no equivale a compilación ni a mejora funcional demostrada.
+- Un **informe HTML**, una arquitectura interactiva y herramientas de
+  revisión/undo para comprender qué se acepta, qué se rechaza y por qué.
 
-El código, la arquitectura y las instrucciones están en: https://github.com/medinafdzz/CodeGuardian
+Una conclusión que me llevo del proyecto: **el valor de integrar IA en
+ingeniería de software no reside únicamente en generar más código, sino en
+hacer sus propuestas trazables, verificables y revisables**.
 
-Me interesa especialmente seguir mejorando las garantías de los parches, la evaluación sobre repositorios reales y la experiencia del desarrollador.
+He dejado la arquitectura, los casos de prueba, los resultados y la demo
+reproducible en el repositorio:
 
-#CodeGuardian #OpenAI #SonarQube #CodeQuality #SoftwareEngineering #DevTools
+https://github.com/medinafdzz/CodeGuardian
 
-## Imágenes recomendadas para acompañar la publicación
+En el carrusel enseño el recorrido completo desde el contexto de código hasta
+las validaciones y la revisión humana.
 
-| Captura | Qué debe mostrar | Evidencia |
-| --- | --- | --- |
-| 1. Arquitectura | Recorrido SonarQube → agente con OpenAI y validación → Bitbucket/IDE → métricas | Diagrama del README |
-| 2. Interfaz de producto | Informe `codeguardian-report.html` abierto en navegador | Generación local desde resultados reales |
-| 3. Ejemplo de corrección | Código antes/después, problema y solución | Propuesta validada que exista en el resultado exportado |
-| 4. Proyecto real | Repositorio Apache Commons Compress, tag y SHA | Guía de preparación reproducible |
-| 5. Ejecución completa (cuando se realice) | Jenkins/SonarQube/PR y métricas correlacionadas | Logs, PR y paneles reales; nunca datos simulados presentados como mediciones |
+#SoftwareEngineering #CodeQuality #ArtificialIntelligence #DevTools
+#SonarQube #OpenSource
 
-No se han verificado en esta sesión llamadas reales con OpenAI ni una ejecución completa en Jenkins/Bitbucket por ausencia de credenciales y servicios activos. La publicación debe mantener esa distinción.
+## Publicación secundaria · vídeo
+
+**CodeGuardian en 36 segundos:** el modelo propone, el agente valida y la
+persona decide.
+
+He condensado el flujo en una demostración visual: arquitectura del agente,
+controles de seguridad del parche, ejemplo antes/después y una prueba
+determinista de la caché.
+
+Detrás del vídeo hay un repositorio, un script reproducible y datos auditables.
+Los ejemplos controlados se identifican como tales; no representan un pipeline
+de producción ni resultados de precisión de un modelo.
+
+Proyecto y documentación: https://github.com/medinafdzz/CodeGuardian
+
+#CodeGuardian #SoftwareEngineering #DeveloperTools
+
+## Materiales listos
+
+| Entregable | Ruta |
+| --- | --- |
+| Carrusel PDF (8 páginas, 4:5) | `docs/showcase/media/CodeGuardian_LinkedIn_Carousel.pdf` |
+| Film subtitulado (36 s, 1280 × 720, H.264/AAC) | `docs/showcase/media/CodeGuardian_Technical_Showcase_36s.mp4` |
+| Paquete completo de demostración (ZIP) | `docs/showcase/media/CodeGuardian_Technical_Showcase_Kit.zip` |
+| Landing interactiva | `showcase/index.html` |
+| Capturas originales | `docs/showcase/screenshots/` |
+| Verificación determinista | `docs/showcase/quality/report.json` |
+| Ensayo sobre Apache Commons Compress | `docs/showcase/evidence/demo-summary.json` |
+| Reproducción y límites | `docs/showcase/README.md` |
+| Manifiesto SHA-256 de entregables | `docs/showcase/manifest.json` |
+
+## Qué no debe afirmarse
+
+No atribuir a SonarQube, OpenAI ni Ollama los cuatro escenarios de corrección
+del repositorio Apache: fueron **construidos manualmente para demostrar el
+validador**. La primera inferencia independiente de Ollama devolvió
+`issues=[]`. Una **segunda** petición partió de un diagnóstico humano
+controlado y sí produjo una propuesta generada por el modelo; diferenciar
+ambos ensayos y su procedencia es obligatorio.
+El caché se comprobó con un proveedor simulado. No declarar
+compilación Maven, comentarios reales de Bitbucket, Jenkins E2E ni mejoras
+de rendimiento del modelo si no se dispone de una ejecución registrada.
+
+Si se realiza posteriormente una llamada al modelo local y se conserva su
+evidencia, puede mencionarse únicamente el resultado específico observado,
+sin extrapolar una evaluación de precisión global.

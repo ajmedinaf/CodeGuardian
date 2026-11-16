@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>CodeGuardian | Reproducible external-source evidence</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{font:15px/1.6 system-ui,sans-serif;background:#09101c;color:#e5edf8;margin:0}
+main{max-width:1090px;margin:0 auto;padding:52px 30px 80px}.kicker{font-size:12px;letter-spacing:.21em;color:#60dac8;font-weight:700}
+h1{font-size:clamp(36px,5vw,65px);letter-spacing:-.04em;line-height:1.06;margin:15px 0}h2{margin-top:44px;font-size:24px}
+p{color:#b5c5da}.lead{font-size:18px;max-width:740px}
+.banner{border:1px solid #375773;border-radius:12px;padding:15px 20px;background:#122339;margin:26px 0}
+.banner strong{color:#fff}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0}
+.stat{background:#132239;border:1px solid #293c58;border-radius:12px;padding:22px}.stat b{display:block;font-size:30px;color:#6fe0c7}.stat small{color:#b7c8da}
+table{width:100%;border-collapse:collapse}th,td{padding:13px 11px;text-align:left;border-bottom:1px solid #334359;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;color:#81a8bd;letter-spacing:.1em}code,pre{font-family:Consolas,monospace}
+code{overflow-wrap:anywhere;color:#a5e4d6}.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pane{border:1px solid #364861;border-radius:12px;min-width:0;overflow:hidden}.pane h3{font-size:12px;letter-spacing:.1em;margin:0;background:#1c2c43;padding:12px 18px}
+pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:20px;color:#d7e7f4;font-size:13px}
+footer{padding-top:24px;margin-top:48px;border-top:1px solid #334359;color:#8fa8be;font-size:13px}
+@media(max-width:730px){.stats,.compare{grid-template-columns:1fr}main{padding:36px 16px}}
+</style></head><body><main>
+<div class="kicker">CODEGUARDIAN / TECHNICAL EVIDENCE / THIRD-PARTY SOURCE</div>
+<h1>Real repository.<br>Verified validation path.</h1>
+<p class="lead">CodeGuardian ran source matching, proposed patch validation, context resolution and result export against the published Apache Commons Compress 1.28.0 checkout.</p>
+<div class="banner"><strong>Evidence classification:</strong> The candidate was authored for this controlled demonstration.
+ It is neither an observed SonarQube finding nor an LLM-generated recommendation. No PR comments were published and no source files were changed.</div>
+<div class="stats"><div class="stat"><b>4</b><small>Validation scenarios</small></div>
+<div class="stat"><b>4</b><small>Expected results observed</small></div>
+<div class="stat"><b>408</b><small>Real production Java files in target</small></div></div>
+<h2>Reproducibility</h2>
+<table><tr><th>Field</th><th>Observed value</th></tr>
+<tr><td>Upstream</td><td>https://github.com/apache/commons-compress.git</td></tr>
+<tr><td>Release tag</td><td><code>rel/commons-compress-1.28.0</code></td></tr>
+<tr><td>Verified Git HEAD</td><td><code>852d9c23b94127feafc1649d9c7f13d4df338845</code></td></tr>
+<tr><td>Original source</td><td><code>src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveInputStream.java:473</code> — <code>closeEntry</code></td></tr>
+<tr><td>Source SHA-256</td><td><code>632741adcbabee76388424fe97e85f8a25b293f1f320d1cfe304aeebc5d46857</code></td></tr>
+<tr><td>Actual model invocation</td><td>Inference was not invoked automatically; --infer requests a bounded generation</td></tr>
+<tr><td>Java build</td><td>Maven CLI unavailable; baseline Java compilation not executed</td></tr>
+</table>
+<h2>CodeGuardian validation results</h2>
+<table><tr><th>Scenario</th><th>Decision</th><th>Assertion</th><th>Observed explanation</th></tr><tr><td><code>applicable_proposal</code></td><td>accepted</td><td>PASS</td><td>Exact original-source range matched; patch validation passed</td></tr><tr><td><code>stale_source_rejected</code></td><td>rejected</td><td>PASS</td><td>original_code does not match the current file content in the expected line range</td></tr><tr><td><code>invalid_import_rejected</code></td><td>rejected</td><td>PASS</td><td>wildcard java import is not allowed: import java.util.*;</td></tr><tr><td><code>noop_rejected</code></td><td>rejected</td><td>PASS</td><td>CodeGuardian rejected a proposal with identical original and replacement text</td></tr></table>
+<h2>Reviewable proposed change</h2><p>A small, deliberately authored error-message edit demonstrates that the source range matches the checkout. This exercise establishes applicability, not Java semantic correctness.</p>
+<div class="compare"><div class="pane"><h3>01 / UPSTREAM SOURCE</h3><pre>throw new IOException(&quot;The stream is closed&quot;);</pre></div><div class="pane"><h3>02 / CONTROLLED PROPOSAL</h3><pre>throw new IOException(&quot;ZIP entry cannot be closed because the stream is closed&quot;);</pre></div></div>
+<h2>Evidence boundaries</h2><p>Source verification, four CodeGuardian checks and export are executed locally. The report does not imply an active SonarQube scan, Jenkins build, Bitbucket pull request or published feedback. Java syntax is not proven by CodeGuardian's applicability checker; Maven is reported separately if available.</p>
+<footer>CodeGuardian technical showcase · generated 2026-11-16T21:12:44.808493+00:00 · Method: <code>python scripts/showcase_demo.py</code></footer>
+</main></body></html>
