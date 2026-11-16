@@ -16,6 +16,7 @@ CODEGUARDIAN_SUMMARY_TITLE = "**CodeGuardian Analysis Summary**"
 CODEGUARDIAN_AGENT_MARKER = "<!-- CodeGuardian-Agent -->"
 ATLASSIAN_ROVO_MCP_URL = "https://mcp.atlassian.com/v1/mcp"
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-6.1-sol").strip() or "gpt-6.1-sol"
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen3.5:9b").strip() or "qwen3.5:9b"
 BATCH_CACHE_PATH = os.getenv(
     "BATCH_CACHE_PATH",
     str(Path.home() / ".cache" / "codeguardian" / "openai_batches.json"),

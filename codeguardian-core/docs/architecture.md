@@ -51,9 +51,9 @@ One of the key architectural decisions in CodeGuardian is that findings are not 
 
 ### 5. Generation of fixes with AI
 
-After batching, the agent sends the selected findings to the AI model. The prompt is strongly constrained: the model must return valid JSON, keep the original SonarQube key, propose only real code modifications, preserve concrete types when needed, avoid unsafe shorthand refactors, and return no issue at all if the replacement is not safe enough. The current implementation also supports prompt caching and batch-level caching to reduce repeated requests and lower execution cost.
+After batching, the agent sends the selected findings to the configured model provider (OpenAI Responses API or a locally hosted Ollama model). The prompt is strongly constrained: the model must return valid JSON, keep the original SonarQube key, propose only real code modifications, preserve concrete types when needed, avoid unsafe shorthand refactors, and return no issue at all if the replacement is not safe enough. The implementation validates structured responses, supports OpenAI's automatic prompt caching when available, and stores local batch responses to reduce repeated requests.
 
-When optimization review is enabled, the agent uses the pull request diff to collect changed function or method scopes and selected build/configuration files. OpenAI receives one candidate at a time and must justify a clear improvement with current and proposed time/space or build/runtime cost estimates. The output is still normalized, validated and synchronized through the same publication pipeline as SonarQube-backed issues.
+When optimization review is enabled, the agent uses the pull request diff to collect changed function or method scopes and selected build/configuration files. The configured model receives bounded candidate batches and must justify a clear improvement with current and proposed time/space or build/runtime cost estimates. The output is still normalized, validated and synchronized through the same publication pipeline as SonarQube-backed issues.
 
 ### 6. Validation of generated patches
 

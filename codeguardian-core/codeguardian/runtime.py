@@ -5,7 +5,7 @@ import time
 
 from codeguardian.ai import analyze_code_with_openai
 from codeguardian.bitbucket import report_to_bitbucket
-from codeguardian.diagnostics import print_diagnostics
+from codeguardian.diagnostics import print_diagnostics, print_model_diagnostics
 from codeguardian.input_contract import load_webhook_data
 from codeguardian.logging_utils import logger
 from codeguardian.metrics import push_execution_metrics
@@ -78,6 +78,7 @@ async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--file", help="Path to the pull request JSON file to analyze")
     parser.add_argument("--doctor", action="store_true", help="Check required integration settings without exposing secrets")
+    parser.add_argument("--check-llm", action="store_true", help="Check the selected model provider without requiring CI credentials")
     parser.add_argument("--sonar-json", help="Local preview from exported SonarQube issues JSON")
     parser.add_argument("--project-key", default="local-preview", help="Project key for local preview")
     parser.add_argument("--preview-output", default="codeguardian-results.json", help="Path for local preview JSON")
@@ -85,11 +86,15 @@ async def main() -> None:
     parser.add_argument("--render-results", help="Render an existing CodeGuardian results JSON without calling OpenAI")
     args = parser.parse_args()
 
-    if sum(bool(value) for value in (args.sonar_json, args.file, args.render_results, args.doctor)) > 1:
-        parser.error("Choose only one mode: --file, --sonar-json, --render-results or --doctor")
+    if sum(bool(value) for value in (args.sonar_json, args.file, args.render_results, args.doctor, args.check_llm)) > 1:
+        parser.error("Choose only one mode: --file, --sonar-json, --render-results, --check-llm or --doctor")
     if args.doctor:
         if not print_diagnostics():
             raise AgentExecutionError("CodeGuardian environment has missing settings")
+        return
+    if args.check_llm:
+        if not print_model_diagnostics():
+            raise AgentExecutionError("CodeGuardian model provider is not ready")
         return
     if args.sonar_json:
         run_local_preview(args.sonar_json, args.project_key, args.preview_output, args.preview_html)
@@ -104,7 +109,7 @@ async def main() -> None:
         logger.info("HTML report rendered to %s", args.preview_html)
         return
     if not args.file:
-        parser.error("One of --file, --sonar-json, --render-results or --doctor is required")
+        parser.error("One of --file, --sonar-json, --render-results, --check-llm or --doctor is required")
 
     project_key, pr_id, repo_slug, workspace = load_webhook_data(args.file)
     if not project_key or not pr_id or not repo_slug:

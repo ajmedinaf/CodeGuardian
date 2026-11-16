@@ -8,7 +8,7 @@ The project explores how a language model can help interpret static-analysis fin
 
 - An end-to-end academic workflow from pull-request analysis to reviewable suggestions.
 - Structured outputs that can be exported as `codeguardian-results.json`.
-- Batching and caching to keep model calls controlled and observable.
+- Batching and caching to keep model calls controlled and observable, with selectable OpenAI and local Ollama backends.
 - Applicability checks that prevent a proposal from being applied to changed source.
 - Python syntax validation and optional Maven compilation when a project provides a `pom.xml`.
 - A human review step through the local CLI and VS Code extension before changes are applied.
@@ -35,7 +35,7 @@ The original CodeGuardian repository histories are preserved in this unified rep
 3. The static-analysis service reports code-quality findings.
 4. The CodeGuardian agent reads the pipeline contract and normalizes the findings.
 5. Related findings are grouped and the affected source context is located.
-6. The configured language-model adapter receives the bounded context and returns structured proposals.
+6. The configured language-model adapter (OpenAI or local Ollama) receives bounded context and returns structured proposals.
 7. CodeGuardian checks that each proposal still matches the current source and validates the generated replacement.
 8. Valid suggestions are exported and synchronized as review comments through the configured source-control adapter.
 9. The developer reviews, accepts or discards suggestions locally through the CLI or VS Code extension.
@@ -45,7 +45,7 @@ The developer remains responsible for the final decision. The system does not cl
 
 ## Architecture
 
-The agent groups context preparation, the OpenAI adapter, proposal validation and review synchronization. OpenAI is called through that adapter; the agent controls the entire process.
+The agent groups context preparation, the selectable LLM adapter, proposal validation and review synchronization. OpenAI or local Ollama is called through that adapter; the agent controls the entire process.
 
 ```mermaid
 flowchart LR
@@ -54,13 +54,13 @@ flowchart LR
   J --> D["Diff y metadatos"]
   subgraph A["CodeGuardian agent"]
     N["Leer hallazgos y contexto"] --> B["Agrupar funciones"]
-    B --> L["Adaptador OpenAI"]
+    B --> L["Adaptador LLM"]
     L --> V["Propuestas estructuradas y validación"]
     O["Optimización opcional"] --> L
   end
   SQ --> N
   D --> O
-  API["OpenAI Responses API"] <--> L
+  API["OpenAI API / Ollama local"] <--> L
   V --> BB["Comentarios Bitbucket"]
   V --> R["JSON e informe HTML"]
   V --> M["Pushgateway / Grafana"]
@@ -119,7 +119,7 @@ docker compose up -d --build
 
 The example services are exposed locally on the ports described in the infrastructure documentation. The target is an independent Bitbucket mirror of Apache Commons Compress: Jenkins compiles Java, invokes SonarQube and runs CodeGuardian against a real pull request. SonarQube Community scans the checked-out sources without commercial PR-specific analysis.
 
-External credentials and running services are required for the full integration path. For a local proposal preview from an exported SonarQube issues JSON, the agent also supports `--sonar-json <export.json> --preview-output codeguardian-results.json` with `OPENAI_API_KEY` configured. The preview also creates a self-contained `codeguardian-report.html` with filtering and side-by-side code comparisons. Existing exports can be rendered with `--render-results codeguardian-results.json` without making an API call. Run `codeguardian-core/agent.py` by its actual path **from the target checkout**, so the referenced Java source files can be resolved. A local preview does not publish Bitbucket comments or demonstrate the complete CI integration.
+External credentials and running services are required for the full integration path. For a local proposal preview from an exported SonarQube issues JSON, the agent also supports `--sonar-json <export.json> --preview-output codeguardian-results.json`. Set `CODEGUARDIAN_LLM_PROVIDER=ollama` to use a local Ollama model without OpenAI API credits. The preview also creates a self-contained `codeguardian-report.html` with filtering and side-by-side code comparisons. Existing exports can be rendered with `--render-results codeguardian-results.json` without making a model call. Run `codeguardian-core/agent.py` by its actual path **from the target checkout**, so the referenced Java source files can be resolved. A local preview does not publish Bitbucket comments or demonstrate the complete CI integration. See [the local AI guide](docs/LOCAL_AI.md).
 
 ## Configuration
 
@@ -167,3 +167,4 @@ The end-to-end demonstration additionally exercises the configured CI, static-an
 - [VS Code and CLI assistant](codeguardian-core/docs/ide-assistant.md)
 - [End-to-end demonstration](codeguardian-infra/docs/end-to-end-demo.md)
 - [Real-world demonstration on Apache Commons Compress](docs/realworld-demo/README.md)
+- [Run CodeGuardian with local AI (Ollama)](docs/LOCAL_AI.md)

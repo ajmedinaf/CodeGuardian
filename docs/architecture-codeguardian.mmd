@@ -7,7 +7,7 @@ flowchart LR
     direction TB
     LOAD["Lectura MCP + normalización"]
     SCOPE["Contexto y agrupación por función"]
-    CLIENT["Adaptador OpenAI · Responses API"]
+    CLIENT["Adaptador LLM · OpenAI u Ollama"]
     PROPOSALS["Propuestas estructuradas"]
     VERIFY["Validación del cambio y de código"]
     SAFE["Sugerencias revisables"]
@@ -18,7 +18,7 @@ flowchart LR
 
   SONAR --> LOAD
   META --> OPT
-  MODEL["API de OpenAI"] <--> CLIENT
+  MODEL["OpenAI Responses API / Ollama local"] <--> CLIENT
   SAFE --> REST["Sincronización de comentarios Bitbucket"]
   SAFE --> JSON["JSON e informe HTML local"]
   SAFE --> PUSH["Pushgateway → Prometheus → Grafana"]

@@ -4,13 +4,12 @@ import os
 import time
 
 from codeguardian.config import (
-    OPENAI_MODEL,
     REVIEW_RULES,
     load_batch_cache,
     rules_hash,
     save_batch_cache,
 )
-from codeguardian.llm import generate_review
+from codeguardian.llm import active_model, active_provider, generate_review, model_cache_identity
 from codeguardian.logging_utils import logger
 from codeguardian.models import AnalysisMetrics, Decision, Issue, IssueBatchDecision
 from codeguardian.text import read_file_lines
@@ -88,8 +87,8 @@ def batch_signature(project_key: str, batch: list[dict]) -> str:
 
     payload = {
         "project_key": project_key,
-        "model": OPENAI_MODEL,
-        "adapter": "openai-responses-v1",
+        "model": model_cache_identity(),
+        "adapter": "structured-review-v2",
         "rules_hash": rules_hash(),
         "batch": normalized_batch,
     }
@@ -102,7 +101,7 @@ def analyze_code_with_openai(project_key: str, issues: list[dict]) -> Decision:
     if not issues:
         return Decision(issues=[])
 
-    logger.info("OpenAI review model: %s", OPENAI_MODEL)
+    logger.info("AI review provider: %s; model: %s", active_provider(), active_model())
 
     model_issues: list[Issue] = []
     total_prompt_tokens = 0
@@ -196,16 +195,16 @@ def analyze_code_with_openai(project_key: str, issues: list[dict]) -> Decision:
         model_issues.extend(kept_batch_issues.values())
 
     duration = time.time() - start_time
-    logger.info("OpenAI produced %s issues", len(model_issues))
+    logger.info("AI model produced %s issues", len(model_issues))
 
     if total_cached_tokens:
-        logger.info("OpenAI cached input tokens: %s", total_cached_tokens)
+        logger.info("Provider cached input tokens: %s", total_cached_tokens)
 
     if batch_cache_changed:
         save_batch_cache(batch_cache)
 
-    logger.info("OpenAI batch cache hits: %s", batch_cache_hits)
-    logger.info("OpenAI batch cache misses: %s", batch_cache_misses)
+    logger.info("AI batch cache hits: %s", batch_cache_hits)
+    logger.info("AI batch cache misses: %s", batch_cache_misses)
 
     return Decision(
         issues=model_issues,

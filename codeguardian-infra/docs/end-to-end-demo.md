@@ -29,7 +29,7 @@ Jenkins orquesta las etapas y CodeGuardian es el **agente que invoca el LLM**. L
 - Git, Docker Engine y Compose para el entorno local.
 - Acceso de Jenkins al espejo Bitbucket y su API; acceso HTTPS público al repositorio unificado de CodeGuardian en GitHub, que contiene `codeguardian-core`.
 - Cuenta de Bitbucket con permisos para crear el espejo y abrir pull requests.
-- Credencial de OpenAI (`OPENAI_API_KEY`) válida y acceso a Atlassian Rovo MCP.
+- OpenAI (`OPENAI_API_KEY`) o un modelo servido localmente por Ollama, además de acceso a Atlassian Rovo MCP.
 - Jenkins con **SonarQube Scanner for Jenkins** y soporte de repositorios y pull requests de Bitbucket (por ejemplo, **Bitbucket Branch Source**), además de los componentes de la imagen.
 - Jenkins con servidor SonarQube nombrado exactamente `SonarQube-Server`. El contenedor de CI debe resolver `sonarqube-server:9000` y `pushgateway:9091`.
 - Maven, Java, `sonar-scanner-npm`, `git`, `curl` y `jq` dentro del agente de Jenkins. La imagen definida en `codeguardian-infra/Dockerfile` incluye el scanner npm; verifica su versión y compatibilidad con Node antes de ejecutar la demo.
@@ -39,12 +39,14 @@ Las credenciales de tipo **Secret text** del pipeline tienen estos IDs:
 | ID de Jenkins | Uso |
 | --- | --- |
 | `sonarqube-token` | Autenticar el scanner y consultar el estado del Compute Engine |
-| `openai-api-key` | Inyectar `OPENAI_API_KEY` para el adaptador OpenAI del agente |
+| `openai-api-key` | Inyectar `OPENAI_API_KEY` solo cuando `CODEGUARDIAN_LLM_PROVIDER=openai` |
 | `bitbucket_email` | Cuenta autorizada para comentarios en Bitbucket |
 | `bitbucket-token` | Autorizar la API REST de Bitbucket y la sincronización de comentarios |
 | `atlassian-mcp-auth-header` | Autenticación con Atlassian Rovo MCP |
 
 Las credenciales no van en el `Jenkinsfile`. La cuenta que configura el multibranch necesita además acceso de checkout al repositorio de destino.
+
+Para ejecutar la generación con IA local, configura `CODEGUARDIAN_LLM_PROVIDER=ollama`, `OLLAMA_MODEL` y `OLLAMA_BASE_URL` en la plantilla. El modelo debe estar descargado y el servidor Ollama debe admitir conexiones desde Jenkins. En Docker Desktop puedes utilizar `http://host.docker.internal:11434` cuando Ollama escucha en una interfaz accesible al contenedor. Consulta [la guía de IA local](../../docs/LOCAL_AI.md) para los comandos y las precauciones de red.
 
 ## 3. Arrancar la infraestructura
 

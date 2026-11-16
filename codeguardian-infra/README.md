@@ -45,7 +45,7 @@ Before starting the environment, the following elements are needed:
 - Docker Compose available.
 - Access to Bitbucket.
 - SonarQube token.
-- OpenAI API key for the agent's `OPENAI_API_KEY` variable.
+- An OpenAI API key (`OPENAI_API_KEY`) or a reachable local Ollama server and downloaded model.
 - Bitbucket API token.
 - Authentication header for Atlassian MCP.
 - Optional Jenkins API token if external tools need to query protected Jenkins endpoints.

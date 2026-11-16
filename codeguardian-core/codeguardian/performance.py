@@ -6,9 +6,9 @@ import re
 import time
 from collections.abc import Iterable
 
-from codeguardian.config import OPENAI_MODEL, load_batch_cache, save_batch_cache
+from codeguardian.config import load_batch_cache, save_batch_cache
 from codeguardian.diff import changed_files, diff_base_ref, run_git
-from codeguardian.llm import generate_review
+from codeguardian.llm import generate_review, model_cache_identity
 from codeguardian.logging_utils import logger
 from codeguardian.models import AnalysisMetrics, Decision, Issue, IssueBatchDecision, PerformanceCandidate
 from codeguardian.text import detect_language, read_file_lines, resolve_scope
@@ -401,7 +401,7 @@ def performance_batch_signature_for_candidates(project_key: str, candidates: Ite
         "review_type": "optimization",
         "cache_key_version": OPTIMIZATION_CACHE_KEY_VERSION,
         "project_key": project_key,
-        "model": OPENAI_MODEL,
+        "model": model_cache_identity(),
         "rules_hash": performance_rules_hash(),
         "candidates": [
             {

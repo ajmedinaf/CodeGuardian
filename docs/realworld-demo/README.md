@@ -78,6 +78,12 @@ git push -u bitbucket demo/review-compression
 
 Abre en **Bitbucket** un pull request desde `demo/review-compression` hacia `main`. La rama y el PR deben pertenecer al espejo en Bitbucket; un PR abierto directamente en GitHub no activa la sincronización de comentarios Bitbucket implementada actualmente.
 
+## Probar con inteligencia artificial local
+
+La plantilla Jenkins permite elegir `CODEGUARDIAN_LLM_PROVIDER = 'ollama'` y configurar el modelo con `OLLAMA_MODEL`. En esta modalidad no se requiere la credencial `openai-api-key`; se mantienen las de SonarQube, Bitbucket y Atlassian MCP. El contenedor Jenkins debe poder acceder al Ollama que está ejecutándose en el equipo anfitrión a través de `OLLAMA_BASE_URL = 'http://host.docker.internal:11434'`.
+
+Para una prueba inicial más sencilla, usa `--sonar-json` en el repositorio objetivo con Ollama ejecutándose en Windows. Generará el JSON validado y el informe HTML sin necesidad de configurar el circuito de Jenkins. Consulta [la guía de IA local](../LOCAL_AI.md) para ejecutar la comprobación `--check-llm`, elegir modelo y verificar la aceleración de tu GPU.
+
 ## Pruebas y resultados
 
 El `Jenkinsfile` analítico:

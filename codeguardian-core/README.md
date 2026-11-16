@@ -4,7 +4,7 @@ CodeGuardian is the system developed for the final degree project. Its objective
 
 The system does not use the AI model as the only source of truth. First, SonarQube detects issues in the target repository. After that, the CodeGuardian agent reads those findings, prepares the code context, asks the AI model for possible fixes, validates the generated suggestions and publishes the final feedback as inline comments in Bitbucket.
 
-CodeGuardian can also run an optional optimization review mode that is separate from defect detection. This mode focuses on changed functions, methods and selected build/configuration files where OpenAI can justify a safer change that reduces runtime, build time, repeated IO/network/database work, memory pressure or algorithmic cost.
+CodeGuardian can also run an optional optimization review mode that is separate from defect detection. This mode focuses on changed functions, methods and selected build/configuration files where the selected LLM can justify a safer change that reduces runtime, build time, repeated IO/network/database work, memory pressure or algorithmic cost.
 
 This repository, `codeguardian-core`, contains the main agent logic. At the same time, its README acts as the global entry point for the whole project because the agent is the central element of the system.
 
@@ -227,7 +227,7 @@ The previous `CODEGUARDIAN_ENABLE_PERFORMANCE_REVIEW`, `CODEGUARDIAN_PERFORMANCE
 
 This mode analyses only changed pull request scopes. Candidate scopes are functions or methods resolved from changed lines in the diff, plus selected build/configuration files such as `Jenkinsfile`, `pom.xml`, `build.gradle`, `package.json`, Docker and CI files. Generated files, dependency folders, build folders, caches and common test paths are excluded conservatively.
 
-OpenAI is asked for at most one optimization suggestion per candidate. A suggestion must include the detected runtime/build problem, current estimated time/space or build/runtime cost, proposed estimated cost, a justification and direct replacement code. Suggestions still pass the same normalization, patch applicability and Python syntax validation barriers before Bitbucket publication.
+The selected LLM is asked for at most one optimization suggestion per candidate. A suggestion must include the detected runtime/build problem, current estimated time/space or build/runtime cost, proposed estimated cost, a justification and direct replacement code. Suggestions still pass the same normalization, patch applicability and Python syntax validation barriers before Bitbucket publication.
 
 This is a best-effort code review signal, not a replacement for benchmarks, profiling, compilation or tests.
 
@@ -262,7 +262,7 @@ This makes the execution easier to monitor, evaluate and troubleshoot across bui
 
 ## Runtime Requirements
 
-Main environment variables:
+Main environment variables (OpenAI key required only with `CODEGUARDIAN_LLM_PROVIDER=openai`):
 
 - `SONARQUBE_AUTH_TOKEN`
 - `OPENAI_API_KEY`
@@ -285,7 +285,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe codeguardian-core\agent.py --doctor
 ```
 
-The doctor checks whether the required settings and Docker CLI are available. Missing credentials are reported by name without showing their values. Configure the five credentials listed above in your shell or your Jenkins credentials store. Set `OPENAI_MODEL` to the supported model you want to use; the default is `gpt-6.1-sol`. `OPENAI_TIMEOUT_SECONDS` (default `90`) and `OPENAI_MAX_OUTPUT_TOKENS` (default `8192`) control requests. `BATCH_CACHE_PATH` defaults to `~/.cache/codeguardian/openai_batches.json` and `BATCH_CACHE_MAX_AGE_SECONDS` defaults to `86400`.
+The doctor checks whether the required settings and Docker CLI are available. Missing credentials are reported by name without showing their values. Choose `CODEGUARDIAN_LLM_PROVIDER=openai` (default) or `ollama`. With OpenAI, `OPENAI_MODEL` defaults to `gpt-6.1-sol`; `OPENAI_TIMEOUT_SECONDS` (default `90`) and `OPENAI_MAX_OUTPUT_TOKENS` (default `8192`) control requests. With Ollama, `OLLAMA_MODEL` defaults to `qwen3.5:9b`, `OLLAMA_BASE_URL` defaults to `http://127.0.0.1:11434`, and no OpenAI key is required. To check only the model connection without CI credentials, run `agent.py --check-llm`. See [the local AI guide](../docs/LOCAL_AI.md) for Windows and Docker. `BATCH_CACHE_PATH` defaults to `~/.cache/codeguardian/openai_batches.json` (with provider-specific cache keys) and `BATCH_CACHE_MAX_AGE_SECONDS` defaults to `86400`.
 
 To launch an actual review, run the command from the **checkout root of the project being analyzed**, where the relevant source files and `pom.xml` are present:
 
@@ -298,11 +298,12 @@ The file `data.json` must identify the SonarQube project key, existing Bitbucket
 
 ### Preview with a SonarQube JSON export
 
-For an initial review without Jenkins or Bitbucket, export the SonarQube findings as JSON from the project and open a terminal **in the source repository's checkout root**. Set `OPENAI_API_KEY` in the environment, then run:
+For an initial review without Jenkins or Bitbucket, export the SonarQube findings as JSON from the project and open a terminal **in the source repository's checkout root**. Choose a provider (for example, Ollama with an installed local model) and run:
 
 ```powershell
-$env:OPENAI_API_KEY = "YOUR_OWN_API_KEY"
-python C:\ruta\a\CodeGuardian\codeguardian-core\agent.py --sonar-json .\sonar-issues.json --project-key "my-project" --preview-output .\codeguardian-results.json
+$env:CODEGUARDIAN_LLM_PROVIDER = "ollama"
+$env:OLLAMA_MODEL = "qwen3.6-fast:latest"
+& "C:\ruta\a\CodeGuardian\.venv\Scripts\python.exe" "C:\ruta\a\CodeGuardian\codeguardian-core\agent.py" --sonar-json .\sonar-issues.json --project-key "my-project" --preview-output .\codeguardian-results.json
 ```
 
 The JSON file accepts a standard SonarQube `{"issues":[...]}` response, where each finding specifies `key`, `severity`, `textRange.startLine`, `message`, and `component` (for example `my-project:src/main/java/Example.java`). It also accepts normalized CodeGuardian issue records. The preview looks up matching source files from the current checkout, limits analysis to existing paths, generates suggestions and validates them before exporting `codeguardian-results.json` and the standalone **`codeguardian-report.html`**. Open the HTML file in a browser to inspect individual fixes side by side and filter suggestions.
@@ -313,7 +314,7 @@ To create the HTML view from previously exported results without an OpenAI call:
 python C:\ruta\a\CodeGuardian\codeguardian-core\agent.py --render-results .\codeguardian-results.json --preview-html .\codeguardian-report.html
 ```
 
-Local preview makes **no calls to Jenkins, Bitbucket or the SonarQube MCP** and does not modify source code. Code sent to OpenAI may be billed; reusing an unchanged batch hits the local cache. If the export has no applicable findings, it writes empty results and a report without an AI call.
+Local preview makes **no calls to Jenkins, Bitbucket or the SonarQube MCP** and does not modify source code. Ollama sends model requests only to the configured local server; OpenAI calls may be billed. Reusing an unchanged batch hits the local cache. If the export has no applicable findings, it writes empty results and a report without a model call.
 
 The full CI flow requires the same source checkout as the SonarQube project, a real Bitbucket PR and accessible services. `CODEGUARDIAN_SONAR_NEW_CODE_ONLY=true` optionally asks SonarQube to restrict findings to its new-code period; the default allows whole-project findings, which is necessary when Community Build cannot isolate PR-only issues.
 

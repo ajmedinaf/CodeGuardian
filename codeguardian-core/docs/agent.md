@@ -307,7 +307,7 @@ This reduces prompt size and keeps only the information the agent actually needs
 This async function is responsible for the full SonarQube retrieval stage. It:
 - starts the SonarQube MCP server through Docker,
 - connects through MCP,
-- requests unresolved findings in the new code period,
+- requests unresolved findings (optionally scoped to the new-code period),
 - parses the results,
 - filters findings by severity and file existence,
 - sorts them,
@@ -319,11 +319,11 @@ This is the main entry point for the static analysis signal that drives the rest
 
 ---
 
-## OpenAI Integration and Batching
+## Configurable LLM Integration and Batching
 
 ### `generate_review()`
 
-The shared adapter in `codeguardian/llm.py` calls the OpenAI Responses API with `IssueBatchDecision` as its Pydantic schema and `store=False`. It returns structured issues and token usage or raises an error if the response is incomplete. The model, timeout and maximum output tokens are configurable.
+The shared adapter in `codeguardian/llm.py` selects `CODEGUARDIAN_LLM_PROVIDER=openai|ollama`. The OpenAI implementation calls Responses API with `IssueBatchDecision` as its Pydantic schema and `store=False`; the Ollama implementation sends the same JSON Schema to the local `/api/chat` endpoint. Both validate structured issues and token usage and raise an error if the response is incomplete or the schema is invalid. `OLLAMA_MODEL`, `OLLAMA_BASE_URL`, `OLLAMA_NUM_CTX` and timeout/output limits are configurable. See [local AI setup](../../docs/LOCAL_AI.md).
 
 ### `build_scope_batches()`
 
@@ -337,7 +337,7 @@ This batching strategy is one of the main architectural differences compared to 
 
 Builds a stable signature for each batch. The signature includes:
 - project key,
-- model name,
+- provider, model name and (for Ollama) endpoint identity,
 - review rules hash,
 - issue metadata,
 - scope metadata,
@@ -353,7 +353,7 @@ This is one of the central functions in the agent. It:
 - builds batches,
 - prepares the prompt for each batch,
 - reuses cached responses when available,
-- calls the OpenAI adapter when needed,
+- calls the selected LLM adapter when needed,
 - validates the returned JSON format,
 - collects the resulting issues,
 - returns metrics that the runtime can export to Prometheus Pushgateway,

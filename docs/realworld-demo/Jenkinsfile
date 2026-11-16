@@ -7,6 +7,11 @@ pipeline {
         BITBUCKET_WORKSPACE = 'REPLACE_WORKSPACE'
         AGENT_REPO_URL = 'https://github.com/medinafdzz/CodeGuardian.git'
         AGENT_REPO_REF = 'feature'
+        // Select 'ollama' to avoid requiring an OpenAI API key.
+        CODEGUARDIAN_LLM_PROVIDER = 'openai'
+        OLLAMA_MODEL = 'qwen3.5:9b'
+        // Jenkins runs in Docker; the host must expose its Ollama server here.
+        OLLAMA_BASE_URL = 'http://host.docker.internal:11434'
         CODEGUARDIAN_DEMO_FAST_MODE = 'true'
         CODEGUARDIAN_ENABLE_OPTIMIZATION_REVIEW = 'true'
         CODEGUARDIAN_OPTIMIZATION_MAX_SCOPES = '3'
@@ -89,14 +94,20 @@ exit 1
         stage('Run CodeGuardian') {
             when { changeRequest() }
             steps {
-                withCredentials([
-                    string(credentialsId: 'sonarqube-token', variable: 'SONARQUBE_AUTH_TOKEN'),
-                    string(credentialsId: 'openai-api-key', variable: 'OPENAI_API_KEY'),
-                    string(credentialsId: 'bitbucket_email', variable: 'BITBUCKET_EMAIL'),
-                    string(credentialsId: 'bitbucket-token', variable: 'BITBUCKET_API_TOKEN'),
-                    string(credentialsId: 'atlassian-mcp-auth-header', variable: 'ATLASSIAN_MCP_AUTH_HEADER')
-                ]) {
-                    script {
+                script {
+                    def provider = (env.CODEGUARDIAN_LLM_PROVIDER ?: '').trim().toLowerCase()
+                    def requiredSecrets = [
+                        string(credentialsId: 'sonarqube-token', variable: 'SONARQUBE_AUTH_TOKEN'),
+                        string(credentialsId: 'bitbucket_email', variable: 'BITBUCKET_EMAIL'),
+                        string(credentialsId: 'bitbucket-token', variable: 'BITBUCKET_API_TOKEN'),
+                        string(credentialsId: 'atlassian-mcp-auth-header', variable: 'ATLASSIAN_MCP_AUTH_HEADER')
+                    ]
+                    if (provider == 'openai') {
+                        requiredSecrets.add(string(credentialsId: 'openai-api-key', variable: 'OPENAI_API_KEY'))
+                    } else if (provider != 'ollama') {
+                        error('CODEGUARDIAN_LLM_PROVIDER must be openai or ollama')
+                    }
+                    withCredentials(requiredSecrets) {
                         if (!env.AGENT_REPO_URL.startsWith('https://github.com/')) {
                             error('This example clones the unified public CodeGuardian repository from GitHub.')
                         }
