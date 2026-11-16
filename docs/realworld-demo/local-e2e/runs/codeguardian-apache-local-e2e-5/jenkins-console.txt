@@ -1,0 +1,966 @@
+Started by user unknown or anonymous
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/jenkins_home/workspace/codeguardian-apache-local-e2e
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] timeout
+Timeout set to expire in 50 min
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout verified Apache source)
+[Pipeline] deleteDir
+[Pipeline] sh
+Note: switching to '852d9c23b94127feafc1649d9c7f13d4df338845'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+Verified Apache commit 852d9c23b94127feafc1649d9c7f13d4df338845
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Maven build and real SonarQube scan)
+[Pipeline] withCredentials
+Masking supported pattern matches of $SONAR_TOKEN
+[Pipeline] {
+[Pipeline] dir
+Running in /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache
+[Pipeline] {
+[Pipeline] sh
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------< org.apache.commons:commons-compress >-----------------
+[INFO] Building Apache Commons Compress 1.28.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (enforce-maven-version) @ commons-compress ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (enforce-java-version) @ commons-compress ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] 
+[INFO] --- apache-rat:0.16.1:check (rat-check) @ commons-compress ---
+[INFO] Rat check: Summary over all files. Unapproved: 0, unknown: 0, generated: 0, approved: 678 licenses.
+[INFO] 
+[INFO] --- artifact:3.6.0:check-buildplan (check-buildplan) @ commons-compress ---
+[INFO] No known issue in 22 plugins
+[INFO] 
+[INFO] --- build-helper:3.6.1:parse-version (parse-version) @ commons-compress ---
+[INFO] 
+[INFO] --- antrun:3.1.0:run (javadoc.resources) @ commons-compress ---
+[INFO] Executing tasks
+[INFO]      [copy] Copying 2 files to /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/target/apidocs/META-INF
+[INFO] Executed tasks
+[INFO] 
+[INFO] --- remote-resources:3.3.0:process (process-resource-bundles) @ commons-compress ---
+[INFO] Skipping remote resources execution.
+[INFO] 
+[INFO] --- buildnumber:3.2.1:create (default) @ commons-compress ---
+[INFO] Executing: /bin/sh -c cd '/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache' && 'git' 'log' '-1' '--no-merges' '--format=format:%H %aI %aE %aN'
+[INFO] Working directory: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache
+[INFO] Storing buildNumber: null at timestamp: 1794871415002
+[INFO] Executing: /bin/sh -c cd '/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache' && 'git' 'symbolic-ref' 'HEAD'
+[INFO] Working directory: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache
+[WARNING] Cannot get the branch information from the git repository: 
+Detecting the current branch failed: fatal: ref HEAD is not a symbolic ref
+
+[INFO] Executing: /bin/sh -c cd '/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache' && 'git' 'log' '-1' '--no-merges' '--format=format:%H %aI %aE %aN'
+[INFO] Working directory: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache
+[INFO] Storing scmBranch: UNKNOWN
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ commons-compress ---
+[INFO] skip non existing resourceDirectory /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/main/resources
+[INFO] Copying 2 resources from  to target/classes/META-INF
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ commons-compress ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 408 source files with javac [debug release 8] to target/classes
+[WARNING] source value 8 is obsolete and will be removed in a future release
+[WARNING] target value 8 is obsolete and will be removed in a future release
+[WARNING] To suppress warnings about obsolete options, use -Xlint:-options.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/main/java/org/apache/commons/compress/archivers/zip/ZipFile.java: Some input files use or override a deprecated API.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/main/java/org/apache/commons/compress/archivers/zip/ZipFile.java: Recompile with -Xlint:deprecation for details.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/main/java/org/apache/commons/compress/compressors/CompressorStreamFactory.java: Some input files use unchecked or unsafe operations.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/main/java/org/apache/commons/compress/compressors/CompressorStreamFactory.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- bundle:6.0.0:manifest (bundle-manifest) @ commons-compress ---
+[INFO] No MANIFEST.MF file found, generating manifest.
+[INFO] Writing manifest: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/target/classes/META-INF/MANIFEST.MF
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ commons-compress ---
+[INFO] Copying 353 resources from src/test/resources to target/test-classes
+[INFO] Copying 2 resources from  to target/test-classes/META-INF
+[INFO] 
+[INFO] --- antrun:3.1.0:run (default) @ commons-compress ---
+[INFO] Executing tasks
+[INFO]     [untar] Expanding: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/test/resources/zstd-tests.tar into /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/target/test-classes
+[INFO] Executed tasks
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ commons-compress ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 233 source files with javac [debug release 8] to target/test-classes
+[WARNING] source value 8 is obsolete and will be removed in a future release
+[WARNING] target value 8 is obsolete and will be removed in a future release
+[WARNING] To suppress warnings about obsolete options, use -Xlint:-options.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/test/java/org/apache/commons/compress/archivers/zip/ZipArchiveEntryTest.java: Some input files use or override a deprecated API.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/test/java/org/apache/commons/compress/archivers/zip/ZipArchiveEntryTest.java: Recompile with -Xlint:deprecation for details.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/test/java/org/apache/commons/compress/harmony/unpack200/BcBandsTest.java: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/test/java/org/apache/commons/compress/harmony/unpack200/BcBandsTest.java uses unchecked or unsafe operations.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/test/java/org/apache/commons/compress/harmony/unpack200/BcBandsTest.java: Recompile with -Xlint:unchecked for details.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  9.845 s
+[INFO] Finished at: 2026-11-16T23:23:41Z
+[INFO] ------------------------------------------------------------------------
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------< org.apache.commons:commons-compress >-----------------
+[INFO] Building Apache Commons Compress 1.28.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- sonar:5.0.0.4389:sonar (default-cli) @ commons-compress ---
+[INFO] Java 21.0.9 Eclipse Adoptium (64-bit)
+[INFO] Linux 6.18.33.2-microsoft-standard-WSL2 (amd64)
+[INFO] User cache: /var/jenkins_home/.sonar/cache
+[INFO] JRE provisioning: os[linux], arch[x86_64]
+[INFO] Communicating with SonarQube Server 26.11.0.134175
+[INFO] Starting SonarScanner Engine...
+[INFO] Java 21.0.13 Eclipse Adoptium (64-bit)
+[INFO] Load global settings
+[INFO] Load global settings (done) | time=74ms
+[INFO] Server id: 147B411E-AaHmi_XehrnOzgKrCVMV
+[INFO] Loading required plugins
+[INFO] Load plugins index
+[INFO] Load plugins index (done) | time=15ms
+[INFO] Load/download plugins
+[INFO] Load/download plugins (done) | time=7ms
+[INFO] Load project settings for component key: 'codeguardian_commons_compress_local_e2e'
+[INFO] Load project settings for component key: 'codeguardian_commons_compress_local_e2e' (done) | time=15ms
+[INFO] Process project properties
+[INFO] Process project properties (done) | time=12ms
+[INFO] Project key: codeguardian_commons_compress_local_e2e
+[INFO] Base dir: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache
+[INFO] Working dir: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/target/sonar
+[INFO] Load quality profiles
+[INFO] Load quality profiles (done) | time=90ms
+[INFO] Load active rules
+[INFO] Load active rules (done) | time=153ms
+[INFO] Load analysis cache
+[INFO] Load analysis cache | time=24ms
+[INFO] Preprocessing files...
+[INFO] 1 language detected in 641 preprocessed files (done) | time=291ms
+[INFO] 0 files ignored because of scm ignore settings
+[INFO] Loading plugins for detected languages
+[INFO] Load/download plugins
+[INFO] Load/download plugins (done) | time=11ms
+[INFO] Load project repositories
+[INFO] Load project repositories (done) | time=99ms
+[INFO] Indexing files...
+[INFO] Project configuration:
+[INFO] 641 files indexed (done) | time=35ms
+[INFO] Quality profile for java: Sonar way core
+[INFO] ------------- Run sensors on module Apache Commons Compress 1.28.0 - CodeGuardian local E2E
+[INFO] Load metrics repository
+[INFO] Load metrics repository (done) | time=16ms
+[INFO] Sensor IaC YAML File Type Classification Sensor [iac]
+[INFO] Sensor IaC YAML File Type Classification Sensor [iac] (done) | time=6ms
+[INFO] Sensor JavaSensor [java]
+[INFO] Configured Java source version (sonar.java.source): 8, preview features enabled (sonar.java.enablePreview): false
+[INFO] Server-side caching is enabled. The Java analyzer will not try to leverage data from a previous analysis.
+[INFO] Using ECJ batch to parse 408 Main java source files with batch size 40 KB.
+[INFO] Starting batch processing.
+[INFO] The Java analyzer cannot skip unchanged files in this context. A full analysis is performed for all files.
+[INFO] 100% analyzed
+[INFO] Batch processing: Done.
+[INFO] Did not optimize analysis for any files, performed a full analysis for all 408 files.
+[INFO] Using ECJ batch to parse 233 Test java source files with batch size 40 KB.
+[INFO] Starting batch processing.
+[INFO] 100% analyzed
+[INFO] Batch processing: Done.
+[INFO] Did not optimize analysis for any files, performed a full analysis for all 233 files.
+[INFO] No "Generated" source files to scan.
+[INFO] Sensor JavaSensor [java] (done) | time=10407ms
+[INFO] Sensor JaCoCo XML Report Importer [jacoco]
+[INFO] 'sonar.coverage.jacoco.xmlReportPaths' is not defined. Using default locations: target/site/jacoco/jacoco.xml,target/site/jacoco-it/jacoco.xml,build/reports/jacoco/test/jacocoTestReport.xml
+[INFO] No report imported, no coverage information will be imported by JaCoCo XML Report Importer
+[INFO] Sensor JaCoCo XML Report Importer [jacoco] (done) | time=2ms
+[INFO] Sensor IaC hadolint report Sensor [iac]
+[INFO] Sensor IaC hadolint report Sensor [iac] (done) | time=0ms
+[INFO] Sensor Java Config Sensor [iac]
+[INFO] There are no files to be analyzed for the Java language
+[INFO] Sensor Java Config Sensor [iac] (done) | time=0ms
+[INFO] Sensor IaC Docker Sensor [iac]
+[INFO] There are no files to be analyzed for the Docker language
+[INFO] Sensor IaC Docker Sensor [iac] (done) | time=9ms
+[INFO] Sensor SurefireSensor [java]
+[INFO] parsing [/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/target/surefire-reports]
+[INFO] Sensor SurefireSensor [java] (done) | time=0ms
+[INFO] Sensor TextAndSecretsSensor [text]
+[INFO] Available processors: 16
+[INFO] Using 16 threads for analysis.
+[INFO] Start fetching files for the text and secrets analysis
+[INFO] Using Git CLI to retrieve dirty files
+[INFO] Retrieving language associated files and files included via "sonar.text.inclusions" that are tracked by git
+[INFO] Starting the text and secrets analysis
+[INFO] 641 source files to be analyzed for the text and secrets analysis
+[INFO] 641/641 source files have been analyzed for the text and secrets analysis
+[INFO] Sensor TextAndSecretsSensor [text] (done) | time=588ms
+[INFO] ------------- Run sensors on project
+[INFO] Sensor JaCoCo Aggregate XML Report Importer [jacoco]
+[INFO] Sensor JaCoCo Aggregate XML Report Importer [jacoco] (done) | time=0ms
+[INFO] Sensor IaC Project Sensor [iac]
+[INFO] Sensor IaC Project Sensor [iac] (done) | time=1ms
+[INFO] Sensor Java SpringContextModelSensor [java]
+[INFO] Sensor Java SpringContextModelSensor [java] (done) | time=0ms
+[INFO] Sensor Zero Coverage Sensor
+[INFO] Sensor Zero Coverage Sensor (done) | time=51ms
+[INFO] Sensor Java CPD Block Indexer
+[INFO] Sensor Java CPD Block Indexer (done) | time=276ms
+[INFO] Sensor JavaProjectSensor [java]
+[INFO] Sensor JavaProjectSensor [java] (done) | time=1ms
+[INFO] ------------- Gather SCA dependencies on project
+[INFO] Dependency analysis skipped
+[INFO] SCM Publisher SCM provider for this project is: git
+[INFO] SCM Publisher 641 source files to be analyzed
+[WARNING] Shallow clone detected, no blame information will be provided. You can convert to non-shallow with 'git fetch --unshallow'.
+[INFO] SCM Publisher 0/641 source files have been analyzed (done) | time=4ms
+[WARNING] Missing blame information for the following files:
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lzw/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/IcBands.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/ClassFile.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/arj/ArjArchiveInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lzma/LZMACompressorOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/ar/ArArchiveInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/LocalVariableTableAttribute.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipIoUtilTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/BcBands.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/CharsetNamesTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/java/util/jar/Pack200Test.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPUTF8.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/OsgiUtils.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/bzip2/BZip2CompressorOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/gzip/GzipCompressorInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/Coders.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/BandSet.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/NioZipEncoding.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/ZipSplitReadOnlySeekableByteChannelTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipFileTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/parallel/InputStreamSupplier.java
+[WARNING]   * src/test/java/org/apache/commons/compress/osgi/OsgiITest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/AttributeLayoutMap.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/zstandard/ZstdUtilsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/bzip2/BZip2Utils.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/pack200/ArchiveTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/sevenz/SevenZNativeHeapTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/pack200/TempFileCachingStreamBridge.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/SevenZFileOptions.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/archive/internal/nls/Messages.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/deflate64/Deflate64BugsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/dump/DumpArchiveEntry.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/LongSymLinkTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/dump/ShortFileException.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/pack200/NewAttributeBandsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPInterfaceMethodRef.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/snappy/FramedSnappyCompressorInputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/AbstractTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/SevenZOutputFile.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/cpio/CpioArchiveEntryTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ResourceAlignmentExtraField.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/ICTupleTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/LZMATest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/pack200/Compress626Test.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPMethodRef.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/ListerTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/AttributeLayoutMapTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/BcBands.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/FramedSnappyTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/cpio/CpioArchiveEntry.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/memory/MemoryArchiveTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/UnicodePathExtraField.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/Codec_decodeInts_OutOfMemoryErrorTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/snappy/FramedSnappyCompressorOutputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/tar/TarUtilsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/ReferenceForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/UnrecognizedExtraField.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/AES256Options.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/ClassBandsTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/xz/XZCompressorOutputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/ChecksumCalculatingInputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/tar/TarLister.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/BHSDCodec.java
+[WARNING]   * src/main/java/org/apache/commons/compress/CompressException.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/TarTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ScatterZipOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/X0017_StrongEncryptionHeader.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/FixedLengthBlockOutputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/SegmentHeader.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPFieldRef.java
+[WARNING]   * src/main/java/org/apache/commons/compress/java/util/jar/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipEncodingTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/jar/ExpandApkTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/Zip64SupportIT.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/dump/Dirent.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/ar/Compress678Test.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/pack200/InMemoryCachingStreamBridge.java
+[WARNING]   * src/main/java/org/apache/commons/compress/PasswordRequiredException.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/CharsetNames.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/gzip/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lz4/BlockLZ4CompressorOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/InnerClassesAttribute.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/tar/TarGnuSparseKeys.java
+[WARNING]   * src/main/java/org/apache/commons/compress/parallel/ScatterGatherBackingStoreSupplier.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/gzip/SubFieldTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/StreamCompressorTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CPFloat.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ParallelScatterZipCreator.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/BoundedSeekableByteChannelInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/Zip64ExtendedInformationExtraField.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/GZipTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/examples/ParameterizedArchiverTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPMember.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/UnixStat.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/bytecode/ConstantPoolTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/CLI.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/MetadataBandGroup.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/IMatcher.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/jar/JarArchiveOutputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPClass.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ScatterSampleTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/dump/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/dump/DumpArchiveInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/SevenZMethodConfiguration.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/FileNameUtilsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/X0019_EncryptionRecipientCertificateList.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/examples/CloseableConsumer.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPMethod.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/Crash_f2efd9eaeb86cda597d07b5e3c3d81363633c2da_Test.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/BitInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/IcBands.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/AttributeDefinitionBands.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/Sets.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/BoundedInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lz4/XXHash32Test.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/deflate/DeflateParameters.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/DoubleForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/tar/TarArchiveOutputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/GzipUtilsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPInteger.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/X0016_CertificateIdForCentralDirectory.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/LabelForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/tar/TarArchiveSparseZeroInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipSplitReadOnlySeekableByteChannel.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CPDouble.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPDouble.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lz77support/ParametersTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/ExceptionMessageTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/examples/ParameterizedExpanderTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/JarTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/tar/TarArchiveInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lz77support/AbstractLZ77CompressorInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/SourceFileAttribute.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/sevenz/SevenZMethodConfigurationTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/SegmentConstantPool.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/JarMarker.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipUtil.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/ParsingUtils.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/ar/ArArchiveEntry.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/ThisInitMethodRefForm.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/ZTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/dump/DumpArchiveUtil.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/ExactMathTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/NewAttribute.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/SubStreamsInfo.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/pack200/PopulationCodecTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/SegmentConstantPoolTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/ArchiveTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/dump/TapeInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ExplodingInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/SwitchForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveEntryRequest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/X0014_X509Certificates.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lzma/LZMACompressorOutputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/jar/JarArchiveEntry.java
+[WARNING]   * src/main/java/org/apache/commons/compress/java/util/jar/Pack200.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/zstandard/ZstdConstants.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CPClass.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/FileNameUtil.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/snappy/FramedSnappyCompressorInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/SevenZMethod.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/NewClassRefForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipLong.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/cpio/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/zstandard/ZstdCompressorInputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/jar/JarMarkerTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/EntryStreamOffsets.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/zstandard/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/SevenZTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/ChecksumVerifyingInputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipFileIgnoringLocalFileHeaderTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/bzip2/Compress686Test.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/Iterators.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/xz/XZCompressorRoundtripTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/pack200/PackingOptionsTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/deflate64/Deflate64CompressorInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/AttrDefinitionBands.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/snappy/SnappyCompressorInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/pack200/CodecEncodingTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/tar/TarMemoryFileSystemTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipArchiveEntryTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/snappy/FramedSnappyDialect.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/ClassRefForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/SegmentConstantPoolArrayCache.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/gzip/ExtraField.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/ThisMethodRefForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/ArchiveUtils.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/SkipShieldingInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/CountingInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/tar/SparseFilesTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/CharsetsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/NewAttributeBands.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/jar/JarArchiveInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ParallelScatterZipCreatorTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/BindPair.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/gzip/GzipCompressorOutputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/cpio/CpioArchiveInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/cpio/CpioArchiveInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CPString.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/Pack200Exception.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/LineNumberTableAttribute.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/sevenz/SevenZOutputFileTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/deflate/DeflateCompressorOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPLong.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/SuperInitMethodRefForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/IincForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/SegmentOptions.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/SeekableChannelRandomAccessOutputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CPConstant.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/bzip2/BlockSort.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lzma/LZMAUtilsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CodeAttribute.java
+[WARNING]   * src/main/java/org/apache/commons/compress/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/SeekableInMemoryByteChannelTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lz77support/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/deflate/DeflateCompressorInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/changes/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/bzip2/BZip2CompressorInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/Zip64RequiredException.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/deflate64/HuffmanDecoderTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/Zip64ExtendedInformationExtraFieldTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/PKWareExtraHeader.java
+[WARNING]   * src/test/java/org/apache/commons/compress/changes/ChangeSetRawTypesTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/FloatRefForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/NID.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/SegmentConstantPoolArrayCacheTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/AbstractUnicodeExtraField.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/ar/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/CharsetAccessor.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/z/ZCompressorInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/AnnotationDefaultAttribute.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/XZTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipLongTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipEncodingHelper.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/FileNameUtils.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/pack200/Pack200UtilsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lz4/FramedLZ4CompressorInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/sevenz/FolderTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/changes/ChangeSetPerformer.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/IntRefForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lzw/LZWInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/CompressorServiceLoaderTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/arj/LocalFileHeader.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/InflaterInputStreamWithStatistics.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/ar/ArArchiveOutputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/X000A_NTFSTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/tar/TarArchiveSparseEntry.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/ChecksumVerifyingInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPNameAndType.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipArchiveOutputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/cpio/CpioArchiveTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lzma/LZMACompressorInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/arj/ArjArchiveInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lz77support/Parameters.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPConstantNumber.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/ZipTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/LongPathTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lz4/XXHash32.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/deflate64/Deflate64CompressorInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/ServiceLoaderIteratorTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/ArchiveStreamProvider.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/ByteCode.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/bytecode/ByteCodeTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/AsiExtraFieldTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/parallel/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/tar/TarFileTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/RuntimeVisibleorInvisibleParameterAnnotationsAttribute.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CPSignature.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CodecEncoding.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/AnnotationsAttribute.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/arj/CoverageTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipCompressMethodZstdTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/SuperFieldRefForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/X000A_NTFS.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/zstandard/ZstdCompressorInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/brotli/BrotliCompressorInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/X5455_ExtendedTimestamp.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/xz/XZUtilsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/FileBands.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/deflate64/HuffmanState.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/PkWareExtraHeaderTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/InitMethodReferenceForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/ChecksumCalculatingInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/WideForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/tar/TarConstants.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/CompressorOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/dump/DumpArchiveInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/CpioTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/deflate/DeflateCompressorInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/PackingOptions.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/SevenZArchiveEntry.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CPMethodOrField.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/cpio/CpioUtilTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveEntryRequestSupplier.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lzma/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/pack200/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/TableSwitchForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/ArchiveEntry.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/UnshrinkingInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/bzip2/PythonTruncatedBzip2Test.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/xz/XZCompressorInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/DefaultBackingStoreSupplier.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/deflate/DeflateCompressorOutputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/SeekableInMemoryByteChannel.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/xz/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/changes/ChangeSet.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/xz/XZCompressorOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/NewInitMethodRefForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/LookupSwitchForm.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/X7875_NewUnixTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/DeltaDecoder.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/SegmentUtilsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/SegmentHeader.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/dump/UnsupportedCompressionAlgorithmException.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPString.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/dump/UnrecognizedFormatException.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CPLong.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/tar/TarArchiveStructSparse.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/bzip2/Rand.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/IOUtilsTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/dump/TapeInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/MetadataBandGroup.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/ByteUtilsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/ArchiveInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/CRC32VerifyingInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipExtraField.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lz4/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lz4/BlockLZ4CompressorOutputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/pack200/RunCodecTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/VariableInstructionForm.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ScatterSample.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CPNameAndType.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/examples/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/cpio/CpioUtil.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/Pack200Adapter.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/Coder.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipClassCoverageTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/CpBands.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lz4/FramedLZ4CompressorInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CpBands.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lz4/FramedLZ4CompressorOutputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/tar/TarArchiveOutputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/DeprecatedAttribute.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipMemoryFileSystemTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CPInt.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveEntryPredicate.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/BZip2Test.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/SegmentTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/UTF8ZipFilesTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipSplitOutputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/Segment.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/RandomAccessOutputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ScatterZipOutputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/brotli/BrotliCompressorInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/MultiANewArrayForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/StreamMap.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/examples/CloseableConsumerAdapter.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/cpio/CpioArchiveOutputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/ArTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/SeekableChannelRandomAccessOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/CompressorInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lz4/BlockLZ4CompressorInputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/sevenz/SevenZFileTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/FixedLengthBlockOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/tar/TarFile.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/LongForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/UnicodeCommentExtraField.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipShort.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/bzip2/BZip2NSelectorsOverflowTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/BinaryTree.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/sevenz/AES256SHA256DecoderTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/EncryptedArchiveTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/CountingOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipEightByteInteger.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/FileRandomAccessOutputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/pack200/Compress628Test.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/ServiceLoaderIterator.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lz77support/LZ77CompressorTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/IntList.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPConstant.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/BoundedSeekableByteChannelInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/memory/MemoryArchiveInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/BinaryTreeTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/tar/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/memory/MemoryArchiveEntry.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/dump/DumpArchiveConstants.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ScatterStatistics.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPFloat.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lz77support/AbstractLZ77CompressorInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/OperandManager.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/arj/MainHeader.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/examples/SevenZArchiverTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/DetectArchiverTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/dump/InvalidFormatException.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lz4/CompressionDegradationTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPRef.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/CircularBufferTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/changes/ChangeSetResults.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ExtraFieldUtils.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/FieldRefForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/Segment.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/BandSetTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/BitStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/ByteUtils.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/DeflateTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/AsiExtraField.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/TimeUtilsTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/bzip2/BlockSortTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/Pack200ClassReader.java
+[WARNING]   * src/test/java/org/apache/commons/compress/changes/ChangeSetSafeTypesTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/brotli/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/dump/DumpArchiveUtilTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/ThisFieldRefForm.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/DetectCompressorTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/IMethodRefForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/StreamingNotSupportedException.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/SkipShieldingInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/z/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/tar/FileTimesIT.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/ClassConstantPool.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/TestCompressorStreamProvider.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/BoundedArchiveInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/Archive.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipUtilTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/AbstractCoder.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/ByteCodeForm.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/deflate/DeflateParametersTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/NewAttributeBands.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/NewAttribute.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipArchiveInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/Archive.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/gzip/GzipCompressorInputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/Lister.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/RunCodec.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/ShortForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/SuperMethodRefForm.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/bytecode/ClassFileEntryTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/zstandard/ZstdUtils.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/arj/ArjArchiveEntry.java
+[WARNING]   * src/test/java/org/apache/commons/compress/changes/TestFixtures.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/MultiReadOnlySeekableByteChannelTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/parallel/ScatterGatherBackingStore.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/Maven221MultiVolumeTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/gzip/GzipParametersTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ExplodeSupportTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/sevenz/Compress679Test.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/deflate/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/bzip2/BZip2Constants.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/NioZipEncodingTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/UnparseableExtraFieldData.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ExtraFieldUtilsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/StartHeader.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipConstants.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/pack200/Pack200CompressorOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/StreamCompressor.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/GeneralPurposeBit.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CanonicalCodecFamilies.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/tar/TarUtils.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/bzip2/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/tar/BigFilesIT.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/Zip64Mode.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipEightByteIntegerTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/ArchiveStreamFactory.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/InputStreamStatistics.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/CPUTF8Test.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/SevenZFile.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/PackingUtils.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/RandomAccessOutputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/BCIRenumberedAttribute.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/Folder.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/Archive.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/zstandard/ZstdRoundtripTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveEntry.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lz77support/LZ77Compressor.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/SetsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/CompressorException.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/Pack200PackerAdapter.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipSplitOutputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipCompressMethodXzTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/xz/XZUtils.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipFile.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/tar/Compress699Test.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/SegmentOptionsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/RuntimeVisibleorInvisibleAnnotationsAttribute.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/Lists.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lz4/BlockLZ4CompressorInputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/BoundedSeekableByteChannelInputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/pack200/BHSDCodecTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/examples/Expander.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/bzip2/CRC.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/CloseShieldFilterInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/StringRefForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/pack200/Pack200CompressorInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/ClassBands.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/arj/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/UnparseableExtraFieldBehavior.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/AbstractBandsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/EnclosingMethodAttribute.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/jar/JarArchiveOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/Lister.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/AttributeLayout.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/NoArgumentForm.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lz4/BlockLZ4CompressorRoundtripTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/xz/XZCompressorInputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/ClassSpecificReferenceForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/PopulationCodec.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/Charsets.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/MultiReadOnlySeekableByteChannel.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/snappy/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/pack200/AbstractStreamBridge.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/gzip/GzipParameters.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/X0015_CertificateIdForFile.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/BitInputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/BitStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/bzip2/BZip2Compress651Test.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/NewAttributeBandsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/zstandard/ZstdCompressorOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ExtraFieldParsingBehavior.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/X5455_ExtendedTimestampTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipArchiveOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/CircularBuffer.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/tar/TarArchiveInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipMethod.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/gzip/ExtraFieldTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lz4/FramedLZ4CompressorRoundtripTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/archive/internal/nls/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/CountingStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/examples/ExpanderTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/ClassFileEntry.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/FlushShieldFilterOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/ArchiveException.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/DataDescriptorTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/MemoryLimitException.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/ArchiveOutputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lz77support/LZ77CompressorBlockTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/LocalForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/jar/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/AttributeLayoutTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/CompressorStreamProvider.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/pack200/CodecTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/ByteForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/tar/TarArchiveEntry.java
+[WARNING]   * src/test/java/org/apache/commons/compress/osgi/OsgiWithoutOptionalDepsITest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/deflate64/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/brotli/BrotliUtils.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipIoUtil.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/AES256SHA256Decoder.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/Attribute.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/LZMA2Decoder.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/ZipEncoding.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/cpio/CpioArchiveOutputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/ArchiveStreamFactoryTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/pack200/Pack200Utils.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/ConstantValueAttribute.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/SingleByteReferenceForm.java
+[WARNING]   * src/test/java/org/apache/commons/compress/osgi/Configurations.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/TimeUtils.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/IOUtils.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/LocalVariableTypeTableAttribute.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/sevenz/SevenZArchiveEntryTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/ArchiveUtilsTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/IOMethodsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/pack200/Pack200Strategy.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lz4/FramedLZ4CompressorOutputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/pack200/Compress687Test.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/snappy/SnappyRoundtripTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/examples/Archiver.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/GeneralPurposeBitTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/DumpTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/FileBands.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/lz4/FactoryTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/BZip2UtilsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/package-info.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/CompressorStreamFactory.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/FileRandomAccessOutputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/TestArchiveStreamProvider.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/ar/ArArchiveOutputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/AbstractTempDirTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/snappy/SnappyCompressorOutputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/deflate64/HuffmanDecoder.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/SegmentUtils.java
+[WARNING]   * src/main/java/org/apache/commons/compress/CompressFilterOutputStream.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/tar/Compress700Test.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/CodeAttributeTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/CPField.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/dump/DumpArchiveSummary.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/sevenz/CoverageTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/ArchiveOutputStreamTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/utils/ExactMath.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/pack200/HelloWorld.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/UnsupportedZipFeatureException.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/lzma/LZMAUtils.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/harmony/unpack200/BcBandsTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipShortTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/IcTuple.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/ConstantPoolEntry.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/CPUTF8.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/MethodRefForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/cpio/CpioConstants.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/ArchiveServiceLoaderTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/tar/TarArchiveEntryTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/dump/DumpArchiveException.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/ConstantPoolEntry.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/Pack200Test.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/gzip/GzipUtils.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/OsgiUtilsTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/parallel/FileBasedScatterGatherBackingStore.java
+[WARNING]   * src/test/java/org/apache/commons/compress/ChainingTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/package-info.java
+[WARNING]   * src/test/java/org/apache/commons/compress/utils/ParsingUtilsTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/ar/ArArchiveInputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/changes/ChangeTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/Pack200UnpackerAdapter.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/z/ZCompressorInputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/CompressorStreamFactoryRoundtripTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/MemoryLimitExceptionTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/sevenz/LZMADecoder.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/ExceptionsAttribute.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/ExceptionTableEntry.java
+[WARNING]   * src/main/java/org/apache/commons/compress/compressors/bzip2/BZip2CompressorInputStream.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/forms/NarrowClassRefForm.java
+[WARNING]   * src/main/java/org/apache/commons/compress/changes/Change.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/Codec.java
+[WARNING]   * src/test/java/org/apache/commons/compress/ArchiveReadTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/dump/DumpArchiveEntryTest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/pack200/BandSet.java
+[WARNING]   * src/test/java/org/apache/commons/compress/osgi/AbstractOsgiITest.java
+[WARNING]   * src/main/java/org/apache/commons/compress/archivers/zip/X7875_NewUnix.java
+[WARNING]   * src/main/java/org/apache/commons/compress/harmony/unpack200/bytecode/SignatureAttribute.java
+[WARNING]   * src/test/java/org/apache/commons/compress/compressors/gzip/GzipCompressorOutputStreamTest.java
+[WARNING]   * src/test/java/org/apache/commons/compress/archivers/zip/ZipEncodingHelperTest.java
+[WARNING] This may lead to missing/broken features in SonarQube
+[INFO] CPD Executor 105 files had no CPD blocks
+[INFO] CPD Executor Calculating CPD for 303 files
+[INFO] CPD Executor CPD calculation finished (done) | time=90ms
+[INFO] SCM revision ID '852d9c23b94127feafc1649d9c7f13d4df338845'
+[INFO] Analysis report generated in 184ms, dir size=9.0 MB
+[INFO] Analysis report compressed in 739ms, zip size=3.3 MB
+[INFO] Analysis report uploaded in 76ms
+[INFO] ANALYSIS SUCCESSFUL, you can find the results at: http://cg-real-sonarqube:9000/dashboard?id=codeguardian_commons_compress_local_e2e
+[INFO] Note that you will be able to access the updated dashboard once the server has processed the submitted analysis report
+[INFO] More about the report processing at http://cg-real-sonarqube:9000/api/ce/task?id=54cea7ba-4e4b-4452-9587-91c56db2a6fe
+[INFO] Analysis total time: 15.398 s
+[INFO] SonarScanner Engine completed successfully
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  17.144 s
+[INFO] Finished at: 2026-11-16T23:23:59Z
+[INFO] ------------------------------------------------------------------------
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // withCredentials
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Wait for SonarQube CE and export actual issues)
+[Pipeline] sh
+[Pipeline] withCredentials
+Masking supported pattern matches of $SONAR_TOKEN
+[Pipeline] {
+[Pipeline] sh
+SonarQube CE succeeded; analysisId=34b84f41-4340-434b-9936-fa976063452c
+SonarQube API issues: 501; fetched: 501; exported: 398; structurally eligible: 398
+Filtered: 103 ({"path_prefix": 103})
+CodeGuardian JSON: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/evidence/sonar-issues.json
+Original SonarQube API pages: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/evidence/sonar-issues.raw.json
+LIVE_SONAR_SELECTED 4bfd80cc-c062-4002-9f2f-5b5c14c33ad0 java:S9354 codeguardian_commons_compress_local_e2e:src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java
+Reviewed 1 of 398 genuine SonarQube Java issues
+[Pipeline] }
+[Pipeline] // withCredentials
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (CodeGuardian Ollama proposals and validation)
+[Pipeline] dir
+Running in /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache
+[Pipeline] {
+[Pipeline] sh
+2026-11-16 23:24:17,622 - INFO - Local preview: 1 reviewable SonarQube findings
+2026-11-16 23:24:17,622 - INFO - AI review provider: ollama; model: qwen2.5-coder:3b
+2026-11-16 23:24:52,122 - INFO - AI model produced 1 issues
+2026-11-16 23:24:52,123 - INFO - AI batch cache hits: 0
+2026-11-16 23:24:52,123 - INFO - AI batch cache misses: 1
+2026-11-16 23:24:52,129 - INFO - Local preview exported: 1 findings, 1 valid suggestions, 0 rejected, file=/var/jenkins_home/workspace/codeguardian-apache-local-e2e/evidence/codeguardian-results.json
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Compile model patch and restore original Apache source)
+[Pipeline] sh
+Model patch test: COMPILED source restored: True
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] sh
+Provenance written to evidence/provenance.json
+[Pipeline] archiveArtifacts
+Archiving artifacts
+Recording fingerprints
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // timeout
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS

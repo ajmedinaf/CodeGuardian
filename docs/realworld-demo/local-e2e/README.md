@@ -6,10 +6,10 @@ Este circuito permite analizar **Apache Commons Compress 1.28.0** en una instanc
 
 El Jenkinsfile preparado para un trabajo **Pipeline** se encuentra en [Jenkinsfile](Jenkinsfile). Se usa como definición en línea mediante la API REST de Jenkins; no requiere Jenkinsfile en el checkout de Apache.
 
-* Jenkins accesible desde Windows en `http://localhost:8080`, con los plugins Pipeline y Credentials Binding. El contenedor debe disponer de `bash`, `git`, `mvn`, `python3`, `unzip` y Java; el Dockerfile de `codeguardian-infra` contiene esas herramientas. También necesita acceso HTTP a SonarQube y Ollama.
-* SonarQube publicado en el host en el puerto `9000` (desde Docker: `http://host.docker.internal:9000`), accesible desde Jenkins, con una cuenta capaz de ejecutar análisis. La versión Community escanea la rama de trabajo y comunica los hallazgos existentes del proyecto; no ofrece información de PR comercial.
+* Jenkins accesible desde Windows en `http://localhost:8080`, con los plugins Pipeline y Credentials Binding. El contenedor `cg-real-jenkins` debe disponer de `bash`, `git`, `mvn`, `python3`, `unzip` y Java. La instancia demostrativa tiene la seguridad de Jenkins deshabilitada **solo para uso local**, nunca para producción.
+* SonarQube publicado en el host en el puerto `9000` y accesible desde Jenkins mediante `http://cg-real-sonarqube:9000` en la red Docker `cg-real-net`. La versión Community escanea la rama de trabajo y comunica los hallazgos existentes del proyecto; no ofrece información de PR comercial.
 * Jenkins Credentials Store: crear una credencial **Secret text** con ID exacto `sonarqube-token` y el token de análisis generado en la pantalla *My Account → Security* de SonarQube. Jenkins lo inyecta como `SONAR_TOKEN`; el pipeline evita registrarlo en argumentos, artefactos y scripts.
-* Ollama y el modelo `qwen2.5-coder:3b` accesibles desde el contenedor Jenkins. Valor predeterminado del job: `http://host.docker.internal:11434`, comprobado desde el contenedor `cg-real-jenkins` de esta demo. Se puede escoger un puerto distinto como parámetro al ejecutar.
+* Ollama y el modelo `qwen2.5-coder:3b` accesibles desde el contenedor Jenkins. Valor predeterminado del job: `http://host.docker.internal:11435`, comprobado desde `cg-real-jenkins`. Se puede escoger un puerto distinto como parámetro al ejecutar.
 * Acceso a GitHub público para obtener el commit Apache y repositorios Maven para las dependencias y el SonarScanner Maven plugin.
 
 No es necesario un token Bitbucket ni una credencial OpenAI. El código de Apache se consulta en el tag fijado sin modificaciones.
@@ -20,16 +20,16 @@ Desde la raíz de este repositorio, en PowerShell:
 
 ```powershell
 python scripts/local_e2e_pipeline.py doctor --docker
-python scripts/local_e2e_pipeline.py sync-agent --jenkins-container jenkins-blueocean
-python scripts/local_e2e_pipeline.py setup --jenkins-url http://localhost:8080
-python scripts/local_e2e_pipeline.py run --jenkins-url http://localhost:8080
+python scripts/local_e2e_pipeline.py sync-agent --jenkins-container cg-real-jenkins
+python scripts/local_e2e_pipeline.py setup
+python scripts/local_e2e_pipeline.py run
 ```
 
-Si el contenedor tiene otro nombre, sustituye `jenkins-blueocean`. `sync-agent` crea un ZIP con los archivos Python **actuales del checkout** y los copia al volumen persistente de Jenkins; así se ejecuta esta versión local, sin depender de publicar la rama `feature` en GitHub.
+Si el contenedor tiene otro nombre, sustituye `cg-real-jenkins`. `sync-agent` crea un ZIP con los archivos Python **actuales del checkout** y los copia al volumen persistente de Jenkins; así se ejecuta esta versión local, sin depender de publicar la rama `feature` en GitHub.
 
 `setup` pide el usuario y token de API de Jenkins si no están disponibles las variables `JENKINS_USER` y `JENKINS_API_TOKEN`. También admite la contraseña inicial de administrador para una instancia local recién creada. El secreto se lee oculto por consola, se usa únicamente para la solicitud REST y no queda guardado en el repositorio ni en la definición del job. Si el trabajo ya existe, actualiza su definición.
 
-`run` inicia el pipeline real, espera su resultado y descarga las evidencias archivadas. Admite `--ollama-base-url`, `--ollama-model`, `--max-issues` y `--sonar-project-key`; el máximo inicial de cuatro incidencias limita la carga de inferencia. Para enviar el trabajo sin esperar a que termine:
+`run` inicia el pipeline real, espera su resultado y descarga las evidencias archivadas. Admite `--ollama-base-url`, `--ollama-model`, `--max-issues` y `--sonar-project-key`. Por defecto se **revisa una única incidencia real** seleccionada de las 398 exportadas, para limitar la carga de inferencia CPU. `--max-issues` aumenta expresamente el máximo de selección y de revisión, con mayor coste de inferencia y riesgo de timeout. Para enviar el trabajo sin esperar a que termine:
 
 ```powershell
 python scripts/local_e2e_pipeline.py run --no-wait
@@ -49,9 +49,12 @@ Cada ejecución archiva bajo **Jenkins → Job → Build → Artifacts → evide
 | `sonar-ce-task.json` | Respuesta auténtica de `/api/ce/task` al confirmar estado `SUCCESS` |
 | `sonar-issues.json` | Incidencias no resueltas bajo `src/main/java`, preservadas de `/api/issues/search`, con metadatos y recuentos |
 | `sonar-issues.raw.json` | Todas las páginas originales de `/api/issues/search` y SHA-256 de cada respuesta HTTP, incluso las incidencias excluidas de la vista previa |
+| `sonar-review-selection.json` | Subconjunto de una incidencia original realmente detectada, sin alterar su clave, regla, mensaje o ubicación |
 | `codeguardian-results.json` | Propuestas generadas por Ollama y admitidas por CodeGuardian |
 | `codeguardian-report.html` | Informe de diferencias antes/después generado por CodeGuardian |
-| `provenance.json` | Commit, project key, analysis ID, build URL, incidencias Sonar totales/exportadas y propuestas |
+| `model-patch-verification.json` | Aplicación temporal, diff, resultado `test-compile`, undo y hashes SHA-256 de la fuente |
+| `model-patch-maven.log` | Salida real de Maven al compilar el parche; **no** es una ejecución de JUnit |
+| `provenance.json` | Commit, project key, analysis ID, número del build, incidencias Sonar totales/exportadas y propuestas |
 
 `run` y `collect` descargan los artefactos al directorio `docs/realworld-demo/local-e2e/runs/<job>-<número>` y generan `jenkins-build-api.json` con los campos observados del registro de Jenkins. Para abrirlos directamente:
 
@@ -64,11 +67,11 @@ La exportación puede contener cero incidencias o CodeGuardian puede aceptar cer
 
 ## Diagnóstico
 
-Si Jenkins no puede alcanzar `host.docker.internal:9000`, comprueba la resolución del host Docker y la publicación del puerto Sonar. Si Sonar responde HTTP 401/403, revisa los permisos del token guardado con ID `sonarqube-token`. Si Ollama falla, comprueba `/api/tags` desde el contenedor Jenkins usando el mismo endpoint configurado en el job. Si falta `agent.zip`, vuelve a ejecutar `sync-agent`. Si Maven no puede descargar dependencias o falla la compilación, el pipeline falla y conserva los artefactos emitidos hasta ese punto.
+Si Jenkins no puede alcanzar `cg-real-sonarqube:9000`, comprueba que ambos contenedores pertenecen a la red `cg-real-net`. Si Sonar responde HTTP 401/403, revisa los permisos del token guardado con ID `sonarqube-token`. Si Ollama falla, comprueba `/api/tags` desde Jenkins con el endpoint `host.docker.internal:11435`. Si falta `agent.zip`, vuelve a ejecutar `sync-agent`. Si Maven no puede descargar dependencias o falla la compilación, el pipeline falla y conserva los artefactos emitidos hasta ese punto.
 
 El archivo original [../Jenkinsfile](../Jenkinsfile) documenta la integración de Bitbucket PR; este es un circuito local adicional, con trazabilidad de SonarQube y del análisis real.
 
-## Estado de la instancia local preparada (16/11/2026)
+## Historial de preparación y primer intento (16/11/2026)
 
 Se han levantado dos contenedores independientes dentro de la red Docker
 `cg-real-net`: `cg-real-sonarqube` (Community Build 26.11.0, puerto local 9000)
@@ -83,11 +86,11 @@ creó y ejecutó el trabajo `codeguardian-apache-local-e2e`: el build **#2**
 verificó el commit, pero finalizó en **FAILURE** antes del análisis SonarQube
 porque todavía faltaba el Secret Text `sonarqube-token`. Su historial y
 log auténticos se conservaron en `runs/codeguardian-apache-local-e2e-2`.
-**No hay todavía un análisis SonarQube CE ni issues Sonar detectados en esa
-primera ejecución fallida**; esta evidencia no puede utilizarse para afirmar
-lo contrario.
+**En aquella primera ejecución fallida no hubo análisis SonarQube CE ni issues
+detectados**; no debe confundirse con la ejecución #5, que sí concluyó con
+éxito y se documenta al final de esta guía.
 
-### Único paso de autenticación requerido
+### Autenticación inicial (ya realizada para el build #5)
 
 SonarQube necesita una credencial revocable para ejecutar el análisis y
 consultar su Web API. Por seguridad, la contraseña debe introducirla la
@@ -118,7 +121,8 @@ Tras finalizar Jenkins con SUCCESS y Sonar CE con SUCCESS, el PDF académico
 (IEEE A4, dos columnas) se genera solo a partir de esos artefactos reales:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\build_ieee_real_report.py docs\realworld-demo\local-e2e\runs\codeguardian-apache-local-e2e-<BUILD> --output docs\realworld-demo\local-e2e\CodeGuardian_IEEE_Real_Jenkins_Sonar.pdf
+.\.venv\Scripts\python.exe -m pip install reportlab
+.\.venv\Scripts\python.exe scripts\build_ieee_real_report.py docs\realworld-demo\local-e2e\runs\codeguardian-apache-local-e2e-5 --output docs\realworld-demo\local-e2e\CodeGuardian_IEEE_Analisis_Real_Jenkins_SonarQube.pdf
 ```
 
 El generador rechaza explícitamente builds fallidos, resultados CE fallidos,
@@ -129,3 +133,52 @@ funcionalmente equivalente hasta ejecutar esas comprobaciones por separado.
 Al terminar la demostración, revoca el token de usuario en SonarQube y
 elimina la credencial `sonarqube-token` de Jenkins si ya no necesitas este
 entorno local. No se ha publicado nada en Bitbucket ni GitHub.
+
+## Actualización: ejecución completa confirmada, build Jenkins #5
+
+La configuración anterior se ha ejecutado realmente con resultado
+**SUCCESS**, no únicamente como preparación. El 16 de noviembre de 2026
+se completó el build número 5 del job local de CodeGuardian.
+
+| Fase verificada | Resultado observado |
+| --- | --- |
+| Checkout Apache Commons Compress 1.28.0 | SHA 852d9c23b94127feafc1649d9c7f13d4df338845 confirmado |
+| Compilación Maven inicial | BUILD SUCCESS |
+| SonarScanner Maven | ANALYSIS SUCCESSFUL |
+| SonarQube Compute Engine | SUCCESS |
+| Total de issues detectados por SonarQube | 501 |
+| Issues exportados de fuentes Java | 398 |
+| Incidencias Java enviadas al LLM | 1, de regla java:S9354 |
+| Propuestas generadas y admitidas por CodeGuardian | 1 |
+| Compilación Maven del parche | BUILD SUCCESS |
+| Undo del parche | Fuente original restaurada, SHA-256 idéntico |
+
+La incidencia auténtica de SonarQube es
+**4bfd80cc-c062-4002-9f2f-5b5c14c33ad0**, regla **java:S9354**,
+severidad **MAJOR**, en **ClassBands.java:845**. El análisis estático
+señaló que restar dos enteros en el comparador puede desbordarse.
+La propuesta escrita por Qwen2.5-Coder 3B y aceptada por CodeGuardian
+reemplazó esa resta por **Integer.compare**. El archivo Java modificado
+se compiló con Maven test-compile y luego se deshizo.
+
+La selección de un solo issue es **deliberada y está documentada**;
+no significa que se hayan propuesto soluciones para los 398. Los
+398 hallazgos son observaciones de análisis estático, no 398 defectos
+funcionales confirmados. La ejecución Maven compila las pruebas pero
+**no ejecuta JUnit**.
+
+Los resultados originales y los logs están archivados en
+[runs/codeguardian-apache-local-e2e-5/](runs/codeguardian-apache-local-e2e-5/).
+El paper de dos columnas, basado únicamente en esta ejecución,
+se encuentra en
+[CodeGuardian_IEEE_Analisis_Real_Jenkins_SonarQube.pdf](CodeGuardian_IEEE_Analisis_Real_Jenkins_SonarQube.pdf).
+Incluye claves originales, severidades, estadísticas, código antes/después,
+compilación y referencias bibliográficas.
+
+Para ver el build local de Jenkins:
+http://localhost:8080/job/codeguardian-apache-local-e2e/5/
+
+El estado de Jenkins, los registros y las respuestas de SonarQube
+proceden de servicios reales de esta máquina; no son datos sintéticos
+generados para el paper. No se ha realizado ningún push a Apache,
+Bitbucket o GitHub.

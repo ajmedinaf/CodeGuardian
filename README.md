@@ -1,5 +1,29 @@
 # CodeGuardian
 
+## Real Jenkins + SonarQube execution on Apache Commons Compress
+
+**A full local Jenkins CI pipeline has now finished SUCCESS (build #5).**
+The pinned Apache Commons Compress 1.28.0 source was compiled with Maven,
+analyzed by SonarQube 26.11, and queried through the actual issues/search API.
+**501 SonarQube findings were reported, including 398 in production Java.**
+
+One explicitly selected real issue, rule **java:S9354** on
+**ClassBands.java:845** (integer comparator overflow), was passed to the
+production CodeGuardian agent and the local Qwen2.5-Coder 3B model.
+CodeGuardian accepted one actual model-generated proposal to replace the
+subtraction comparator with **Integer.compare**. The resulting patch was
+applied temporarily, Maven **test-compile passed**, and CodeGuardian
+restored the original source with matching SHA-256.
+
+This was **one reviewed issue out of 398 exported Java findings**, not
+398 automatically reviewed or corrected. Unit tests were not executed and
+behavioral equivalence is not established. All original Sonar API records,
+Jenkins build metadata, Maven compiler output, CodeGuardian JSON and HTML,
+the verified diff and an **IEEE-style two-column scientific paper** are
+available in the [real executed pipeline evidence](docs/realworld-demo/local-e2e/README.md).
+Unlike the earlier controlled showcase, this case uses a **genuine
+SonarQube-detected finding**.
+
 CodeGuardian is an AI-assisted code review prototype developed as a Final Degree Project. It connects static analysis, CI automation, model-backed proposal generation and controlled developer review in one reproducible workflow.
 
 ## Technical Showcase — verified demonstration

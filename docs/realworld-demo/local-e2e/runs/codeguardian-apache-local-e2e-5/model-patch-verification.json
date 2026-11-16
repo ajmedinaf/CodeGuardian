@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0",
+  "kind": "live_sonar_issue_model_patch_compile_and_undo",
+  "generated_at_utc": "2026-11-16T23:24:56.686352+00:00",
+  "source_results": "codeguardian-results.json",
+  "suggestion_count": 1,
+  "maven_goal": "test-compile",
+  "tests_executed": false,
+  "upstream_modified_permanently": false,
+  "sonar_key": "4bfd80cc-c062-4002-9f2f-5b5c14c33ad0",
+  "suggestion_id": "69a551f155efb1f1",
+  "file": "src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java",
+  "line": 845,
+  "sha256_before": "20a446070afe65d40f3c9e654fb953658e70d1a35716272005fb81bfd9d21619",
+  "sha256_patched": "34c40390cb84d4b562650358e76a0149b2924de44815a08975df44bcfda41358",
+  "unified_diff": "--- a/src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java\n+++ b/src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java\n@@ -842,7 +842,7 @@\n         }\n \n         // Sort non-predefined attribute bands\n-        final Comparator<NewAttributeBands> comparator = (arg0, arg1) -> arg0.getFlagIndex() - arg1.getFlagIndex();\n+        final Comparator<NewAttributeBands> comparator = (arg0, arg1) -> Integer.compare(arg0.getFlagIndex(), arg1.getFlagIndex());\n         classAttributeBands.sort(comparator);\n         methodAttributeBands.sort(comparator);\n         fieldAttributeBands.sort(comparator);\n",
+  "maven_exit_code": 0,
+  "maven_build_success": true,
+  "status": "COMPILED",
+  "apply_result": {
+    "applied": 1,
+    "skipped": 0,
+    "failed": 0,
+    "results": [
+      {
+        "id": "69a551f155efb1f1",
+        "file": "src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java",
+        "applied": true,
+        "message": "applied",
+        "transaction_id": "ab4e7c16-d0a5-4ea3-8d7f-1801400d868f",
+        "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+        "before_hash": "20a446070afe65d40f3c9e654fb953658e70d1a35716272005fb81bfd9d21619",
+        "after_hash": "34c40390cb84d4b562650358e76a0149b2924de44815a08975df44bcfda41358"
+      }
+    ]
+  },
+  "undo_result": {
+    "applied": 1,
+    "skipped": 0,
+    "failed": 0,
+    "results": [
+      {
+        "id": "69a551f155efb1f1",
+        "file": "src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java",
+        "applied": true,
+        "message": "undone",
+        "transaction_id": "ab4e7c16-d0a5-4ea3-8d7f-1801400d868f",
+        "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+        "before_hash": "20a446070afe65d40f3c9e654fb953658e70d1a35716272005fb81bfd9d21619",
+        "after_hash": "34c40390cb84d4b562650358e76a0149b2924de44815a08975df44bcfda41358",
+        "restored": true
+      }
+    ]
+  },
+  "sha256_after_undo": "20a446070afe65d40f3c9e654fb953658e70d1a35716272005fb81bfd9d21619",
+  "source_restored_byte_for_byte": true
+}

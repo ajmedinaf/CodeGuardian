@@ -71,7 +71,9 @@ def provenance(args: argparse.Namespace) -> None:
     evidence = root / "evidence"
     ce = load_json(evidence / "sonar-ce-task.json")
     sonar = load_json(evidence / "sonar-issues.json")
+    selected = load_json(evidence / "sonar-review-selection.json")
     agent = load_json(evidence / "codeguardian-results.json")
+    patch = load_json(evidence / "model-patch-verification.json")
     try:
         git_sha = subprocess.check_output(
             ["git", "-C", str(root / "apache"), "rev-parse", "HEAD"],
@@ -100,9 +102,18 @@ def provenance(args: argparse.Namespace) -> None:
             },
             "sonarqube_unresolved_issues": sonar.get("export_metadata", {}).get("api_total"),
             "sonarqube_java_issues_exported": sonar.get("export_metadata", {}).get("exported_count"),
+            "sonarqube_original_issue_keys_reviewed": [
+                item.get("key") for item in selected.get("issues", [])
+            ],
             "sonarqube_api_page_count": sonar.get("export_metadata", {}).get("page_count"),
             "codeguardian_results_present": bool(agent),
             "codeguardian_validated_suggestions": agent.get("summary", {}).get("total_suggestions"),
+            "model_patch_compile": {
+                "status": patch.get("status"),
+                "maven_build_success": patch.get("maven_build_success"),
+                "source_restored_byte_for_byte": patch.get("source_restored_byte_for_byte"),
+                "tests_executed": patch.get("tests_executed", False),
+            },
             "provenance": {
                 "findings": "actual SonarQube /api/issues/search export after CE SUCCESS",
                 "proposals": "CodeGuardian production --sonar-json mode with Ollama",

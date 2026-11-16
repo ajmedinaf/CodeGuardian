@@ -15,6 +15,43 @@ def issue_key(issue: Issue) -> str:
     return f"{issue.file}:{issue.line}:{issue.target_name}:{issue.severity}"
 
 
+def _remove_verified_single_line_context_labels(issue: Issue) -> None:
+    """Strip a model-copied '845: ' gutter only if the exact source confirms it.
+
+    Context lines are displayed as '   845: <source>' to the model. Occasionally
+    the model repeats that presentation prefix in both replacement blocks.
+    Never strip it unless both gutters refer to the target source line *and*
+    the unprefixed original equals that exact current source line. This avoids
+    treating arbitrary model text as a valid patch by guesswork.
+    """
+    expected_line = int(issue.original_start_line or issue.line or 0)
+    end_line = int(issue.original_end_line or issue.line or 0)
+    if expected_line <= 0 or end_line != expected_line:
+        return
+    original = issue.original_code
+    proposed = issue.proposed_code
+    # A one-line issue may end with a newline, but must not contain any
+    # additional code line or a fenced Markdown snippet.
+    if "\n" in original.strip("\n") or "\n" in proposed.strip("\n"):
+        return
+    marker = re.compile(r"^\s*(?:>>\s*)?(\d+):\s(.*)$")
+    original_match = marker.fullmatch(original.strip("\n"))
+    proposed_match = marker.fullmatch(proposed.strip("\n"))
+    if not original_match or not proposed_match:
+        return
+    if int(original_match.group(1)) != expected_line or int(proposed_match.group(1)) != expected_line:
+        return
+    try:
+        source = read_file_lines(issue.file)[expected_line - 1]
+    except (OSError, IndexError, ValueError):
+        return
+    restored_original = original_match.group(2)
+    if normalize_code_block(source) != normalize_code_block(restored_original):
+        return
+    issue.original_code = restored_original
+    issue.proposed_code = proposed_match.group(2)
+
+
 def normalize_issues(issues: list[Issue]) -> tuple[list[Issue], int]:
     prepared_issues = []
     dropped_invalid_issues = 0
@@ -29,6 +66,7 @@ def normalize_issues(issues: list[Issue]) -> tuple[list[Issue], int]:
         issue.solution = re.sub(r"\s*-\s+", "\n- ", (issue.solution or "").strip()).lstrip("\n")
         issue.original_code = clean_replacement_text(issue.original_code or "")
         issue.proposed_code = clean_replacement_text(issue.proposed_code or "")
+        _remove_verified_single_line_context_labels(issue)
         issue.required_imports = [item.strip() for item in issue.required_imports or [] if item and item.strip()]
         issue.optional_removed_imports = [
             item.strip() for item in issue.optional_removed_imports or [] if item and item.strip()

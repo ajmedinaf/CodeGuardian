@@ -19,6 +19,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import textwrap
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
@@ -70,6 +71,7 @@ def require_live_run(folder: Path) -> dict:
     sonar = load(root / "sonar-issues.json")
     ce = load(root / "sonar-ce-task.json")
     model = load(root / "codeguardian-results.json")
+    patch = load(root / "model-patch-verification.json", required=False)
     provenance = load(root / "provenance.json")
     commit_file = root / "apache-commit.txt"
 
@@ -104,6 +106,7 @@ def require_live_run(folder: Path) -> dict:
         "ce": ce,
         "sonar": sonar,
         "model": model,
+        "patch": patch,
         "provenance": provenance,
         "folder": root,
     }
@@ -154,14 +157,18 @@ def ptext(value: str, style: ParagraphStyle) -> Paragraph:
     return Paragraph(xml(value), style)
 
 
-def safe_code_lines(code: str, width: int = 42, limit: int = 10) -> list[str]:
+def safe_code_lines(code: str, width: int = 51, limit: int = 10) -> list[str]:
     lines: list[str] = []
     for original in (code or "").splitlines()[:limit]:
-        line = original.replace("\t", "    ")
-        while len(line) > width:
-            lines.append(line[:width])
-            line = "  " + line[width:]
-        lines.append(line)
+        line = original.expandtabs(4).strip()
+        # Wrap at whitespace, not inside Java identifiers or function names.
+        # These are presentation-only breaks; the complete exact model output
+        # remains preserved in codeguardian-results.json and the HTML report.
+        wrapped = textwrap.wrap(
+            line, width=width, subsequent_indent="    ",
+            break_long_words=False, break_on_hyphens=False,
+        )
+        lines.extend(wrapped or [""])
     if len((code or "").splitlines()) > limit:
         lines.append("... (remaining lines omitted)")
     return lines or ["(no code)"]
@@ -241,6 +248,8 @@ def build_story(run: dict, maximum: int = 12) -> list:
     s = styles()
     sonar = run["sonar"]
     model = run["model"]
+    patch = run.get("patch", {})
+    reviewed = load(run["folder"] / "sonar-review-selection.json", required=False)
     meta = run["metadata"]
     prov = run["provenance"]
     info = sonar["export_metadata"]
@@ -316,6 +325,7 @@ def build_story(run: dict, maximum: int = 12) -> list:
         ("Sonar project", str(info.get("project_key", ""))),
         ("Sonar reported issues", str(info.get("api_total"))),
         ("Exported Java issues", str(len(findings))),
+        ("LLM-reviewed issue records", str(len(reviewed.get("issues", [])))),
         ("CodeGuardian proposals", str(len(accepted))),
     ]
     for name, value in facts:
@@ -333,6 +343,34 @@ def build_story(run: dict, maximum: int = 12) -> list:
             "scenario was merged into this list.", s["body"],
         ),
     ])
+    if findings:
+        severities = Counter(str(issue.get("severity", "")).upper() for issue in findings)
+        rules = Counter(str(issue.get("rule", "")) for issue in findings)
+        data = [[ptext("Severity", s["table"]), ptext("Java findings", s["table"])]]
+        data.extend([
+            [ptext(level, s["table"]), ptext(str(count), s["table"])]
+            for level, count in sorted(severities.items(), key=lambda kv: (-kv[1], kv[0]))
+        ])
+        summary_table = Table(data, colWidths=[116, 125], hAlign="CENTER")
+        summary_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), LIGHT_BLUE),
+            ("LINEBELOW", (0, 0), (-1, 0), .6, BLUE),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, SHADE]),
+            ("LEFTPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]))
+        story.extend([summary_table, paragraph(
+            "Table I. Observed issue severity distribution in production Java sources.",
+            s["caption"],
+        )])
+        leading_rules = ", ".join(
+            f"{key} ({value})" for key, value in rules.most_common(5)
+        )
+        story.append(paragraph(
+            "<b>Most frequent rules:</b> " + xml(leading_rules) + ".",
+            s["small"],
+        ))
     if not findings:
         story.append(paragraph("The live scan exported zero Java-source issues. "
                                "The pipeline was executed, but no defect count "
@@ -362,8 +400,13 @@ def build_story(run: dict, maximum: int = 12) -> list:
         paragraph("<i>B. CodeGuardian correction proposals</i>", s["sub"]),
         paragraph(
             "CodeGuardian returned <b>" + str(len(accepted)) +
-            "</b> reviewable suggestions from this pipeline. The difference "
-            "between detected issues and suggested patches is expected: the "
+            "</b> reviewable suggestions from this pipeline. To bound local "
+            "inference cost, the review deliberately selected <b>" +
+            str(len(reviewed.get("issues", []))) + "</b> "
+            "real Java issue(s) using a documented rule-priority filter "
+            "rather than reviewing all " + str(len(findings)) +
+            " findings. The full SonarQube export remains archived. "
+            "The difference between detected issues and suggested patches is expected: the "
             "LLM and production validation may decline unsafe or unmatched edits. "
             "A schema-valid replacement does not in itself prove semantic "
             "equivalence.", s["body"],
@@ -406,6 +449,41 @@ def build_story(run: dict, maximum: int = 12) -> list:
             ))
 
     story.extend([
+        paragraph("<i>C. Compilation and reversible application of the model patch</i>", s["sub"]),
+    ])
+    if patch:
+        status = patch.get("status", "UNKNOWN")
+        if status == "COMPILED" and patch.get("maven_build_success") is True:
+            story.append(paragraph(
+                "The first accepted model proposal was temporarily applied "
+                "to the actual Maven checkout with CodeGuardian's production "
+                "apply transaction. Maven then executed <i>test-compile</i> "
+                "successfully. The undo transaction restored the original "
+                "source file; the SHA-256 digest before and after undo is "
+                "<b>" + ("identical" if patch.get("source_restored_byte_for_byte") else "different") +
+                "</b>. This validates Java compilation of that change, "
+                "but does not mean tests were executed or behavior was proven equivalent.",
+                s["body"],
+            ))
+        elif status == "NO_VALIDATED_PROPOSAL":
+            story.append(paragraph(
+                "No replacement was accepted by CodeGuardian. Consequently "
+                "no temporary patch was compiled.", s["body"]
+            ))
+        else:
+            story.append(paragraph(
+                "The temporary patch check reported " + xml(status) +
+                ". A successfully compiled correction cannot be asserted. "
+                "See model-patch-verification.json for the observed reason.",
+                s["body"],
+            ))
+    else:
+        story.append(paragraph(
+            "No patch compilation record was archived; the analysis output "
+            "does not establish compilation of any suggested correction.",
+            s["body"],
+        ))
+    story.extend([
         paragraph("IV. DISCUSSION AND THREATS TO VALIDITY", s["head"]),
         paragraph(
             "The experiment establishes that a real Jenkins build, Maven "
@@ -413,7 +491,7 @@ def build_story(run: dict, maximum: int = 12) -> list:
             "sequence completed under the recorded environment. It does not "
             "establish defect precision against a manually annotated ground "
             "truth, benchmark model accuracy, measure performance gains, "
-            "execute the patched Java code, or demonstrate Bitbucket PR "
+            "execute Java unit tests, or demonstrate Bitbucket PR "
             "publication. The Maven test-compile goal compiles test sources "
             "but does not run them. Proposals should undergo further "
             "compilation, tests and human review before adoption.", s["body"]),
@@ -445,13 +523,16 @@ def build_story(run: dict, maximum: int = 12) -> list:
         "sonar-ce-task.json",
         "sonar-issues.json",
         "codeguardian-results.json",
+        "sonar-review-selection.json",
+        "model-patch-verification.json",
         "provenance.json",
     ):
         target = run["folder"] / name
-        story.append(paragraph(
-            "<b>" + xml(name) + "</b> SHA-256<br/>" + sha256(target),
-            s["small"],
-        ))
+        if target.is_file():
+            story.append(paragraph(
+                "<b>" + xml(name) + "</b> SHA-256<br/>" + sha256(target),
+                s["small"],
+            ))
     return story
 
 

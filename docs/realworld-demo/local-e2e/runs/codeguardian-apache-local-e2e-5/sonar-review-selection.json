@@ -1,0 +1,88 @@
+{
+  "issues": [
+    {
+      "key": "4bfd80cc-c062-4002-9f2f-5b5c14c33ad0",
+      "rule": "java:S9354",
+      "severity": "MAJOR",
+      "component": "codeguardian_commons_compress_local_e2e:src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java",
+      "project": "codeguardian_commons_compress_local_e2e",
+      "line": 845,
+      "hash": "3789d54b5874cb90575e48ae6761a784",
+      "textRange": {
+        "startLine": 845,
+        "endLine": 845,
+        "startOffset": 93,
+        "endOffset": 94
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Subtracting numeric values in compare can overflow; use Integer.compare instead.",
+      "effort": "5min",
+      "debt": "5min",
+      "author": "",
+      "tags": [
+        "pitfall"
+      ],
+      "creationDate": "2026-11-16T23:10:50+0000",
+      "updateDate": "2026-11-16T23:10:50+0000",
+      "type": "BUG",
+      "scope": "MAIN",
+      "quickFixAvailable": false,
+      "messageFormattings": [],
+      "codeVariants": [],
+      "cleanCodeAttribute": "LOGICAL",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "prioritizedRule": false,
+      "fromSonarQubeUpdate": false,
+      "internalTags": [],
+      "linkedTicketStatus": "NOT_LINKED"
+    }
+  ],
+  "export_metadata": {
+    "kind": "live_sonarqube_api_filtered_subreview",
+    "api_endpoint": "/api/issues/search",
+    "base_url": "http://cg-real-sonarqube:9000",
+    "project_key": "codeguardian_commons_compress_local_e2e",
+    "retrieved_at_utc": "2026-11-16T23:24:08.299399+00:00",
+    "api_filters": {
+      "componentKeys": "codeguardian_commons_compress_local_e2e",
+      "resolved": "false"
+    },
+    "local_filters": {
+      "path_prefix": "src/main/java/",
+      "suffix": ".java",
+      "severity": []
+    },
+    "checkout_commit_user_supplied": "852d9c23b94127feafc1649d9c7f13d4df338845",
+    "api_total": 501,
+    "fetched_count": 501,
+    "exported_count": 398,
+    "filtered_count": 103,
+    "filtered_by_reason": {
+      "path_prefix": 103
+    },
+    "structurally_preview_eligible_count": 398,
+    "requires_checkout_path_check_count": 398,
+    "page_count": 2,
+    "selection_method": "explicit_source_rules_in_priority_order",
+    "rule_priority": [
+      "java:S9354",
+      "java:S3984",
+      "java:S1656"
+    ],
+    "review_limit": 1,
+    "reviewed_count": 1,
+    "original_exported_java_issues": 398,
+    "preserved_original_sonar_keys": [
+      "4bfd80cc-c062-4002-9f2f-5b5c14c33ad0"
+    ],
+    "note": "Subset of genuine Sonar issues, not manually authored findings"
+  }
+}

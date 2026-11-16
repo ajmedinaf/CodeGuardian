@@ -1,0 +1,36 @@
+{
+  "kind": "local_jenkins_real_sonarqube_codeguardian",
+  "generated_at": "2026-11-16T23:25:08.848717+00:00",
+  "jenkins_build_url": null,
+  "jenkins_job": "codeguardian-apache-local-e2e",
+  "jenkins_build_number": "5",
+  "apache_upstream": "https://github.com/apache/commons-compress",
+  "apache_tag": "rel/commons-compress-1.28.0",
+  "apache_expected_sha": "852d9c23b94127feafc1649d9c7f13d4df338845",
+  "apache_observed_sha": "852d9c23b94127feafc1649d9c7f13d4df338845",
+  "sonarqube_project_key": "codeguardian_commons_compress_local_e2e",
+  "sonarqube_ce": {
+    "id": "54cea7ba-4e4b-4452-9587-91c56db2a6fe",
+    "status": "SUCCESS",
+    "analysis_id": "34b84f41-4340-434b-9936-fa976063452c"
+  },
+  "sonarqube_unresolved_issues": 501,
+  "sonarqube_java_issues_exported": 398,
+  "sonarqube_original_issue_keys_reviewed": [
+    "4bfd80cc-c062-4002-9f2f-5b5c14c33ad0"
+  ],
+  "sonarqube_api_page_count": 2,
+  "codeguardian_results_present": true,
+  "codeguardian_validated_suggestions": 1,
+  "model_patch_compile": {
+    "status": "COMPILED",
+    "maven_build_success": true,
+    "source_restored_byte_for_byte": true,
+    "tests_executed": false
+  },
+  "provenance": {
+    "findings": "actual SonarQube /api/issues/search export after CE SUCCESS",
+    "proposals": "CodeGuardian production --sonar-json mode with Ollama",
+    "limitations": "No Bitbucket PR; model proposals require human review and may be empty"
+  }
+}

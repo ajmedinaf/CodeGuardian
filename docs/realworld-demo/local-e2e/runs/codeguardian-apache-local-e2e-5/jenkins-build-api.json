@@ -1,0 +1,67 @@
+{
+  "number": 5,
+  "result": "SUCCESS",
+  "building": false,
+  "timestamp": 1794871404951,
+  "duration": 104283,
+  "url": "http://localhost:8080/job/codeguardian-apache-local-e2e/5/",
+  "fullDisplayName": "codeguardian-apache-local-e2e #5",
+  "api_url": "http://localhost:8080/job/codeguardian-apache-local-e2e/5/api/json",
+  "artifacts": [
+    {
+      "displayPath": "apache-commit.txt",
+      "fileName": "apache-commit.txt",
+      "relativePath": "evidence/apache-commit.txt"
+    },
+    {
+      "displayPath": "codeguardian-report.html",
+      "fileName": "codeguardian-report.html",
+      "relativePath": "evidence/codeguardian-report.html"
+    },
+    {
+      "displayPath": "codeguardian-results.json",
+      "fileName": "codeguardian-results.json",
+      "relativePath": "evidence/codeguardian-results.json"
+    },
+    {
+      "displayPath": "model-patch-maven.log",
+      "fileName": "model-patch-maven.log",
+      "relativePath": "evidence/model-patch-maven.log"
+    },
+    {
+      "displayPath": "model-patch-verification.json",
+      "fileName": "model-patch-verification.json",
+      "relativePath": "evidence/model-patch-verification.json"
+    },
+    {
+      "displayPath": "provenance.json",
+      "fileName": "provenance.json",
+      "relativePath": "evidence/provenance.json"
+    },
+    {
+      "displayPath": "sonar-ce-task.json",
+      "fileName": "sonar-ce-task.json",
+      "relativePath": "evidence/sonar-ce-task.json"
+    },
+    {
+      "displayPath": "sonar-issues.json",
+      "fileName": "sonar-issues.json",
+      "relativePath": "evidence/sonar-issues.json"
+    },
+    {
+      "displayPath": "sonar-issues.raw.json",
+      "fileName": "sonar-issues.raw.json",
+      "relativePath": "evidence/sonar-issues.raw.json"
+    },
+    {
+      "displayPath": "sonar-report-task.txt",
+      "fileName": "sonar-report-task.txt",
+      "relativePath": "evidence/sonar-report-task.txt"
+    },
+    {
+      "displayPath": "sonar-review-selection.json",
+      "fileName": "sonar-review-selection.json",
+      "relativePath": "evidence/sonar-review-selection.json"
+    }
+  ]
+}

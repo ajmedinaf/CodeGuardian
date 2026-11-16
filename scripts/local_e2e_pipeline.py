@@ -6,7 +6,7 @@ config, bundle, downloaded artifacts, process arguments or command history.
 
 Usage (Windows PowerShell, from the repository root):
   python scripts/local_e2e_pipeline.py doctor
-  python scripts/local_e2e_pipeline.py sync-agent --jenkins-container jenkins-blueocean
+  python scripts/local_e2e_pipeline.py sync-agent --jenkins-container cg-real-jenkins
   python scripts/local_e2e_pipeline.py setup
   python scripts/local_e2e_pipeline.py run
   python scripts/local_e2e_pipeline.py collect
@@ -47,8 +47,11 @@ def make_bundle(output: Path) -> tuple[str, int]:
     files = [
         core / "agent.py",
         core / "requirements.txt",
+        core / "tools" / "codeguardian_cli.py",
         JOB_DIR / "jenkins_tasks.py",
+        JOB_DIR / "verify_patch.py",
         ROOT / "scripts" / "sonar_real_export.py",
+        ROOT / "scripts" / "select_real_sonar_review.py",
     ]
     files.extend(sorted((core / "codeguardian").rglob("*.py")))
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as bundle:
@@ -57,8 +60,12 @@ def make_bundle(output: Path) -> tuple[str, int]:
                 raise RuntimeError("Missing bundle source: " + str(source))
             if source == JOB_DIR / "jenkins_tasks.py":
                 destination = "local_e2e/jenkins_tasks.py"
+            elif source == JOB_DIR / "verify_patch.py":
+                destination = "local_e2e/verify_patch.py"
             elif source == ROOT / "scripts" / "sonar_real_export.py":
                 destination = "local_e2e/sonar_real_export.py"
+            elif source == ROOT / "scripts" / "select_real_sonar_review.py":
+                destination = "local_e2e/select_real_sonar_review.py"
             else:
                 destination = source.relative_to(ROOT).as_posix()
             bundle.write(source, destination)
@@ -155,13 +162,33 @@ def job_xml() -> bytes:
     script = PIPELINE.read_text(encoding="utf-8")
     if not script.strip().startswith("// Local Jenkins Pipeline"):
         raise RuntimeError("Unexpected local Jenkinsfile content")
+    # Keep the parameter job property when updating config.xml. Without it,
+    # freshly created Jenkins jobs return HTTP 400 to buildWithParameters,
+    # and plain builds don't inject the shell variables on their first run.
+    initial_parameters = {
+        "OLLAMA_MODEL": "qwen2.5-coder:3b",
+        "OLLAMA_BASE_URL": "http://host.docker.internal:11435",
+        "SONAR_PROJECT_KEY": "codeguardian_commons_compress_local_e2e",
+        "MAX_ISSUES": "1",
+    }
+    parameter_xml = "".join(
+        "<hudson.model.StringParameterDefinition>"
+        "<name>" + escape(key) + "</name>"
+        "<description/>"
+        "<defaultValue>" + escape(value) + "</defaultValue>"
+        "<trim>false</trim>"
+        "</hudson.model.StringParameterDefinition>"
+        for key, value in initial_parameters.items()
+    )
     document = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<flow-definition plugin="workflow-job">\n'
         '  <description>CodeGuardian real local scan of pinned Apache Commons Compress; '
         'Jenkins + SonarQube + Ollama.</description>\n'
         '  <keepDependencies>false</keepDependencies>\n'
-        '  <properties/>\n'
+        '  <properties><hudson.model.ParametersDefinitionProperty>'
+        '<parameterDefinitions>' + parameter_xml + '</parameterDefinitions>'
+        '</hudson.model.ParametersDefinitionProperty></properties>\n'
         '  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" '
         'plugin="workflow-cps">\n'
         '    <script>' + escape(script) + '</script>\n'
@@ -326,15 +353,15 @@ def main() -> None:
     health = commands.add_parser("doctor")
     health.add_argument("--docker", action="store_true")
     sync = commands.add_parser("sync-agent")
-    sync.add_argument("--jenkins-container", default="jenkins-blueocean")
+    sync.add_argument("--jenkins-container", default="cg-real-jenkins")
     setup_cmd = commands.add_parser("setup")
     setup_cmd.add_argument("--sync-agent", action="store_true")
-    setup_cmd.add_argument("--jenkins-container", default="jenkins-blueocean")
+    setup_cmd.add_argument("--jenkins-container", default="cg-real-jenkins")
     run_cmd = commands.add_parser("run")
     run_cmd.add_argument("--ollama-model", default="qwen2.5-coder:3b")
-    run_cmd.add_argument("--ollama-base-url", default="http://host.docker.internal:11434")
+    run_cmd.add_argument("--ollama-base-url", default="http://host.docker.internal:11435")
     run_cmd.add_argument("--sonar-project-key", default="codeguardian_commons_compress_local_e2e")
-    run_cmd.add_argument("--max-issues", type=int, default=4)
+    run_cmd.add_argument("--max-issues", type=int, default=1)
     run_cmd.add_argument("--no-wait", action="store_false", dest="wait")
     run_cmd.add_argument("--timeout", type=int, default=3000)
     get = commands.add_parser("collect")

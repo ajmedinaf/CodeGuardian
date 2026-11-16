@@ -12,7 +12,7 @@ pipeline {
         string(name: 'OLLAMA_MODEL', defaultValue: 'qwen2.5-coder:3b', description: 'Installed model on the Docker host')
         string(name: 'OLLAMA_BASE_URL', defaultValue: 'http://host.docker.internal:11435', description: 'Isolated CPU Ollama endpoint from Jenkins container')
         string(name: 'SONAR_PROJECT_KEY', defaultValue: 'codeguardian_commons_compress_local_e2e', description: 'Stable SonarQube project key')
-        string(name: 'MAX_ISSUES', defaultValue: '4', description: 'Maximum Sonar issues sent to the model (resource bound)')
+        string(name: 'MAX_ISSUES', defaultValue: '1', description: 'Maximum Sonar issues sent to the model (resource bound)')
     }
     environment {
         APACHE_UPSTREAM = 'https://github.com/apache/commons-compress.git'
@@ -22,9 +22,10 @@ pipeline {
         SONARQUBE_HOST_URL = 'http://cg-real-sonarqube:9000'
         AGENT_BUNDLE = '/var/jenkins_home/codeguardian-local-e2e/agent.zip'
         CODEGUARDIAN_LLM_PROVIDER = 'ollama'
-        OLLAMA_TIMEOUT_SECONDS = '90'
-        OLLAMA_NUM_CTX = '4096'
-        OLLAMA_MAX_OUTPUT_TOKENS = '2048'
+        OLLAMA_TIMEOUT_SECONDS = '180'
+        OLLAMA_NUM_CTX = '3072'
+        OLLAMA_MAX_OUTPUT_TOKENS = '900'
+        OLLAMA_NUM_GPU = '0'
         OLLAMA_THINK = 'false'
     }
     stages {
@@ -95,6 +96,14 @@ python3 agent/local_e2e/sonar_real_export.py \
   --suffix .java \
   --checkout-commit "$APACHE_COMMIT" \
   --output evidence/sonar-issues.json
+# Choose a genuinely detected, concise Java issue for a bounded local
+# model review. Preserve the unfiltered original 501 issues and 398 Java
+# findings in the other archived evidence files; this file is a subset.
+python3 agent/local_e2e/select_real_sonar_review.py \
+  --input evidence/sonar-issues.json \
+  --output evidence/sonar-review-selection.json \
+  --rules java:S9354,java:S3984,java:S1656 \
+  --max "$MAX_ISSUES"
 '''
                 }
             }
@@ -110,12 +119,24 @@ export CODEGUARDIAN_MAX_ISSUES="$MAX_ISSUES"
 python3 -m venv "$WORKSPACE/agent-venv"
 "$WORKSPACE/agent-venv/bin/python" -m pip -q install -r "$WORKSPACE/agent/codeguardian-core/requirements.txt"
 "$WORKSPACE/agent-venv/bin/python" "$WORKSPACE/agent/codeguardian-core/agent.py" \
-  --sonar-json "$WORKSPACE/evidence/sonar-issues.json" \
+  --sonar-json "$WORKSPACE/evidence/sonar-review-selection.json" \
   --project-key "$SONAR_PROJECT_KEY" \
   --preview-output "$WORKSPACE/evidence/codeguardian-results.json" \
   --preview-html "$WORKSPACE/evidence/codeguardian-report.html"
 '''
                 }
+            }
+        }
+        stage('Compile model patch and restore original Apache source') {
+            steps {
+                sh '''#!/bin/bash
+set -euo pipefail
+"$WORKSPACE/agent-venv/bin/python" agent/local_e2e/verify_patch.py \
+  --repo "$WORKSPACE/apache" \
+  --results "$WORKSPACE/evidence/codeguardian-results.json" \
+  --output "$WORKSPACE/evidence/model-patch-verification.json" \
+  --maven-log "$WORKSPACE/evidence/model-patch-maven.log"
+'''
             }
         }
     }

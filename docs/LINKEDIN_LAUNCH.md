@@ -4,6 +4,33 @@
 > y se revise la información de este dossier. El material audiovisual se ha
 > generado con código y datos de pruebas; no se afirman resultados de CI externos.
 
+## Actualización: ensayo real de Jenkins y SonarQube (16/11/2026)
+
+Después del primer Showcase he ejecutado el flujo completo sobre una
+biblioteca Java real, Apache Commons Compress 1.28.0:
+
+- **Jenkins build #5: SUCCESS**, con checkout del commit original, Maven y
+  SonarScanner en una instancia local de SonarQube.
+- **501 issues reales detectados por SonarQube**, de los cuales 398 están
+  en código Java de producción.
+- Seleccioné de forma explícita **uno** de esos 398 para una revisión
+  acotada con Qwen2.5-Coder 3B, evitando afirmar que el modelo analizó
+  todos los hallazgos.
+- La IA propuso sustituir una comparación por resta por **Integer.compare**
+  en ClassBands.java (regla Sonar java:S9354); CodeGuardian verificó el
+  código original y aceptó la propuesta.
+- **El parche compiló correctamente con Maven test-compile** y después
+  se deshizo con restauración exacta comprobada por SHA-256.
+
+Lo interesante de esta prueba no es la cantidad de cambios, sino que cada
+paso puede auditarse: issue SonarQube original, prompt al modelo,
+respuesta estructurada, diff, verificación de CodeGuardian, compilación
+y estado del pipeline.
+
+El [paper IEEE real](realworld-demo/local-e2e/CodeGuardian_IEEE_Analisis_Real_Jenkins_SonarQube.pdf)
+y sus [evidencias completas](realworld-demo/local-e2e/README.md) documentan
+qué está probado y qué sigue necesitando revisión humana.
+
 ## Publicación principal · versión propuesta
 
 He estado evolucionando **CodeGuardian**, un proyecto que nació de mi Trabajo
