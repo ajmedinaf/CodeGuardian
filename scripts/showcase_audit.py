@@ -7,6 +7,7 @@ This is a consistency check, not an endorsement of AI accuracy or Java compilati
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import shutil
@@ -174,7 +175,25 @@ def audit(write: bool = True) -> tuple[dict, int]:
 
 
 if __name__ == "__main__":
-    report, errors = audit()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--check-only", action="store_true",
+        help="Compare current evidence hashes to the recorded manifest without modifying it",
+    )
+    args = parser.parse_args()
+    report, errors = audit(write=not args.check_only)
+    if args.check_only:
+        recorded = load_json(OUT / "manifest.json")
+        expected = {
+            asset["path"]: asset["sha256"] for asset in recorded.get("assets", [])
+        }
+        actual = {asset["path"]: asset["sha256"] for asset in report["assets"]}
+        if actual != expected:
+            errors += 1
+            print("Recorded manifest differs from current artifact hashes.", file=sys.stderr)
+        if not recorded:
+            errors += 1
+            print("Recorded manifest missing or invalid.", file=sys.stderr)
     print(json.dumps({
         "ready": errors == 0,
         "qa": report["qa_results"],
