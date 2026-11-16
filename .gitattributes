@@ -1,0 +1,9 @@
+# Preserve technical showcase media byte-for-byte on Windows and Unix.
+# PDF may use an ASCII transport encoding and must still be treated as binary.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.mp4 binary
+*.zip binary
