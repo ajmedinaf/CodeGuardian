@@ -1,0 +1,42 @@
+"""The scientific report is unavailable unless archived CI evidence passed."""
+import json
+from pathlib import Path
+import sys
+import pytest
+pytest.importorskip('reportlab')
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from build_ieee_real_report import EXPECTED_APACHE_COMMIT, build_paper, require_live_run
+
+
+def fixture(folder, ce='SUCCESS', build='SUCCESS', origin='live_sonarqube_api_export'):
+    payloads = {
+        'jenkins-build-api.json': {'number': 7, 'result': build, 'building': False},
+        'sonar-ce-task.json': {'task': {'status': ce}},
+        'sonar-issues.json': {'issues': [{'key': 'FAKE-UNIT-TEST-ONLY', 'rule': 'java:S100', 'component': 'unit:src/main/java/Foo.java', 'severity': 'MAJOR', 'message': 'Unit-test data, not a real issue', 'line': 5}], 'export_metadata': {'kind': origin, 'api_endpoint': '/api/issues/search', 'api_total': 1, 'project_key': 'unit'}},
+        'codeguardian-results.json': {'tool': 'CodeGuardian', 'summary': {'total_suggestions': 0}, 'suggestions': []},
+        'provenance.json': {'fixture': True},
+    }
+    for name, obj in payloads.items():
+        (folder / name).write_text(json.dumps(obj), encoding='utf-8')
+    (folder / 'apache-commit.txt').write_text(EXPECTED_APACHE_COMMIT, encoding='utf-8')
+    (folder / 'sonar-report-task.txt').write_text('unit-test fixture', encoding='utf-8')
+    return folder
+
+
+@pytest.mark.parametrize('build,ce,origin', [('FAILURE','SUCCESS','live_sonarqube_api_export'),('SUCCESS','FAILED','live_sonarqube_api_export'),('SUCCESS','SUCCESS','controlled_showcase_scenario')])
+def test_reject_incomplete_or_synthetic_evidence(tmp_path, build, ce, origin):
+    with pytest.raises(RuntimeError):
+        require_live_run(fixture(tmp_path, ce, build, origin))
+    assert not list(tmp_path.glob('*.pdf'))
+
+
+def test_render_layout_only_with_fake_unit_test_data(tmp_path):
+    result = build_paper(fixture(tmp_path), tmp_path / 'fixture-only.pdf')
+    assert result.stat().st_size > 5000
+    fitz = pytest.importorskip('fitz')
+    with fitz.open(result) as doc:
+        assert doc[0].rect.width == pytest.approx(595.2756, rel=0.001)
+        text = '\n'.join(page.get_text() for page in doc)
+        assert 'FAKE-UNIT-TEST-ONLY' in text
+        assert 'Unit-test data, not a real issue' in text
