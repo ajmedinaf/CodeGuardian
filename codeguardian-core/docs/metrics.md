@@ -187,7 +187,7 @@ These metrics show how the inline comment synchronization behaved in the pull re
 
 ## How Metrics Are Calculated
 
-The AI-related metric calculation happens inside `analyze_code_with_gemini()`. The final registry creation and Pushgateway export happen inside `codeguardian/metrics.py`.
+The AI-related metric calculation happens inside `analyze_code_with_openai()`. The final registry creation and Pushgateway export happen inside `codeguardian/metrics.py`.
 
 ### Latency timing
 

@@ -230,7 +230,7 @@ Even though the stage name still says `Run AI agent`, the role of Jenkins here i
 The stage uses `withCredentials` to inject the required secrets:
 
 - `SONARQUBE_AUTH_TOKEN`
-- `LLM_AUTH_TOKEN`
+- `OPENAI_API_KEY`
 - `BITBUCKET_EMAIL`
 - `BITBUCKET_API_TOKEN`
 - `ATLASSIAN_MCP_AUTH_HEADER`

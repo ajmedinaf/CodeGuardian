@@ -38,7 +38,7 @@ Open this folder in VS Code and run the extension host.
 - `codeguardian.cliPath`: defaults to `tools/codeguardian_cli.py`.
 - `codeguardian.jenkinsArtifactUrl`: optional full Jenkins artifact URL.
 - `codeguardian.jenkinsUrl`: base Jenkins URL.
-- `codeguardian.jenkinsJobPath`: slash-separated Jenkins base multibranch job path, for example `CodeGuardian/sample-mixed`. Do not include `PR-2`; the extension appends `PR-<id>` automatically.
+- `codeguardian.jenkinsJobPath`: slash-separated Jenkins base multibranch job path, for example `CodeGuardian/commons-compress-realworld`. Do not include `PR-2`; the extension appends `PR-<id>` automatically.
 - `codeguardian.jenkinsUser`: optional Jenkins user.
 - `codeguardian.jenkinsApiToken`: optional Jenkins API token.
 - `codeguardian.bitbucketEmail`: optional Bitbucket email for automatic PR detection.
@@ -108,9 +108,9 @@ For example:
 
 ```text
 codeguardian.jenkinsUrl = http://localhost:8080
-codeguardian.jenkinsJobPath = CodeGuardian/sample-mixed
+codeguardian.jenkinsJobPath = CodeGuardian/commons-compress-realworld
 detected PR = 2
-resolved job = CodeGuardian/sample-mixed/PR-2
+resolved job = CodeGuardian/commons-compress-realworld/PR-2
 ```
 
 When Jenkins reports a successful build containing `codeguardian-results.json`, `codeguardian.autoDownload=true` downloads the artifact, refreshes suggestions and revalidates repository/commit context. If auto-download is disabled, the dashboard shows the artifact as ready and the normal `Download Results` button can download it.
@@ -152,7 +152,7 @@ CODEGUARDIAN_JENKINS_API_TOKEN=my-jenkins-token
 CODEGUARDIAN_BITBUCKET_EMAIL=my-email@example.com
 CODEGUARDIAN_BITBUCKET_API_TOKEN=my-bitbucket-token
 CODEGUARDIAN_JENKINS_URL=http://localhost:8080
-CODEGUARDIAN_JENKINS_JOB_PATH=CodeGuardian/sample-mixed
+CODEGUARDIAN_JENKINS_JOB_PATH=CodeGuardian/commons-compress-realworld
 CODEGUARDIAN_AUTO_DOWNLOAD=true
 CODEGUARDIAN_POLL_INTERVAL_SECONDS=45
 CODEGUARDIAN_CLI_PATH=C:\Users\ajmedinaf\VSCode\TFG\codeguardian-core\tools\codeguardian_cli.py

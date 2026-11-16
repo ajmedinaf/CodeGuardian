@@ -1,207 +1,125 @@
-# End-to-End Demo
+# Demo end-to-end: CodeGuardian y Apache Commons Compress
 
-## Objective
+Esta guía explica cómo ejecutar una demostración **reproducible sobre una biblioteca Java real**: [Apache Commons Compress 1.28.0](https://github.com/apache/commons-compress), importada a un repositorio Bitbucket controlado por el usuario. La preparación del código externo, el commit fijado y la plantilla Jenkins están en [`docs/realworld-demo`](../../docs/realworld-demo/README.md).
 
-This document describes the complete demo flow for CodeGuardian. The objective is to have a repeatable execution that can be used for the final degree project presentation and for taking screenshots for the report.
+**Estado de evidencia:** la plantilla y la receta están incluidas en este repositorio. Su existencia no acredita que se haya ejecutado el circuito con credenciales reales, ni que un modelo haya producido comentarios o métricas concretos.
 
-The demo shows the complete path:
+## 1. Arquitectura del recorrido
 
-```text
-Bitbucket pull request
-  -> Jenkins pipeline
-  -> SonarQube analysis
-  -> CodeGuardian agent
-  -> Bitbucket inline comments
-  -> Pushgateway metrics
-  -> Prometheus
-  -> Grafana dashboard
+```mermaid
+flowchart TD
+  A["Apache Commons Compress 1.28.0<br/>commit verificado"] --> B["Repositorio espejo en Bitbucket"]
+  B --> C["PR: cambio en Java"]
+  C --> D["Jenkins multibranch"]
+  D --> E["Maven compile"]
+  E --> F["SonarQube scanner"]
+  F --> G["SonarQube Compute Engine<br/>espera indexación"]
+  G --> H["CodeGuardian: contexto, LLM,<br/>validación y sincronización"]
+  H --> I["Comentarios inline en Bitbucket"]
+  H --> J["codeguardian-results.json"]
+  H --> K["Pushgateway"]
+  K --> L["Prometheus"]
+  L --> M["Grafana"]
 ```
 
-The demo target repository is `codeguardian-sample-mixed`, but the system is not limited to that repository. `codeguardian-sample-mixed` is only the controlled project used to demonstrate the workflow with Java and Python code.
+Jenkins orquesta las etapas y CodeGuardian es el **agente que invoca el LLM**. La validación de reemplazos y la publicación de comentarios pertenecen al agente.
 
-## Repositories Used
+## 2. Requisitos
 
-| Repository | Role in the demo |
+- Git, Docker Engine y Compose para el entorno local.
+- Acceso de Jenkins al espejo Bitbucket y su API; acceso HTTPS público al repositorio unificado de CodeGuardian en GitHub, que contiene `codeguardian-core`.
+- Cuenta de Bitbucket con permisos para crear el espejo y abrir pull requests.
+- Credencial de OpenAI (`OPENAI_API_KEY`) válida y acceso a Atlassian Rovo MCP.
+- Jenkins con **SonarQube Scanner for Jenkins** y soporte de repositorios y pull requests de Bitbucket (por ejemplo, **Bitbucket Branch Source**), además de los componentes de la imagen.
+- Jenkins con servidor SonarQube nombrado exactamente `SonarQube-Server`. El contenedor de CI debe resolver `sonarqube-server:9000` y `pushgateway:9091`.
+- Maven, Java, `sonar-scanner-npm`, `git`, `curl` y `jq` dentro del agente de Jenkins. La imagen definida en `codeguardian-infra/Dockerfile` incluye el scanner npm; verifica su versión y compatibilidad con Node antes de ejecutar la demo.
+
+Las credenciales de tipo **Secret text** del pipeline tienen estos IDs:
+
+| ID de Jenkins | Uso |
 | --- | --- |
-| `codeguardian-infra` | Starts Jenkins, SonarQube, Prometheus, Pushgateway and Grafana |
-| `codeguardian-core` | Contains the Python agent executed by Jenkins |
-| `codeguardian-sample-mixed` | Demo target repository analysed by the pipeline |
+| `sonarqube-token` | Autenticar el scanner y consultar el estado del Compute Engine |
+| `openai-api-key` | Inyectar `OPENAI_API_KEY` para el adaptador OpenAI del agente |
+| `bitbucket_email` | Cuenta autorizada para comentarios en Bitbucket |
+| `bitbucket-token` | Autorizar la API REST de Bitbucket y la sincronización de comentarios |
+| `atlassian-mcp-auth-header` | Autenticación con Atlassian Rovo MCP |
 
-## Previous Requirements
+Las credenciales no van en el `Jenkinsfile`. La cuenta que configura el multibranch necesita además acceso de checkout al repositorio de destino.
 
-Before starting the demo, check that:
+## 3. Arrancar la infraestructura
 
-- Docker is running.
-- The infrastructure volumes exist.
-- Jenkins credentials are configured.
-- SonarQube has a valid token.
-- Bitbucket credentials are valid.
-- The Atlassian MCP authentication header is configured.
-- The branch used by the Jenkinsfile points to `codeguardian-core` `main`.
-
-The most important Jenkins credentials are:
-
-| Credential ID | Purpose |
-| --- | --- |
-| `sonarqube-token` | Allows Jenkins and the agent to access SonarQube |
-| `LLM-token` | Allows the agent to call the AI model |
-| `bitbucket_email` | Bitbucket account email |
-| `bitbucket-token` | Bitbucket API token |
-| `atlassian-mcp-auth-header` | Authentication header for Atlassian MCP |
-
-## 1. Start The Infrastructure
-
-From `codeguardian-infra`, start the environment:
+Desde `codeguardian-infra`, crea los volúmenes externos si aún no existen:
 
 ```bash
+docker volume create infraestructura_jenkins-data
+docker volume create infraestructura_sonarqube_logs
+docker volume create infraestructura_sonarqube_data
+docker volume create infraestructura_sonarqube_temp
+docker volume create infraestructura_sonarqube_extensions
 docker compose up -d --build
-```
-
-Check the containers:
-
-```bash
 docker compose ps
 ```
 
-Expected running services:
+| Servicio | Acceso desde el navegador | Nombre interno |
+| --- | --- | --- |
+| Jenkins | http://localhost:8080 | `jenkins-blueocean` |
+| SonarQube | http://localhost:9000 | `sonarqube-server` |
+| Pushgateway | http://localhost:9091 | `pushgateway` |
+| Prometheus | http://localhost:9090 | `prometheus` |
+| Grafana | http://localhost:3000 | `grafana` |
 
-- `jenkins-blueocean`
-- `sonarqube-server`
-- `prometheus`
-- `pushgateway`
-- `grafana`
+Los puertos `localhost` son para el navegador del anfitrión. Desde un contenedor hay que utilizar los nombres de servicio. La contraseña inicial de Grafana está configurada en `compose.yaml`; modifícala antes de exponer el servicio fuera del equipo.
 
-## 2. Check Service URLs
+## 4. Importar el proyecto real en Bitbucket
 
-Open the local services:
+Sigue [la preparación del espejo](../../docs/realworld-demo/README.md), que utiliza el upstream oficial `apache/commons-compress`, la etiqueta `rel/commons-compress-1.28.0` y el commit `852d9c23b94127feafc1649d9c7f13d4df338845`.
 
-| Service | URL |
-| --- | --- |
-| Jenkins | <http://localhost:8080> |
-| SonarQube | <http://localhost:9000> |
-| Prometheus | <http://localhost:9090> |
-| Pushgateway | <http://localhost:9091> |
-| Grafana | <http://localhost:3000> |
+La importación genera dos elementos distintos:
 
-Grafana credentials:
+1. La rama `main`: código original + `Jenkinsfile` de demostración.
+2. La rama `demo/review-compression`: cambio verificable en un archivo de `src/main/java` y, cuando proceda, pruebas asociadas.
 
-```text
-user: admin
-password: admin
-```
+Abre un PR Bitbucket desde la segunda rama hacia `main`. Los comentarios inline se publican contra ese PR; clonar el código original dentro de Jenkins sin incorporarlo al repositorio del PR impediría relacionar las líneas revisadas con Bitbucket.
 
-## 3. Check Jenkins Job
+La biblioteca proviene de Apache, bajo **Apache License 2.0**. Mantén `LICENSE.txt`, `NOTICE.txt` y los avisos de atribución. No se afirma colaboración ni afiliación oficial de Apache con CodeGuardian.
 
-In Jenkins, use the `CodeGuardian` job. This job should discover the pull requests from the Bitbucket repository.
+## 5. Configuración del trabajo Jenkins
 
-For the demo repository, the expected branch flow is usually:
+1. Crea un trabajo **Multibranch Pipeline**, por ejemplo `CodeGuardian/commons-compress-realworld`.
+2. Configura la fuente SCM **Bitbucket** apuntando al repositorio espejo, con credenciales de lectura.
+3. Activa descubrimiento de pull requests y checkout del commit de origen del PR. Comprueba que Jenkins expone `CHANGE_ID`, `CHANGE_BRANCH` y la URL de origen.
+4. Confirma que el `Jenkinsfile` está en la raíz del espejo y que su `BITBUCKET_WORKSPACE`, `AGENT_REPO_URL` y `AGENT_REPO_REF` son correctos. El valor inicial de `AGENT_REPO_REF` es `feature`, que todavía debe publicarse en GitHub; también puedes usar `main` una vez que integre los cambios del agente.
+5. Configura el servidor `SonarQube-Server` en **Manage Jenkins → System → SonarQube servers** y sus credenciales. Verifica la resolución de `http://sonarqube-server:9000` desde Jenkins.
+6. Ejecuta el descubrimiento de ramas y abre el trabajo correspondiente al PR, por ejemplo `PR-1`.
 
-```text
-main <- demo/mixed-review
-```
+La plantilla solo ejecuta sus dos etapas principales cuando `changeRequest()` es verdadero. En un build de rama `main` sin PR ambas etapas aparecen omitidas.
 
-The pull request must contain changes that can generate SonarQube findings. If the repository has no relevant findings, the agent will report a clean analysis state.
+## 6. Qué hace el Jenkinsfile
 
-## 4. Run The Pipeline
+| Etapa | Operación | Verificación |
+| --- | --- | --- |
+| Analyze PR | `checkout scm` y detección de `pom.xml` | Se trabaja con las fuentes del espejo |
+| Maven | `mvn -B -ntp -q -DskipTests test-compile` | Deben producirse `target/classes` y `target/test-classes`, sin ejecutar pruebas |
+| SonarQube | Analiza `src/main/java` y `src/test/java` | El scanner crea `.scannerwork/report-task.txt` |
+| Indexación | Consulta el estado del Compute Engine con el token de SonarQube | Espera `SUCCESS`, falla ante `FAILED` o timeout |
+| CodeGuardian | Crea `data.json`, clona el repositorio unificado y ejecuta `python3 -u AIagent/codeguardian-core/agent.py --file data.json` | El agente obtiene hallazgos y produce propuestas validadas cuando procede |
+| Publicación | Sincronización de comentarios y exportación opcional de JSON | Revisar PR Bitbucket y artefactos Jenkins |
+| Métricas | Envío a Pushgateway | Consultar Prometheus y paneles Grafana |
 
-Run the pull request job from Jenkins.
+El contrato de entrada contiene `pr_id`, `project_key`, `repo_slug` y `workspace`. El `project_key` del ejemplo incorpora el ID del PR para aislar el análisis de cada demostración en SonarQube Community (por ejemplo, `codeguardian-commons-compress_pr_1`) y coincide con la clave usada por el scanner. El agente realiza sus propias comprobaciones antes de publicar una propuesta; no se aplica código automáticamente.
 
-The expected pipeline stages are:
+El scanner de la edición Community puede analizar la copia del PR sin disponer del análisis especializado de pull requests de ediciones comerciales. **No interpretes los hallazgos sobre todo el proyecto como hallazgos exclusivos del diff**. Consulta los archivos y líneas específicos publicados en el PR.
 
-```text
-Analyze PR
-Run AI agent
-Declarative: Post Actions
-```
+## 7. Comprobaciones de ejecución
 
-During `Analyze PR`, Jenkins should:
+En una ejecución completa, verifica en este orden:
 
-- checkout the pull request,
-- detect the project type,
-- compile the project when the project type supports it,
-- run SonarQube analysis.
+1. El job de Jenkins corresponde a un PR Bitbucket, contiene `CHANGE_ID` y se encuentra en el commit esperado.
+2. Maven compila, SonarQube completa el cálculo y el proyecto aparece en la interfaz.
+3. El agente termina sin errores y, si hay propuestas válidas, quedan en `codeguardian-results.json` y en los comentarios del PR.
+4. Pushgateway muestra métricas `codeguardian_*`, Prometheus las consulta y Grafana las representa.
 
-During `Run AI agent`, Jenkins should:
-
-- clone `codeguardian-core`,
-- create `data.json`,
-- execute `python3 -u AIagent/agent.py --file data.json`,
-- send the final comments to Bitbucket,
-- push metrics to Pushgateway.
-
-## 5. Expected Jenkins Result
-
-The expected final result is:
-
-```text
-Finished: SUCCESS
-```
-
-Useful log lines to check:
-
-```text
-Analysis completed for <repository> (<project_type>)
-Relevant issues found by SonarQube
-Gemini produced <n> issues
-Dropped <n> issues after patch validation
-Execution summary: sonar_findings=...
-Inline synchronization summary: desired=... created=... reused=... deleted=...
-Execution metrics pushed to Prometheus Pushgateway
-Comments synchronized
-```
-
-If the job fails, the Jenkins log should be used as the main debugging source.
-
-## 6. Check SonarQube
-
-Open SonarQube:
-
-```text
-http://localhost:9000
-```
-
-Check that the project appears with the expected project key. In the demo, this is normally the repository name.
-
-The important part for the demo is to show that:
-
-- the repository was analysed,
-- issues were detected,
-- Jenkins used those issues as input for the agent.
-
-## 7. Check Bitbucket Pull Request
-
-Open the pull request in Bitbucket.
-
-Expected result:
-
-- CodeGuardian inline comments appear in the changed files.
-- Old obsolete CodeGuardian comments are removed.
-- Existing matching comments are reused.
-- The comments contain the problem, the proposed solution and the suggested code replacement.
-
-This proves that the agent does not only write logs, but also integrates with the pull request review flow.
-
-## 8. Check Pushgateway And Prometheus
-
-Open Pushgateway:
-
-```text
-http://localhost:9091
-```
-
-Search for metrics with names starting with:
-
-```text
-codeguardian_
-```
-
-Open Prometheus:
-
-```text
-http://localhost:9090
-```
-
-Example queries:
+Ejemplos de consultas Prometheus (solo si la métrica existe en esa ejecución):
 
 ```promql
 codeguardian_analysis_latency_seconds
@@ -211,96 +129,33 @@ codeguardian_final_issues_total
 codeguardian_comments_created_total
 ```
 
-If these metrics appear, the observability flow is working.
+Las métricas no equivalen a medidas de mejora de rendimiento de la biblioteca. Un PR puede generar cero hallazgos, cero sugerencias o un conjunto de propuestas descartadas por las barreras de validación; esto debe reportarse tal cual.
 
-## 9. Check Grafana Dashboard
+## 8. Previsualización local desde hallazgos exportados
 
-Open Grafana:
+Para comprobar la generación y validación de propuestas **sin publicar comentarios en Bitbucket**, el agente admite `--sonar-json`. Necesita una exportación JSON de hallazgos SonarQube con rutas que existan en el checkout local, dependencias Python instaladas y `OPENAI_API_KEY` configurada. Esta ruta no ejecuta Jenkins ni envía métricas al Pushgateway.
 
-```text
-http://localhost:3000
+Ejemplo en PowerShell, situado en la copia `codeguardian-commons-compress` (ajusta la ruta a tu checkout de CodeGuardian):
+
+```powershell
+curl.exe -fsS -u "$($env:SONARQUBE_AUTH_TOKEN):" "http://localhost:9000/api/issues/search?componentKeys=codeguardian-commons-compress_pr_1&ps=500" -o sonar-issues.json
+python ..\CodeGuardian\codeguardian-core\agent.py --sonar-json sonar-issues.json --project-key codeguardian-commons-compress_pr_1 --preview-output codeguardian-results.json
 ```
 
-The dashboard is provisioned automatically:
+Antes de ejecutar, configura `SONARQUBE_AUTH_TOKEN` y `OPENAI_API_KEY` en las variables de entorno de la sesión, sin guardarlas en el repositorio. El ejemplo recupera como máximo 500 hallazgos por página; si hay más, exporta las páginas restantes según la API de SonarQube. Revisa `codeguardian-results.json` y confirma en los logs el número de hallazgos admitidos y propuestas descartadas.
 
-```text
-CodeGuardian / CodeGuardian Overview
-```
+## 9. Problemas frecuentes
 
-Expected panels:
+- **No aparece el trabajo PR:** revisa el plugin de Bitbucket, la credencial SCM, la política de descubrimiento y el webhook o escaneo periódico.
+- **`withSonarQubeEnv` desconocido:** falta el plugin SonarQube Scanner for Jenkins o la integración de servidor.
+- **Scanner sin acceso:** revisa `sonarqube-token`, `SONARQUBE_HOST_URL` y DNS dentro de la red Docker.
+- **El análisis no figura en SonarQube:** inspecciona el log del scanner, `.scannerwork/report-task.txt` y la tarea del Compute Engine.
+- **No clona CodeGuardian:** revisa `AGENT_REPO_URL`, que el branch `AGENT_REPO_REF` esté publicado en GitHub y que Jenkins disponga de acceso de red. El clonado del repositorio público no usa el token Bitbucket.
+- **Sin comentarios:** comprueba primero que hay hallazgos pertinentes y propuestas que hayan superado la validación. Después revisa `BITBUCKET_WORKSPACE`, `repo_slug`, `CHANGE_ID` y accesos REST/MCP.
+- **Sin métricas:** comprueba `PUSHGATEWAY_URL=pushgateway:9091`, `http://localhost:9091/metrics`, `http://localhost:9090/targets` y el datasource de Grafana `http://prometheus:9090`.
 
-- analysis latency,
-- token usage,
-- issue flow,
-- batch cache,
-- Bitbucket comment synchronization,
-- blocking finding indicator.
+## 10. Evidencia para LinkedIn y límites del experimento
 
-If the dashboard appears but it is empty, run a Jenkins build first. Grafana can only show data after the agent has pushed metrics.
+La publicación puede mostrar un diagrama de arquitectura, la procedencia y commit del repositorio, el PR con un cambio real, la ejecución de Jenkins, un hallazgo SonarQube, una propuesta validada y las métricas observadas. Anota fecha, ID de PR, revisión upstream y versiones de herramientas. Informa de los resultados efectivamente observados, aunque sean cero.
 
-## 10. Screenshot Checklist
-
-For the final report, the recommended screenshots are:
-
-| Screenshot | What it proves |
-| --- | --- |
-| Docker containers running | The infrastructure is active |
-| Jenkins job configuration or job list | The CI/CD entry point exists |
-| Jenkins successful build | The complete pipeline works |
-| Jenkins log with execution summary | The agent processed findings and validation |
-| SonarQube project page | Static analysis was executed |
-| Bitbucket pull request comments | The agent published review feedback |
-| Pushgateway metrics page | The agent exported metrics |
-| Prometheus query result | Metrics are collected |
-| Grafana `CodeGuardian Overview` dashboard | Metrics are visualized |
-
-These screenshots should be taken after a successful Jenkins execution.
-
-## 11. Demo Success Criteria
-
-The demo can be considered valid when:
-
-- all infrastructure containers are running,
-- Jenkins finishes the pull request job with success,
-- SonarQube contains the analysed project,
-- Bitbucket shows CodeGuardian inline comments,
-- Pushgateway contains `codeguardian_` metrics,
-- Prometheus can query those metrics,
-- Grafana shows the `CodeGuardian Overview` dashboard with data.
-
-## 12. Common Problems
-
-### Jenkins cannot reach SonarQube
-
-From Jenkins, the correct URL is:
-
-```text
-http://sonarqube-server:9000
-```
-
-Do not use `localhost:9000` inside Jenkins.
-
-### Grafana dashboard is empty
-
-Run a Jenkins build first. The dashboard depends on metrics pushed by the agent.
-
-### Bitbucket comments are not created
-
-Check:
-
-- `BITBUCKET_EMAIL`,
-- `BITBUCKET_API_TOKEN`,
-- `ATLASSIAN_MCP_AUTH_HEADER`,
-- repository slug,
-- workspace,
-- pull request ID.
-
-### Agent branch is not updated
-
-Check the `AGENT_REPO_REF` variable in the demo `Jenkinsfile`. Jenkins clones that branch from `codeguardian-core`.
-
-## Conclusion
-
-This demo closes the practical execution path of CodeGuardian. It shows the integration between CI/CD, static analysis, AI-assisted review, validation, pull request comments and observability.
-
-For the final degree project, this is the main evidence that the system is not only a local script, but a complete automated review workflow.
+La compilación de la demo omite pruebas de Maven para mantener razonable la duración; ejecuta `mvn -B -ntp test` por separado antes de valorar la calidad del cambio. Una sugerencia que compila sigue requiriendo revisión humana y pruebas del caso de uso. Ninguna ejecución aislada acredita seguridad, corrección semántica o mejora cuantificada en producción.

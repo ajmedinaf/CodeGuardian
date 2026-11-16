@@ -4,23 +4,23 @@ CodeGuardian is the system developed for the final degree project. Its objective
 
 The system does not use the AI model as the only source of truth. First, SonarQube detects issues in the target repository. After that, the CodeGuardian agent reads those findings, prepares the code context, asks the AI model for possible fixes, validates the generated suggestions and publishes the final feedback as inline comments in Bitbucket.
 
-CodeGuardian can also run an optional optimization review mode that is separate from defect detection. This mode focuses on changed functions, methods and selected build/configuration files where Gemini can justify a safer change that reduces runtime, build time, repeated IO/network/database work, memory pressure or algorithmic cost.
+CodeGuardian can also run an optional optimization review mode that is separate from defect detection. This mode focuses on changed functions, methods and selected build/configuration files where OpenAI can justify a safer change that reduces runtime, build time, repeated IO/network/database work, memory pressure or algorithmic cost.
 
 This repository, `codeguardian-core`, contains the main agent logic. At the same time, its README acts as the global entry point for the whole project because the agent is the central element of the system.
 
 ## Project Repositories
 
-The project is divided into three repositories:
+The project contains the following components in one repository:
 
 | Repository | Responsibility |
 | --- | --- |
-| `codeguardian-core` | Main Python agent and technical documentation |
+| `codeguardian-core` | Main Python agent, CLI, VS Code extension and technical documentation |
 | `codeguardian-infra` | Local infrastructure for Jenkins, SonarQube, Prometheus, Pushgateway and Grafana |
-| `app-demo` | Demo repository used to show the workflow with a controlled target project |
+| External demo repository | A pinned public codebase imported as a separate review target, described in the infrastructure demo guide |
 
-## Important Clarification About app-demo
+## Repository independence
 
-`app-demo` is not the only intended target of CodeGuardian. It is only a controlled repository used for demonstration, testing and presentation.
+CodeGuardian does not require a bundled toy project. It can review other repositories when the required CI, static-analysis and pull request context is configured.
 
 The real goal of CodeGuardian is to analyse different repositories in a CI/CD environment, as long as the required execution context is available:
 
@@ -30,7 +30,7 @@ The real goal of CodeGuardian is to analyse different repositories in a CI/CD en
 - repository access from the agent,
 - the expected PR metadata JSON contract.
 
-For this reason, the core logic and the current unit tests are designed to be generic and not coupled to `app-demo`.
+The core logic and automated tests are independent of the external demonstration repository.
 
 ## Repository Structure
 
@@ -58,7 +58,7 @@ For this reason, the core logic and the current unit tests are designed to be ge
 | `requirements.txt` | Python dependencies for runtime and testing |
 | `tests/` | Unit tests for internal agent behaviour |
 
-## How The Three Repositories Work Together
+## How the components work together
 
 ### codeguardian-core
 
@@ -92,13 +92,13 @@ It includes:
 
 Its purpose is to make the project reproducible and demonstrable.
 
-### app-demo
+### Demonstration target
 
-This repository is a Java project used as a demonstration target.
+The demonstration uses a separately fetched and version-pinned public Java project.
 
-It intentionally contains different quality problems so that SonarQube can detect findings and CodeGuardian can publish comments in a realistic pull request workflow.
+It is analyzed using genuine static-analysis findings and a reviewable pull request when the configured integrations are available.
 
-Even if `app-demo` is useful for the demo, the system is not limited to this repository. Another repository can be analysed if it can be processed by the same CI/CD and SonarQube pipeline model.
+See the infrastructure demonstration guide for exact version, preparation and limitations.
 
 ## Global Execution Flow
 
@@ -227,7 +227,7 @@ The previous `CODEGUARDIAN_ENABLE_PERFORMANCE_REVIEW`, `CODEGUARDIAN_PERFORMANCE
 
 This mode analyses only changed pull request scopes. Candidate scopes are functions or methods resolved from changed lines in the diff, plus selected build/configuration files such as `Jenkinsfile`, `pom.xml`, `build.gradle`, `package.json`, Docker and CI files. Generated files, dependency folders, build folders, caches and common test paths are excluded conservatively.
 
-Gemini is asked for at most one optimization suggestion per candidate. A suggestion must include the detected runtime/build problem, current estimated time/space or build/runtime cost, proposed estimated cost, a justification and direct replacement code. Suggestions still pass the same normalization, patch applicability and Python syntax validation barriers before Bitbucket publication.
+OpenAI is asked for at most one optimization suggestion per candidate. A suggestion must include the detected runtime/build problem, current estimated time/space or build/runtime cost, proposed estimated cost, a justification and direct replacement code. Suggestions still pass the same normalization, patch applicability and Python syntax validation barriers before Bitbucket publication.
 
 This is a best-effort code review signal, not a replacement for benchmarks, profiling, compilation or tests.
 
@@ -265,7 +265,7 @@ This makes the execution easier to monitor, evaluate and troubleshoot across bui
 Main environment variables:
 
 - `SONARQUBE_AUTH_TOKEN`
-- `LLM_AUTH_TOKEN`
+- `OPENAI_API_KEY`
 - `BITBUCKET_EMAIL`
 - `BITBUCKET_API_TOKEN`
 - `ATLASSIAN_MCP_AUTH_HEADER`
@@ -274,14 +274,48 @@ Additional optional variables are available for cache configuration, endpoints, 
 `CODEGUARDIAN_COMMENT_SYNC_MODE` controls obsolete CodeGuardian inline comments:
 `resolve` resolves obsolete threads, `delete` preserves the previous deletion behaviour and `keep` leaves them untouched. The default is `resolve`.
 
-## Minimal Agent Invocation
+## Quickstart (Windows PowerShell)
 
-This is a minimal invocation example, not a full local quickstart. Successful execution still depends on valid credentials, reachable SonarQube and Bitbucket services, working MCP and REST integrations, and a repository context that matches the provided PR metadata.
+Execute these commands from the root of the unified CodeGuardian repository:
 
-1. Install dependencies from `requirements.txt`.
-2. Configure required environment variables.
-3. Create the pull request input JSON.
-4. Run the agent entry point.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r codeguardian-core\requirements.txt
+.\.venv\Scripts\python.exe codeguardian-core\agent.py --help
+.\.venv\Scripts\python.exe codeguardian-core\agent.py --doctor
+```
+
+The doctor checks whether the required settings and Docker CLI are available. Missing credentials are reported by name without showing their values. Configure the five credentials listed above in your shell or your Jenkins credentials store. Set `OPENAI_MODEL` to the supported model you want to use; the default is `gpt-6.1-sol`. `OPENAI_TIMEOUT_SECONDS` (default `90`) and `OPENAI_MAX_OUTPUT_TOKENS` (default `8192`) control requests. `BATCH_CACHE_PATH` defaults to `~/.cache/codeguardian/openai_batches.json` and `BATCH_CACHE_MAX_AGE_SECONDS` defaults to `86400`.
+
+To launch an actual review, run the command from the **checkout root of the project being analyzed**, where the relevant source files and `pom.xml` are present:
+
+```powershell
+$env:CODEGUARDIAN_RESULTS_PATH = "codeguardian-results.json"
+python C:\ruta\a\CodeGuardian\codeguardian-core\agent.py --file data.json
+```
+
+The file `data.json` must identify the SonarQube project key, existing Bitbucket pull request ID, repository slug and workspace, using the JSON contract documented above. Full execution needs the matching SonarQube analysis, Docker MCP, Bitbucket and Atlassian credentials. See [the external real-world demo](../docs/realworld-demo/README.md) for the repository preparation and Jenkins pipeline.
+
+### Preview with a SonarQube JSON export
+
+For an initial review without Jenkins or Bitbucket, export the SonarQube findings as JSON from the project and open a terminal **in the source repository's checkout root**. Set `OPENAI_API_KEY` in the environment, then run:
+
+```powershell
+$env:OPENAI_API_KEY = "YOUR_OWN_API_KEY"
+python C:\ruta\a\CodeGuardian\codeguardian-core\agent.py --sonar-json .\sonar-issues.json --project-key "my-project" --preview-output .\codeguardian-results.json
+```
+
+The JSON file accepts a standard SonarQube `{"issues":[...]}` response, where each finding specifies `key`, `severity`, `textRange.startLine`, `message`, and `component` (for example `my-project:src/main/java/Example.java`). It also accepts normalized CodeGuardian issue records. The preview looks up matching source files from the current checkout, limits analysis to existing paths, generates suggestions and validates them before exporting `codeguardian-results.json` and the standalone **`codeguardian-report.html`**. Open the HTML file in a browser to inspect individual fixes side by side and filter suggestions.
+
+To create the HTML view from previously exported results without an OpenAI call:
+
+```powershell
+python C:\ruta\a\CodeGuardian\codeguardian-core\agent.py --render-results .\codeguardian-results.json --preview-html .\codeguardian-report.html
+```
+
+Local preview makes **no calls to Jenkins, Bitbucket or the SonarQube MCP** and does not modify source code. Code sent to OpenAI may be billed; reusing an unchanged batch hits the local cache. If the export has no applicable findings, it writes empty results and a report without an AI call.
+
+The full CI flow requires the same source checkout as the SonarQube project, a real Bitbucket PR and accessible services. `CODEGUARDIAN_SONAR_NEW_CODE_ONLY=true` optionally asks SonarQube to restrict findings to its new-code period; the default allows whole-project findings, which is necessary when Community Build cannot isolate PR-only issues.
 
 ## Tests
 
@@ -293,19 +327,7 @@ Run the tests with:
 pytest -q
 ```
 
-Current test coverage:
-
-- `tests/test_language_detection.py`: checks language detection from file extensions for different ecosystems.
-- `tests/test_text_normalization.py`: checks cleanup of generated code text and normalization of code blocks before comparison.
-- `tests/test_input_contract.py`: checks the Jenkins-to-agent JSON input contract and default workspace handling.
-- `tests/test_issue_normalization.py`: checks issue cleanup, severity normalization, line-range correction, deduplication and fallback issue keys.
-- `tests/test_patch_validation.py`: checks patch application against real temporary files, `original_code` matching, Python syntax validation and dropping of invalid issues.
-- `tests/test_build_validation.py`: checks Maven compile validation, including skipped execution when no `pom.xml` exists and failure when Maven compilation fails.
-- `tests/test_comments.py`: checks hidden issue identifiers, CodeGuardian comment markers and generated inline comment content.
-- `tests/test_performance.py`: checks performance-review activation, changed-scope candidate collection, stable internal keys, prompt construction and model fields.
-- `tests/test_runtime.py`: checks aggregation of analysis metrics across static and optimization review stages.
-- `tests/test_scope_batching.py`: checks grouping of findings by function or global scope before sending them to the model.
-- `tests/test_sonar_results.py`: checks parsing of SonarQube JSON responses into the internal simplified format.
+The suite lives under `tests/unitario`, `tests/componente` and `tests/integracion`. It covers input contracts, language and scope detection, issue normalization, patch applicability, syntax/build validation, review caching, structured OpenAI responses, credential diagnostics, optimization safeguards, Bitbucket synchronization, local review tools and metrics.
 
 The current suite is mainly a characterization suite. It captures the present behaviour of the core agent so that internal refactoring can be done with lower regression risk.
 

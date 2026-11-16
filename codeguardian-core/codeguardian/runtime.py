@@ -1,15 +1,19 @@
 import argparse
+import json
+from pathlib import Path
 import time
 
-from codeguardian.ai import analyze_code_with_gemini
+from codeguardian.ai import analyze_code_with_openai
 from codeguardian.bitbucket import report_to_bitbucket
+from codeguardian.diagnostics import print_diagnostics
 from codeguardian.input_contract import load_webhook_data
 from codeguardian.logging_utils import logger
 from codeguardian.metrics import push_execution_metrics
 from codeguardian.models import AgentExecutionError, AnalysisMetrics, Decision, ExecutionMetrics
 from codeguardian.performance import analyze_performance, performance_enabled
-from codeguardian.results_export import export_results_if_enabled
-from codeguardian.sonarqube import fetch_sonar_issues
+from codeguardian.report_html import write_html_report
+from codeguardian.results_export import build_results_export, export_results_if_enabled, write_results_export
+from codeguardian.sonarqube import fetch_sonar_issues, parse_sonar_issue_payload, prepare_sonar_issues
 from codeguardian.validation import filter_valid_issues, normalize_issues, validate_maven_compile
 
 
@@ -27,11 +31,80 @@ def combine_analysis_metrics(*metrics: AnalysisMetrics) -> AnalysisMetrics:
     )
 
 
+def run_local_preview(
+    sonar_json_path: str,
+    project_key: str = "local-preview",
+    output_path: str = "codeguardian-results.json",
+    html_path: str = "codeguardian-report.html",
+) -> dict:
+    """Analyze an exported SonarQube response in the current checkout without publishing."""
+    try:
+        with open(sonar_json_path, encoding="utf-8") as stream:
+            raw_issues = json.load(stream)
+        sonar_issues = prepare_sonar_issues(parse_sonar_issue_payload(raw_issues))
+    except (OSError, ValueError, TypeError) as exc:
+        raise AgentExecutionError("Cannot read or parse local SonarQube JSON export") from exc
+
+    logger.info("Local preview: %s reviewable SonarQube findings", len(sonar_issues))
+    decision = analyze_code_with_openai(project_key, sonar_issues)
+    decision.issues, invalid_count = normalize_issues(decision.issues)
+    decision.issues, patch_invalid_count = filter_valid_issues(decision.issues)
+
+    export = build_results_export(
+        decision=decision,
+        project_key=project_key,
+        repository=Path.cwd().name,
+        workspace="local",
+        pull_request="local-preview",
+        blocking_findings=any(
+            issue.get("severity") in {"BLOCKER", "CRITICAL"} for issue in sonar_issues
+        ),
+    )
+    write_results_export(output_path, export)
+    if html_path:
+        write_html_report(html_path, export)
+    logger.info(
+        "Local preview exported: %s findings, %s valid suggestions, %s rejected, file=%s",
+        len(sonar_issues),
+        len(decision.issues),
+        invalid_count + patch_invalid_count,
+        output_path,
+    )
+    return export
+
+
 async def main() -> None:
     execution_start = time.time()
     parser = argparse.ArgumentParser()
-    parser.add_argument("--file", required=True, help="Path to the JSON file to analyze")
+    parser.add_argument("--file", help="Path to the pull request JSON file to analyze")
+    parser.add_argument("--doctor", action="store_true", help="Check required integration settings without exposing secrets")
+    parser.add_argument("--sonar-json", help="Local preview from exported SonarQube issues JSON")
+    parser.add_argument("--project-key", default="local-preview", help="Project key for local preview")
+    parser.add_argument("--preview-output", default="codeguardian-results.json", help="Path for local preview JSON")
+    parser.add_argument("--preview-html", default="codeguardian-report.html", help="Self-contained HTML report path")
+    parser.add_argument("--render-results", help="Render an existing CodeGuardian results JSON without calling OpenAI")
     args = parser.parse_args()
+
+    if sum(bool(value) for value in (args.sonar_json, args.file, args.render_results, args.doctor)) > 1:
+        parser.error("Choose only one mode: --file, --sonar-json, --render-results or --doctor")
+    if args.doctor:
+        if not print_diagnostics():
+            raise AgentExecutionError("CodeGuardian environment has missing settings")
+        return
+    if args.sonar_json:
+        run_local_preview(args.sonar_json, args.project_key, args.preview_output, args.preview_html)
+        return
+    if args.render_results:
+        try:
+            with open(args.render_results, encoding="utf-8") as stream:
+                results = json.load(stream)
+            write_html_report(args.preview_html, results)
+        except (OSError, ValueError, TypeError) as exc:
+            raise AgentExecutionError("Cannot render the local CodeGuardian JSON export") from exc
+        logger.info("HTML report rendered to %s", args.preview_html)
+        return
+    if not args.file:
+        parser.error("One of --file, --sonar-json, --render-results or --doctor is required")
 
     project_key, pr_id, repo_slug, workspace = load_webhook_data(args.file)
     if not project_key or not pr_id or not repo_slug:
@@ -51,7 +124,7 @@ async def main() -> None:
     if sonar_issues:
         logger.info(f"Relevant issues found by SonarQube: {len(sonar_issues)}. Proceeding with AI analysis.")
 
-        static_decision = analyze_code_with_gemini(project_key, sonar_issues)
+        static_decision = analyze_code_with_openai(project_key, sonar_issues)
 
         static_decision.issues, invalid_count = normalize_issues(static_decision.issues)
         static_decision.issues, patch_invalid_count = filter_valid_issues(static_decision.issues)

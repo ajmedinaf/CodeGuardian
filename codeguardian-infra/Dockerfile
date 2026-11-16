@@ -55,7 +55,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # Python packages used by your pipelines / agent
 RUN python3 -m pip install --break-system-packages --no-cache-dir \
-    google-genai \
+    openai \
     mcp \
     prometheus-client \
     pydantic
@@ -63,13 +63,13 @@ RUN python3 -m pip install --break-system-packages --no-cache-dir \
 # Global npm tools
 # Keep your current package names if they already work in your environment
 RUN npm install -g \
-    @sonar/scan \
+    @sonar/scan@4.4.0 \
     mcp-sonarqube \
     bitbucket-mcp
 
 # Jenkins plugins
 RUN jenkins-plugin-cli --plugins \
-    "blueocean docker-workflow json-path-api"
+    "blueocean docker-workflow json-path-api sonar bitbucket-branch-source"
 
 # Docker group access for Jenkins user
 RUN groupadd -f docker && usermod -aG docker jenkins

@@ -18,15 +18,15 @@ The implementation currently contains adapters for a pull-request provider, CI p
 
 ## Project structure
 
-The project is organized into three repositories, integrated here as independent top-level directories:
+The project has two CodeGuardian components and a separately managed, external demonstration target:
 
 | Directory | Responsibility |
 | --- | --- |
 | [`codeguardian-core`](codeguardian-core/) | Python agent, validation logic, source-control synchronization, result export, CLI and VS Code extension |
 | [`codeguardian-infra`](codeguardian-infra/) | Docker-based local environment with CI, static analysis and observability services |
-| [`sample-mixed`](sample-mixed/) | Controlled Java and Python project used for tests and end-to-end demonstrations |
+| [`docs/realworld-demo`](docs/realworld-demo/) | Preparation script, CI template and provenance of the external Apache Commons Compress demo |
 
-The original repository histories are preserved in the Git history of this unified repository.
+The original CodeGuardian repository histories are preserved in this unified repository. Apache Commons Compress is fetched from its upstream and imported into a separate Bitbucket repository; its source is not vendored here.
 
 ## How it works
 
@@ -45,11 +45,36 @@ The developer remains responsible for the final decision. The system does not cl
 
 ## Architecture
 
-The following diagram summarizes the automated and manual parts of the workflow:
+The agent groups context preparation, the OpenAI adapter, proposal validation and review synchronization. OpenAI is called through that adapter; the agent controls the entire process.
 
-![CodeGuardian architecture and workflow](codeguardian-core/docs/Diagrams/workflow/workflow.png)
+```mermaid
+flowchart LR
+  PR["Pull request"] --> J["Jenkins"]
+  J --> SQ["SonarQube"]
+  J --> D["Diff y metadatos"]
+  subgraph A["CodeGuardian agent"]
+    N["Leer hallazgos y contexto"] --> B["Agrupar funciones"]
+    B --> L["Adaptador OpenAI"]
+    L --> V["Propuestas estructuradas y validación"]
+    O["Optimización opcional"] --> L
+  end
+  SQ --> N
+  D --> O
+  API["OpenAI Responses API"] <--> L
+  V --> BB["Comentarios Bitbucket"]
+  V --> R["JSON e informe HTML"]
+  V --> M["Pushgateway / Grafana"]
+  BB --> H["Revisión humana"]
+  R --> H
+  classDef agent fill:#DAF8F0,stroke:#0D9488,color:#134E4A
+  classDef source fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A
+  classDef output fill:#F3E8FF,stroke:#7C3AED,color:#4C1D95
+  class N,B,L,V,O agent
+  class PR,J,SQ,D,API source
+  class BB,R,M,H output
+```
 
-The editable source of the diagram is available at [`workflow.mmd`](codeguardian-core/docs/Diagrams/workflow/workflow.mmd).
+The [full editable architecture](docs/architecture-codeguardian.mmd) includes the source-control, developer-feedback and observability paths.
 
 ## Main components
 
@@ -83,7 +108,7 @@ The infrastructure exports metrics such as analysis latency, token usage, cache 
 
 ## Running the demonstration
 
-The complete local environment is documented in [`codeguardian-infra/docs/end-to-end-demo.md`](codeguardian-infra/docs/end-to-end-demo.md).
+The demonstration uses [Apache Commons Compress 1.28.0](https://github.com/apache/commons-compress), pinned to a published release commit and imported into a separate Bitbucket repository. See the [preparation guide](docs/realworld-demo/README.md) and [end-to-end instructions](codeguardian-infra/docs/end-to-end-demo.md).
 
 Start the documented environment with:
 
@@ -92,9 +117,9 @@ cd codeguardian-infra
 docker compose up -d --build
 ```
 
-The example services are exposed locally on the ports described in the infrastructure documentation. The demonstration target is `sample-mixed`, which contains controlled Java and Python findings for tracing the workflow from analysis to local review.
+The example services are exposed locally on the ports described in the infrastructure documentation. The target is an independent Bitbucket mirror of Apache Commons Compress: Jenkins compiles Java, invokes SonarQube and runs CodeGuardian against a real pull request. SonarQube Community scans the checked-out sources without commercial PR-specific analysis.
 
-External credentials and running services are required for the full integration path. A local build or unit-test pass does not, by itself, prove that every external integration is available.
+External credentials and running services are required for the full integration path. For a local proposal preview from an exported SonarQube issues JSON, the agent also supports `--sonar-json <export.json> --preview-output codeguardian-results.json` with `OPENAI_API_KEY` configured. The preview also creates a self-contained `codeguardian-report.html` with filtering and side-by-side code comparisons. Existing exports can be rendered with `--render-results codeguardian-results.json` without making an API call. Run `codeguardian-core/agent.py` by its actual path **from the target checkout**, so the referenced Java source files can be resolved. A local preview does not publish Bitbucket comments or demonstrate the complete CI integration.
 
 ## Configuration
 
@@ -128,7 +153,7 @@ The end-to-end demonstration additionally exercises the configured CI, static-an
 - Python replacements receive syntax validation, while Java projects with Maven can be checked with `mvn compile` when the project contains a `pom.xml`.
 - Other ecosystems use applicability validation by default rather than compilation or project-test execution.
 - Optimization review is optional and does not replace profiling, benchmarks or project tests.
-- External-service integration is covered by the controlled demonstration environment and is not represented as an independent production deployment.
+- External-service integration has a documented real-world demonstration recipe; end-to-end verification requires Jenkins, SonarQube, Bitbucket and their configured credentials.
 - The repository is an academic prototype and should be evaluated with its documented dependencies, credentials and limits.
 
 ## Documentation
@@ -141,3 +166,4 @@ The end-to-end demonstration additionally exercises the configured CI, static-an
 - [Metrics](codeguardian-core/docs/metrics.md)
 - [VS Code and CLI assistant](codeguardian-core/docs/ide-assistant.md)
 - [End-to-end demonstration](codeguardian-infra/docs/end-to-end-demo.md)
+- [Real-world demonstration on Apache Commons Compress](docs/realworld-demo/README.md)

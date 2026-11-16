@@ -6,11 +6,21 @@ from codeguardian.models import ScopeInfo
 
 
 @lru_cache(maxsize=256)
+def _read_file_lines_cached(absolute_path: str, mtime_ns: int, size: int) -> tuple[str, ...]:
+    with open(absolute_path, "r", encoding="utf-8") as file:
+        return tuple(file.readlines())
+
+
 def read_file_lines(filepath: str) -> list[str]:
-    if not os.path.exists(filepath):
-        raise FileNotFoundError("File not found.")
-    with open(filepath, "r", encoding="utf-8") as file:
-        return file.readlines()
+    """Cache by resolved source identity and file revision, never by a relative name."""
+    absolute_path = os.path.realpath(filepath)
+    stat = os.stat(absolute_path)
+    # Return a new list so callers cannot mutate data shared with other analyses.
+    return list(_read_file_lines_cached(absolute_path, stat.st_mtime_ns, stat.st_size))
+
+
+# Keep the existing cache-reset contract for test harnesses and callers.
+read_file_lines.cache_clear = _read_file_lines_cached.cache_clear
 
 
 def clean_replacement_text(value: str) -> str:

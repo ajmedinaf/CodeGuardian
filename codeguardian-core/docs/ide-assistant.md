@@ -131,7 +131,7 @@ VS Code settings:
 | `codeguardian.cliPath` | `tools/codeguardian_cli.py` | CLI path relative to the workspace root |
 | `codeguardian.jenkinsArtifactUrl` | empty | Optional full Jenkins artifact URL; takes precedence over the Jenkins URL/job settings |
 | `codeguardian.jenkinsUrl` | empty | Base Jenkins URL, for example `http://localhost:8080` |
-| `codeguardian.jenkinsJobPath` | empty | Slash-separated Jenkins base multibranch job path, for example `CodeGuardian/sample-mixed`. The extension appends `PR-<id>` automatically |
+| `codeguardian.jenkinsJobPath` | empty | Slash-separated Jenkins base multibranch job path, for example `CodeGuardian/commons-compress-realworld`. The extension appends `PR-<id>` automatically |
 | `codeguardian.jenkinsBuildSelector` | `lastBuild` | Build selector used in the artifact URL |
 | `codeguardian.jenkinsArtifactName` | `codeguardian-results.json` | Archived artifact name |
 | `codeguardian.jenkinsUser` | empty | Optional Jenkins user for Basic authentication |
@@ -147,10 +147,10 @@ VS Code settings:
 
 If `python` is unavailable, the extension tries `python3`.
 
-For a Jenkins multibranch job like `CodeGuardian / sample-mixed / PR-1`, the generated artifact URL is equivalent to:
+For a Jenkins multibranch job like `CodeGuardian / commons-compress-realworld / PR-1`, the generated artifact URL is equivalent to:
 
 ```text
-<jenkinsUrl>/job/CodeGuardian/job/sample-mixed/job/PR-1/lastSuccessfulBuild/artifact/codeguardian-results.json
+<jenkinsUrl>/job/CodeGuardian/job/commons-compress-realworld/job/PR-1/lastSuccessfulBuild/artifact/codeguardian-results.json
 ```
 
 From VS Code, run:
@@ -187,10 +187,10 @@ The extension can infer the Jenkins PR job from the current workspace:
 Example:
 
 ```text
-Base job: CodeGuardian/sample-mixed
+Base job: CodeGuardian/commons-compress-realworld
 Detected PR: 2
-Resolved job: CodeGuardian/sample-mixed/PR-2
-API URL: http://localhost:8080/job/CodeGuardian/job/sample-mixed/job/PR-2/lastBuild/api/json
+Resolved job: CodeGuardian/commons-compress-realworld/PR-2
+API URL: http://localhost:8080/job/CodeGuardian/job/commons-compress-realworld/job/PR-2/lastBuild/api/json
 ```
 
 The dashboard shows compact Jenkins states such as `WAITING`, `RUNNING`, `ARTIFACT READY`, `DOWNLOADED` or `FAILED`. Running progress is estimated from Jenkins `timestamp` and `estimatedDuration`, capped below 100% until the build completes.
@@ -258,7 +258,7 @@ CODEGUARDIAN_JENKINS_API_TOKEN=my-jenkins-token
 CODEGUARDIAN_BITBUCKET_EMAIL=my-email@example.com
 CODEGUARDIAN_BITBUCKET_API_TOKEN=my-bitbucket-token
 CODEGUARDIAN_JENKINS_URL=http://localhost:8080
-CODEGUARDIAN_JENKINS_JOB_PATH=CodeGuardian/sample-mixed
+CODEGUARDIAN_JENKINS_JOB_PATH=CodeGuardian/commons-compress-realworld
 CODEGUARDIAN_AUTO_DOWNLOAD=true
 CODEGUARDIAN_POLL_INTERVAL_SECONDS=45
 CODEGUARDIAN_CLI_PATH=C:\Users\ajmedinaf\VSCode\TFG\codeguardian-core\tools\codeguardian_cli.py
@@ -297,7 +297,7 @@ If several PR jobs are open, configure the repository multibranch path, for exam
 ```json
 {
   "codeguardian.jenkinsUrl": "http://localhost:8080",
-  "codeguardian.jenkinsJobPath": "CodeGuardian/sample-mixed"
+  "codeguardian.jenkinsJobPath": "CodeGuardian/commons-compress-realworld"
 }
 ```
 
@@ -327,7 +327,7 @@ Undo is conservative: it restores the complete pre-apply snapshot only when no l
 
 - The assistant reads a local JSON file and can download that file from an archived Jenkins artifact.
 - It does not fetch comments from Bitbucket.
-- It does not call SonarQube or Gemini.
+- It does not call SonarQube or OpenAI.
 - It does not stage, commit, push or modify Git state.
 - Transaction history is local to the repository and can be cleaned with `state-clean` after completed transactions are no longer needed.
 - It is an MVP VS Code extension, not a full review platform.

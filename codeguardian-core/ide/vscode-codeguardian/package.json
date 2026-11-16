@@ -146,7 +146,7 @@
         "codeguardian.jenkinsJobPath": {
           "type": "string",
           "default": "",
-          "description": "Jenkins job path using slash-separated names. Use the repository multibranch path, for example CodeGuardian/sample-mixed, to enable PR selection. Use CodeGuardian/sample-mixed/PR-1 to pin one PR."
+          "description": "Jenkins job path using slash-separated names. Use the repository multibranch path, for example CodeGuardian/commons-compress-realworld, to enable PR selection. Use CodeGuardian/commons-compress-realworld/PR-1 to pin one PR."
         },
         "codeguardian.jenkinsBuildSelector": {
           "type": "string",

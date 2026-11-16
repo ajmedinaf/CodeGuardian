@@ -1,0 +1,137 @@
+// Commit this file at the root of the Bitbucket mirror of Apache Commons Compress.
+pipeline {
+    agent any
+
+    environment {
+        SONARQUBE_HOST_URL = 'http://sonarqube-server:9000'
+        BITBUCKET_WORKSPACE = 'REPLACE_WORKSPACE'
+        AGENT_REPO_URL = 'https://github.com/medinafdzz/CodeGuardian.git'
+        AGENT_REPO_REF = 'feature'
+        CODEGUARDIAN_DEMO_FAST_MODE = 'true'
+        CODEGUARDIAN_ENABLE_OPTIMIZATION_REVIEW = 'true'
+        CODEGUARDIAN_OPTIMIZATION_MAX_SCOPES = '3'
+        CODEGUARDIAN_OPTIMIZATION_ONLY_CHANGED_FILES = 'true'
+        CODEGUARDIAN_OPTIMIZATION_BATCH_SIZE = '2'
+    }
+
+    options {
+        skipDefaultCheckout()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    stages {
+        stage('Analyze PR') {
+            when { changeRequest() }
+            steps {
+                checkout scm
+                script {
+                    if (env.BITBUCKET_WORKSPACE == 'REPLACE_WORKSPACE') {
+                        error('Set BITBUCKET_WORKSPACE before running.')
+                    }
+                    if (!fileExists('pom.xml') || !fileExists('src/main/java')) {
+                        error('This pipeline requires the Maven root of Apache Commons Compress.')
+                    }
+                    env.REPO_NAME = sh(
+                        script: 'basename "$(git config --get remote.origin.url)" .git',
+                        returnStdout: true
+                    ).trim()
+                    env.SONARQUBE_PROJECT_KEY = (env.REPO_NAME + '_pr_' + (env.CHANGE_ID ?: 'unknown')).replaceAll('[^A-Za-z0-9_.:-]', '_')
+                    echo "Analyzing ${env.REPO_NAME} (Maven/Java)"
+                }
+
+                sh '''#!/bin/bash
+set -euo pipefail
+set +x
+mvn -B -ntp -q -DskipTests test-compile
+test -d target/classes
+test -d target/test-classes
+'''
+                withSonarQubeEnv('SonarQube-Server') {
+                    withCredentials([
+                        string(credentialsId: 'sonarqube-token', variable: 'SONARQUBE_AUTH_TOKEN')
+                    ]) {
+                        sh '''#!/bin/bash
+set -euo pipefail
+set +x
+export SONAR_TOKEN="$SONARQUBE_AUTH_TOKEN"
+sonar-scanner-npm \
+  -Dsonar.projectKey="$SONARQUBE_PROJECT_KEY" \
+  -Dsonar.projectName="$REPO_NAME" \
+  -Dsonar.host.url="$SONARQUBE_HOST_URL" \
+  -Dsonar.sources=src/main/java \
+  -Dsonar.tests=src/test/java \
+  -Dsonar.java.binaries=target/classes \
+  -Dsonar.java.test.binaries=target/test-classes \
+  -Dsonar.exclusions='**/target/**,**/.git/**' \
+  -Dsonar.qualitygate.wait=false
+
+# The scanner upload is asynchronous; wait for the Compute Engine task.
+test -f .scannerwork/report-task.txt
+task_url="$(sed -n 's/^ceTaskUrl=//p' .scannerwork/report-task.txt)"
+test -n "$task_url"
+for attempt in $(seq 1 60); do
+  task_status="$(curl -fsS -u "$SONARQUBE_AUTH_TOKEN:" "$task_url" | jq -r '.task.status // "UNKNOWN"')"
+  case "$task_status" in
+    SUCCESS) echo 'SonarQube indexing completed'; exit 0 ;;
+    FAILED|CANCELED) echo "SonarQube CE task: $task_status"; exit 1 ;;
+  esac
+  sleep 3
+done
+echo 'SonarQube CE indexing timed out after 180 seconds'
+exit 1
+'''
+                    }
+                }
+            }
+        }
+
+        stage('Run CodeGuardian') {
+            when { changeRequest() }
+            steps {
+                withCredentials([
+                    string(credentialsId: 'sonarqube-token', variable: 'SONARQUBE_AUTH_TOKEN'),
+                    string(credentialsId: 'openai-api-key', variable: 'OPENAI_API_KEY'),
+                    string(credentialsId: 'bitbucket_email', variable: 'BITBUCKET_EMAIL'),
+                    string(credentialsId: 'bitbucket-token', variable: 'BITBUCKET_API_TOKEN'),
+                    string(credentialsId: 'atlassian-mcp-auth-header', variable: 'ATLASSIAN_MCP_AUTH_HEADER')
+                ]) {
+                    script {
+                        if (!env.AGENT_REPO_URL.startsWith('https://github.com/')) {
+                            error('This example clones the unified public CodeGuardian repository from GitHub.')
+                        }
+                        def prHeadCommit = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
+                        writeFile file: 'data.json', text: groovy.json.JsonOutput.prettyPrint(
+                            groovy.json.JsonOutput.toJson([
+                                pr_id: env.CHANGE_ID ?: '',
+                                project_key: env.SONARQUBE_PROJECT_KEY,
+                                repo_slug: env.REPO_NAME,
+                                workspace: env.BITBUCKET_WORKSPACE
+                            ])
+                        )
+                        withEnv([
+                            'ATLASSIAN_MCP_URL=https://mcp.atlassian.com/v1/mcp',
+                            "CODEGUARDIAN_HEAD_COMMIT=${prHeadCommit}",
+                            "CODEGUARDIAN_RESULTS_PATH=${env.WORKSPACE}/codeguardian-results.json",
+                            'PUSHGATEWAY_URL=pushgateway:9091'
+                        ]) {
+                            sh '''#!/bin/bash
+set -euo pipefail
+set +x
+git clone --quiet --depth 1 --single-branch -b "$AGENT_REPO_REF" "$AGENT_REPO_URL" AIagent
+python3 -u AIagent/codeguardian-core/agent.py --file data.json
+'''
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'codeguardian-results.json', allowEmptyArchive: true
+            sh 'rm -rf AIagent data.json || true'
+        }
+    }
+}

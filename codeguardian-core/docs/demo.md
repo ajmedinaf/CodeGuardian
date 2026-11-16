@@ -38,7 +38,7 @@ For the shortest demo run, set `CODEGUARDIAN_ENABLE_OPTIMIZATION_REVIEW=false`. 
 
 ### Purpose
 
-Show the main CodeGuardian workflow: SonarQube detects a real issue, Gemini proposes a fix, CodeGuardian validates it and Bitbucket receives an inline comment.
+Show the main CodeGuardian workflow: SonarQube detects a real issue, OpenAI proposes a fix, CodeGuardian validates it and Bitbucket receives an inline comment.
 
 ### Suggested Change
 

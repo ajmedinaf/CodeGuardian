@@ -1,6 +1,6 @@
 # CodeGuardian Infra
 
-This repository contains the infrastructure of CodeGuardian. It provides the Docker environment required to execute the end-to-end demo of the final degree project: Jenkins runs the pipeline, SonarQube detects quality problems, the CodeGuardian agent generates AI suggestions, and Prometheus/Grafana are used to observe the execution.
+This repository contains the infrastructure of CodeGuardian. It provides the Docker environment for a demonstration against an imported copy of Apache Commons Compress: Jenkins runs the pipeline, SonarQube analyzes Java code, the CodeGuardian agent generates review proposals, and Prometheus/Grafana display execution metrics.
 
 The objective of this repository is not to contain the agent logic, but to provide the execution environment where the complete system can be tested and demonstrated.
 
@@ -11,23 +11,23 @@ The objective of this repository is not to contain the agent logic, but to provi
 | Jenkins + Blue Ocean | `jenkins-blueocean` | `8080`, `50000` | Executes pull request pipelines and starts the agent |
 | SonarQube Community | `sonarqube-server` | `9000` | Analyses the code and exposes the issues used by the agent |
 | Prometheus | `prometheus` | `9090` | Collects metrics from Pushgateway |
-| Pushgateway | `pushgateway` | `9091` | Receives metrics from short agent executions |P
+| Pushgateway | `pushgateway` | `9091` | Receives metrics from short agent executions |
 | Grafana | `grafana` | `3000` | Shows execution metrics in dashboards |
 
 All services are connected to the Docker network `services-net`.
 
 ## Relation With The Other Repositories
 
-CodeGuardian is divided into three repositories:
+The CodeGuardian system has two components and a separately managed demo target:
 
 - `codeguardian-infra`: this repository. It defines Jenkins, SonarQube, Prometheus, Pushgateway and Grafana.
 - `codeguardian-core`: contains the Python agent that reads SonarQube issues, calls the AI model, validates suggestions and publishes comments in Bitbucket.
-- `codeguardian-sample-mixed`: mixed Java and Python repository used as the target project for the demonstration.
+- `codeguardian-commons-compress`: suggested name for the Bitbucket mirror of [Apache Commons Compress 1.28.0](https://github.com/apache/commons-compress), prepared using [`docs/realworld-demo`](../docs/realworld-demo/README.md).
 
 Expected execution flow:
 
 ```text
-Pull Request in codeguardian-sample-mixed
+Pull request in the Bitbucket mirror of Apache Commons Compress
   -> Jenkins executes the Jenkinsfile
   -> SonarQube analyses the code
   -> Jenkins clones codeguardian-core
@@ -45,7 +45,7 @@ Before starting the environment, the following elements are needed:
 - Docker Compose available.
 - Access to Bitbucket.
 - SonarQube token.
-- Token or credentials for the LLM provider used by the agent.
+- OpenAI API key for the agent's `OPENAI_API_KEY` variable.
 - Bitbucket API token.
 - Authentication header for Atlassian MCP.
 - Optional Jenkins API token if external tools need to query protected Jenkins endpoints.
@@ -58,6 +58,7 @@ BITBUCKET_API_TOKEN=your_bitbucket_token
 ATLASSIAN_MCP_AUTH_HEADER="Basic your_base64_atlassian_credentials"
 BITBUCKET_WORKSPACE=your_workspace
 SONARQUBE_AUTH_TOKEN=your_sonarqube_token
+OPENAI_API_KEY=your_openai_api_key
 JENKINS_USER=your_jenkins_user
 JENKINS_API_TOKEN=your_jenkins_api_token
 ```
@@ -216,8 +217,8 @@ The image includes the tools needed to analyse different types of projects:
 - `@sonar/scan`.
 - `mcp-sonarqube`.
 - `bitbucket-mcp`.
-- Python packages used by the agent: `google-genai`, `mcp`, `prometheus-client`, `pydantic`.
-- Jenkins plugins: Blue Ocean, Docker Workflow and JSON Path API.
+- Python packages used by the agent: `openai`, `mcp`, `prometheus-client`, `pydantic`.
+- Jenkins plugins: Blue Ocean, Docker Workflow, JSON Path API, SonarQube Scanner for Jenkins and Bitbucket Branch Source.
 
 With this image, Jenkins can execute analysis pipelines for Java, Gradle, Node, Python and C/C++ projects, depending on the pipeline configuration.
 
@@ -230,7 +231,7 @@ Expected credentials:
 | Jenkins ID | Recommended type | Use |
 | --- | --- | --- |
 | `sonarqube-token` | Secret text | Authentication against SonarQube |
-| `LLM-token` | Secret text | Authentication against the AI provider |
+| `openai-api-key` | Secret text | OpenAI key bound to `OPENAI_API_KEY` |
 | `bitbucket_email` | Secret text | Email of the Bitbucket account |
 | `bitbucket-token` | Secret text | Bitbucket API token |
 | `atlassian-mcp-auth-header` | Secret text | Authentication header for Atlassian MCP |
@@ -340,12 +341,14 @@ Recommended metrics for future iterations:
 
 ## End-To-End Execution
 
+For a **local preview** without Jenkins or Bitbucket comment publication, the unified agent supports `--sonar-json <issues.json> --preview-output codeguardian-results.json` when executed from the target source checkout, with `OPENAI_API_KEY` configured. See [the local preview procedure](docs/end-to-end-demo.md#8-previsualización-local-desde-hallazgos-exportados) for SonarQube export and limits.
+
 Recommended sequence for the demo:
 
 1. Start this infrastructure.
 2. Configure Jenkins and SonarQube.
-3. Create a multibranch job or pipeline for `codeguardian-sample-mixed`.
-4. Open a pull request in Bitbucket over `codeguardian-sample-mixed`.
+3. Prepare the Apache Commons Compress mirror using [`prepare-demo.ps1`](../docs/realworld-demo/prepare-demo.ps1) and the pinned upstream tag.
+4. Create a multibranch Jenkins job for the mirror and open a Bitbucket pull request with a Java source change.
 5. Execute the pipeline.
 6. Check that SonarQube analyses the project.
 7. Check that Jenkins clones `codeguardian-core`.
@@ -358,16 +361,14 @@ The complete repeatable demo guide is available in:
 
 ## Relevant Pipeline Variables
 
-The `Jenkinsfile` of the demo repository defines variables like:
+The maintained template [`docs/realworld-demo/Jenkinsfile`](../docs/realworld-demo/Jenkinsfile), copied to the root of the Bitbucket mirror, defines variables including:
 
 | Variable | Usual value | Description |
 | --- | --- | --- |
 | `SONARQUBE_HOST_URL` | `http://sonarqube-server:9000` | Internal SonarQube URL |
-| `AGENT_REPO_URL` | URL of `codeguardian-core` | Agent repository |
-| `AGENT_REPO_REF` | `main` | Branch cloned by Jenkins |
+| `AGENT_REPO_URL` | `https://github.com/medinafdzz/CodeGuardian.git` | Unified public CodeGuardian repository; core is in `codeguardian-core/` |
+| `AGENT_REPO_REF` | `feature` | Branch cloned by Jenkins; publish it first or switch to `main` after merge |
 | `BITBUCKET_WORKSPACE` | Bitbucket workspace | Workspace where the PR exists |
-| `CACHE_MODE` | `explicit` | Agent cache mode |
-| `CACHE_TTL` | `3600s` | Cache time to live |
 
 ## Troubleshooting
 

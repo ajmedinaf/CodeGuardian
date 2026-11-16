@@ -12,20 +12,29 @@ from codeguardian.text import get_code_context, resolve_scope
 
 def clean_sonar_results(raw_results: CallToolResult) -> list[dict]:
     content_text = raw_results.content[0].text
-    issues_data = json.loads(content_text)
+    return parse_sonar_issue_payload(json.loads(content_text))
 
+
+def parse_sonar_issue_payload(issues_data: dict | list) -> list[dict]:
+    """Normalize a SonarQube JSON export or MCP response into review findings."""
     issues_list = issues_data.get("issues", []) if isinstance(issues_data, dict) else issues_data
     if not isinstance(issues_list, list):
         raise ValueError("Unexpected SonarQube issues format")
 
     cleaned = []
     for issue in issues_list:
+        if not isinstance(issue, dict):
+            continue
+        # The SonarQube API uses textRange=null for file-level issues.
+        text_range = issue.get("textRange") or {}
+        if not isinstance(text_range, dict):
+            text_range = {}
         cleaned.append({
-            "sonar_key": issue.get("key", "NO_KEY"),
+            "sonar_key": issue.get("key", issue.get("sonar_key", "NO_KEY")),
             "severity": issue.get("severity"),
             "message": issue.get("message"),
-            "line": issue.get("textRange", {}).get("startLine", 0),
-            "file": issue.get("component", "").split(":")[-1],
+            "line": text_range.get("startLine", issue.get("line", 0)),
+            "file": (issue.get("component") or issue.get("file") or "").split(":")[-1],
         })
 
     return cleaned
@@ -33,7 +42,11 @@ def clean_sonar_results(raw_results: CallToolResult) -> list[dict]:
 
 async def fetch_sonar_issues(project_key: str) -> list[dict]:
 
-    # Configure the SonarQube parameters
+    sonar_token = os.getenv("SONARQUBE_AUTH_TOKEN", "").strip()
+    if not sonar_token:
+        raise AgentExecutionError("SONARQUBE_AUTH_TOKEN is required")
+    sonar_url = os.getenv("SONARQUBE_HOST_URL", "http://sonarqube-server:9000")
+    # Pass secrets by environment name, never as a Docker CLI argument.
     sonar_parameters = StdioServerParameters(
         command="docker",
         args=[
@@ -45,13 +58,12 @@ async def fetch_sonar_issues(project_key: str) -> list[dict]:
             "--network",
             "services-net",
             "-e",
-            "SONARQUBE_URL=http://sonarqube-server:9000",
+            "SONARQUBE_URL",
             "-e",
-            f"SONARQUBE_TOKEN={os.getenv('SONARQUBE_AUTH_TOKEN')}",
+            "SONARQUBE_TOKEN",
             "mcp/sonarqube",
         ],
-        # Pass the necessary environment variables for SonarQube authentication and URL
-        env=os.environ.copy(),
+        env={**os.environ, "SONARQUBE_URL": sonar_url, "SONARQUBE_TOKEN": sonar_token},
     )
 
     # Start the SonarQube client session using mcp tools
@@ -62,14 +74,17 @@ async def fetch_sonar_issues(project_key: str) -> list[dict]:
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 # Call the SonarQube tool to search for issues in the specified project
+                arguments = {
+                    "project_key": project_key,
+                    "resolved": "false",
+                }
+                # A Community Build scan of a PR checkout does not necessarily
+                # classify findings as SonarQube "new code". Keep this optional.
+                if os.getenv("CODEGUARDIAN_SONAR_NEW_CODE_ONLY", "false").strip().lower() in {"1", "true", "yes", "on"}:
+                    arguments["inNewCodePeriod"] = "true"
                 results = await session.call_tool(
                     name="search_sonar_issues_in_projects",
-                    arguments={
-                        "project_key": project_key,
-                        "resolved": "false",  # Only analyze unresolved issues to avoid noise in the analysis
-                        "inNewCodePeriod":
-                            "true",  # Necessary bc it analyzes only the code changed in the pull request, no added issues from the other branch
-                    },
+                    arguments=arguments,
                 )
                 if results:
                     logger.info(f"SonarQube analysis completed successfully for project {project_key}.")
@@ -85,6 +100,11 @@ async def fetch_sonar_issues(project_key: str) -> list[dict]:
         logger.error(f"Failed to parse SonarQube results: {e}")
         raise AgentExecutionError("Failed to parse SonarQube results") from e
 
+    return prepare_sonar_issues(all_issues)
+
+
+def prepare_sonar_issues(all_issues: list[dict]) -> list[dict]:
+    """Select existing repository files, prioritize issues and enrich source context."""
     severity_order = {
         "BLOCKER": 0,
         "CRITICAL": 1,
@@ -96,10 +116,28 @@ async def fetch_sonar_issues(project_key: str) -> list[dict]:
         "INFO": 4,
     }
 
-    filtered_issues = [
-        issue for issue in all_issues
-        if issue.get("severity") in severity_order and os.path.exists(issue.get("file", ""))
-    ]
+    root = os.path.realpath(os.getcwd())
+    filtered_issues = []
+    for issue in all_issues:
+        path = issue.get("file", "")
+        if not isinstance(path, str) or not path or os.path.isabs(path):
+            continue
+        target = os.path.realpath(os.path.join(root, path))
+        if os.path.commonpath((root, target)) != root:
+            continue
+        if str(issue.get("severity", "")).upper() not in severity_order or not os.path.isfile(target):
+            continue
+        try:
+            line = int(issue.get("line", 0) or 0)
+        except (TypeError, ValueError):
+            continue
+        if line <= 0:
+            continue
+        filtered_issues.append({
+            **issue,
+            "severity": str(issue["severity"]).upper(),
+            "line": line,
+        })
 
     filtered_issues.sort(key=lambda issue: (
         severity_order.get(issue.get("severity"), 99),

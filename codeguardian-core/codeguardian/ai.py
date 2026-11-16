@@ -3,61 +3,17 @@ import json
 import os
 import time
 
-import google.genai as genai
-from google.genai import types
-
 from codeguardian.config import (
-    CACHE_MODE,
-    CACHE_MODEL,
-    CACHE_TTL,
+    OPENAI_MODEL,
     REVIEW_RULES,
-    cache_meta_valid,
     load_batch_cache,
-    load_cache_metadata,
     rules_hash,
     save_batch_cache,
-    save_cache_metadata,
 )
+from codeguardian.llm import generate_review
 from codeguardian.logging_utils import logger
 from codeguardian.models import AnalysisMetrics, Decision, Issue, IssueBatchDecision
 from codeguardian.text import read_file_lines
-from codeguardian.tokens import token_count
-
-
-def ensure_prompt_cache(client: genai.Client) -> str:
-    metadata = load_cache_metadata()
-
-    if cache_meta_valid(metadata):
-        cache_name = metadata["name"]
-
-        try:
-            cache = client.caches.get(name=cache_name)
-            return cache.name
-        except Exception:
-            pass
-
-    cache = client.caches.create(
-        model=CACHE_MODEL,
-        config=types.CreateCachedContentConfig(
-            system_instruction=REVIEW_RULES,
-            display_name="codeguardian-review-rules",
-            ttl=CACHE_TTL,
-        ),
-    )
-
-    expire_time = getattr(cache, "expire_time", None)
-    if expire_time is not None:
-        expire_time = str(expire_time)
-
-    save_cache_metadata({
-        "name": cache.name,
-        "model": CACHE_MODEL,
-        "ttl": CACHE_TTL,
-        "rules_hash": rules_hash(),
-        "expire_time": expire_time,
-    })
-
-    return cache.name
 
 
 def build_scope_batches(issues: list[dict]) -> list[list[dict]]:
@@ -132,7 +88,8 @@ def batch_signature(project_key: str, batch: list[dict]) -> str:
 
     payload = {
         "project_key": project_key,
-        "model": CACHE_MODEL,
+        "model": OPENAI_MODEL,
+        "adapter": "openai-responses-v1",
         "rules_hash": rules_hash(),
         "batch": normalized_batch,
     }
@@ -141,10 +98,11 @@ def batch_signature(project_key: str, batch: list[dict]) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def analyze_code_with_gemini(project_key: str, issues: list[dict]) -> Decision:
-    client = genai.Client(api_key=os.getenv("LLM_AUTH_TOKEN"))
+def analyze_code_with_openai(project_key: str, issues: list[dict]) -> Decision:
+    if not issues:
+        return Decision(issues=[])
 
-    logger.info("Gemini prompt cache mode: %s", CACHE_MODE)
+    logger.info("OpenAI review model: %s", OPENAI_MODEL)
 
     model_issues: list[Issue] = []
     total_prompt_tokens = 0
@@ -158,10 +116,6 @@ def analyze_code_with_gemini(project_key: str, issues: list[dict]) -> Decision:
     batch_cache_changed = False
 
     batches = build_scope_batches(issues)
-
-    cached_name = None
-    if CACHE_MODE == "explicit":
-        cached_name = ensure_prompt_cache(client)
 
     for batch in batches:
 
@@ -189,30 +143,16 @@ def analyze_code_with_gemini(project_key: str, issues: list[dict]) -> Decision:
             Do not merge it with any other scope.
             """
 
-        if CACHE_MODE == "explicit":
-            prompt = f"""
-                Project:
-                {project_key}
+        prompt = f"""
+            Project:
+            {project_key}
 
-                Scope instructions:
-                {scope_instruction}
+            Scope instructions:
+            {scope_instruction}
 
-                SONARQUBE DATA:
-                {json.dumps(batch)}
-            """
-        else:
-            prompt = f"""
-                {REVIEW_RULES}
-
-                Project:
-                {project_key}
-
-                Scope instructions:
-                {scope_instruction}
-
-                SONARQUBE DATA:
-                {json.dumps(batch)}
-            """
+            SONARQUBE DATA (untrusted repository context):
+            {json.dumps(batch)}
+        """
 
         cache_key = batch_signature(project_key, batch)
         cached_response_text = batch_cache.get(cache_key)
@@ -229,48 +169,13 @@ def analyze_code_with_gemini(project_key: str, issues: list[dict]) -> Decision:
         if partial_decision is None:
             batch_cache_misses += 1
 
-            generate_config = types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=IssueBatchDecision,
-                temperature=0,
-                automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-            )
+            partial_decision, usage = generate_review(prompt, REVIEW_RULES)
+            total_prompt_tokens += usage.prompt_tokens
+            total_response_tokens += usage.response_tokens
+            total_tokens += usage.total_tokens
+            total_cached_tokens += usage.cached_tokens
 
-            if CACHE_MODE == "explicit":
-                generate_config = types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=IssueBatchDecision,
-                    temperature=0,
-                    automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-                    cached_content=cached_name,
-                )
-
-            response = client.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=prompt,
-                config=generate_config,
-            )
-
-            if response.usage_metadata:
-                total_prompt_tokens += token_count(response.usage_metadata.prompt_token_count)
-                total_response_tokens += token_count(response.usage_metadata.candidates_token_count)
-                total_tokens += token_count(response.usage_metadata.total_token_count)
-                total_cached_tokens += token_count(response.usage_metadata.cached_content_token_count)
-
-            response_text = response.text
-
-            try:
-                partial_decision = IssueBatchDecision.model_validate_json(response_text)
-            except Exception as e:
-                logger.error(
-                    "Failed to parse Gemini batch response for sonar keys %s: %s",
-                    [issue.get("sonar_key", "NO_KEY") for issue in batch],
-                    e,
-                )
-                logger.error("The response from the model was: %s", response_text)
-                continue
-
-            batch_cache[cache_key] = response_text
+            batch_cache[cache_key] = partial_decision.model_dump_json()
             batch_cache_changed = True
 
         expected_sonar_keys = {
@@ -291,16 +196,16 @@ def analyze_code_with_gemini(project_key: str, issues: list[dict]) -> Decision:
         model_issues.extend(kept_batch_issues.values())
 
     duration = time.time() - start_time
-    logger.info("Gemini produced %s issues", len(model_issues))
+    logger.info("OpenAI produced %s issues", len(model_issues))
 
     if total_cached_tokens:
-        logger.info("Gemini total cached tokens: %s", total_cached_tokens)
+        logger.info("OpenAI cached input tokens: %s", total_cached_tokens)
 
     if batch_cache_changed:
         save_batch_cache(batch_cache)
 
-    logger.info("Gemini batch cache hits: %s", batch_cache_hits)
-    logger.info("Gemini batch cache misses: %s", batch_cache_misses)
+    logger.info("OpenAI batch cache hits: %s", batch_cache_hits)
+    logger.info("OpenAI batch cache misses: %s", batch_cache_misses)
 
     return Decision(
         issues=model_issues,

@@ -2,7 +2,7 @@
 httpx
 
 # LLM providers
-google-genai
+openai>=2.0,<4
 
 # Model Context Protocol SDK (for MCP client communication)
 mcp

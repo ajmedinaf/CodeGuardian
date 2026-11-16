@@ -5,6 +5,9 @@
 
 # Node artifact files
 node_modules/
+.venv/
+.pytest_cache/
+.cache/
 dist/
 
 # Compiled Java class files

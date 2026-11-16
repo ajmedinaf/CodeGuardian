@@ -1,0 +1,38 @@
+flowchart LR
+  PR["Pull request en Bitbucket"] --> CI["Jenkins · checkout y análisis"]
+  CI --> SONAR["SonarQube · hallazgos estáticos"]
+  CI --> META["Metadatos y diff"]
+
+  subgraph AGENT["AGENTE CODEGUARDIAN · lógica y revisión con LLM"]
+    direction TB
+    LOAD["Lectura MCP + normalización"]
+    SCOPE["Contexto y agrupación por función"]
+    CLIENT["Adaptador OpenAI · Responses API"]
+    PROPOSALS["Propuestas estructuradas"]
+    VERIFY["Validación del cambio y de código"]
+    SAFE["Sugerencias revisables"]
+    OPT["Optimización opcional del diff"]
+    LOAD --> SCOPE --> CLIENT --> PROPOSALS --> VERIFY --> SAFE
+    OPT --> CLIENT
+  end
+
+  SONAR --> LOAD
+  META --> OPT
+  MODEL["API de OpenAI"] <--> CLIENT
+  SAFE --> REST["Sincronización de comentarios Bitbucket"]
+  SAFE --> JSON["JSON e informe HTML local"]
+  SAFE --> PUSH["Pushgateway → Prometheus → Grafana"]
+  REST --> HUMAN["Revisión humana en PR"]
+  JSON --> IDE["VS Code / CLI · aplicar o descartar"]
+  HUMAN --> DECISION["Decisión del desarrollador"]
+  IDE --> DECISION
+
+  classDef ci fill:#DCEBFF,stroke:#2563EB,color:#102A50,stroke-width:1.5px
+  classDef agent fill:#DAF8F0,stroke:#0D9488,color:#134E4A,stroke-width:1.7px
+  classDef external fill:#FCE7F3,stroke:#BE185D,color:#701A4C,stroke-width:1.5px
+  classDef output fill:#F3E8FF,stroke:#7C3AED,color:#4C1D95,stroke-width:1.5px
+  class PR,CI,SONAR,META ci
+  class LOAD,SCOPE,CLIENT,PROPOSALS,VERIFY,SAFE,OPT agent
+  class MODEL external
+  class REST,JSON,PUSH,HUMAN,IDE,DECISION output
+  style AGENT fill:#EAFDF7,stroke:#059669,stroke-width:3px
