@@ -20,7 +20,8 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -e ./codeguardian-core pytest
       - run: python -m pip check
-      - run: python -m pytest -q codeguardian-core/tests/test_product.py
+      - run: python -m pytest -q codeguardian-core/tests
+      - run: python -m codeguardian.verify --help
 
   dependencies:
     runs-on: ubuntu-latest

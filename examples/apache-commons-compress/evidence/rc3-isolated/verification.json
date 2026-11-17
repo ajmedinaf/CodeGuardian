@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "product": "CodeGuardian",
+  "mode": "isolated_verification",
+  "generated_at_utc": "2026-11-17T20:43:33.483088+00:00",
+  "repository": "commons-compress",
+  "commit": "852d9c23b94127feafc1649d9c7f13d4df338845",
+  "source_report_sha256": "5794c5b9114c38153e59e5721131d62847900726cc66309ce982b0be90ab3a64",
+  "language": "java",
+  "worker_image_id": "sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320",
+  "isolation": {
+    "network": "none",
+    "user": "10001:10001",
+    "read_only_root": true,
+    "capabilities": "none",
+    "host_source_mounted": false,
+    "docker_socket_mounted": false
+  },
+  "baseline": {
+    "status": "TESTS_PASS",
+    "compilation": {
+      "exit_code": 0,
+      "timed_out": false,
+      "log": "baseline-compile.log",
+      "log_sha256": "b8d7f509b6073c0d34f1a6634f1d6a4db26957256706d867c8fe54cfdef2ffb5"
+    },
+    "tests": {
+      "exit_code": 0,
+      "timed_out": false,
+      "log": "baseline-tests.log",
+      "log_sha256": "a6420fd052ceaeb5ccc3de8c390476d6f03aef68830bae721dc0b57cb9bf0a42"
+    },
+    "test_counts": {
+      "tests": 4132,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 30
+    }
+  },
+  "proposals": [
+    {
+      "status": "TESTS_PASS",
+      "compilation": {
+        "exit_code": 0,
+        "timed_out": false,
+        "log": "candidate-1-compile.log",
+        "log_sha256": "03741f2b3d98f32c6ca3677261ab747b84bbc9bacb054b2b5af77abbc9470692"
+      },
+      "tests": {
+        "exit_code": 0,
+        "timed_out": false,
+        "log": "candidate-1-tests.log",
+        "log_sha256": "383d6ff09d83b84644a6703daa9c71b9720104582a3ccffc8ad6f2ffc22e9593"
+      },
+      "test_counts": {
+        "tests": 4132,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 30
+      },
+      "sonar_key": "4bfd80cc-c062-4002-9f2f-5b5c14c33ad0",
+      "id": "historical-jenkins5-rewrapped",
+      "file": "src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java",
+      "start_line": 708,
+      "end_line": 884,
+      "patched_sha256": "34c40390cb84d4b562650358e76a0149b2924de44815a08975df44bcfda41358"
+    }
+  ],
+  "source_modified": false,
+  "changes_applied_to_original": false,
+  "automatic_merge_authorized": false,
+  "status": "VALIDATED"
+}

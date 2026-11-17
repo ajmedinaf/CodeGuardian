@@ -117,6 +117,44 @@ checkout remained unchanged. Passing an existing suite supports
 compatibility with those tests; it is not formal semantic equivalence
 or authorization for automatic upstream merging.
 
+## rc3 isolated Docker baseline + candidate verification
+
+The commercial verifier is **separate** from the legacy `prove` demonstration.
+To replay the historical Jenkins #5 genuine model suggestion as a bounded
+177-line method replacement (no new model call), after installing the package:
+
+```bash
+python examples/apache-commons-compress/demo.py commercial-verify \
+  --apache-repo ./apache-commons-compress --out ./apache-commercial-proof \
+  --image maven:3.9-eclipse-temurin-21 \
+  --maven-cache-volume my-curated-maven-cache
+```
+
+The required Docker image must already exist locally. Maven dependencies
+must be available **offline** in a credential-free, prewarmed cache volume;
+the test worker has no network access. This command rewraps the archived
+model's exact `Integer.compare(...)` proposal with a new Git-pinned
+full-method diff and invokes the rc3 supervisor. The supervisor tests both
+the original Apache baseline and the independently patched copy, rejecting
+missing tests, build failures, wrong hashes or altered Git sources.
+
+**Independent rc3 execution result (17 November 2026):** `VALIDATED`.
+The original Apache checkout and its historically proposed `Integer.compare`
+replacement each compiled successfully and ran the full JUnit suite:
+**4,132 tests, 0 failures, 0 errors, 30 skipped** in each run. The difference
+from the 29 skipped tests in the separate earlier proof is due to independently
+recorded executions; do not combine those counts. The six archived output
+files under `evidence/rc3-isolated/` contain the exact rewrapped review,
+verification JSON, baseline compile/JUnit logs and candidate compile/JUnit logs.
+The verification JSON binds each log's SHA-256, the original report SHA-256,
+the Apache Git SHA and the local Maven image ID. The original checkout is
+unchanged and no automatic merge was approved.
+
+Review `review-rewrapped.json`, `verification.json`, and the bounded logs
+under `verification-logs/`. A green JUnit suite means only that the model
+proposal passed those observed tests. It is **not** a new live inference,
+semantic proof, SaaS deployment or automatic merge approval.
+
 These are archived copies of actual local tool outputs, not cryptographically
 signed statements. The benefits demonstrated are source-to-finding traceability,
 replayable model review, isolated patch validation and detection of proposals

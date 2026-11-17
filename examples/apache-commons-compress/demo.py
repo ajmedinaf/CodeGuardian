@@ -343,6 +343,58 @@ def checkout(path):
     return path
 
 
+def commercial_verify(args):
+    """Revalidate a genuine historical model patch with the rc3 isolated worker.
+
+    The historical one-line suggestion is rewrapped as a full-method candidate
+    without any new model inference. Provenance remains explicit in the JSON.
+    """
+    check_archives()
+    apache = checkout(Path(args.apache_repo))
+    from codeguardian.service import atomic_json, safe_source, validate_change, git_commit
+    from codeguardian.verify import verify
+
+    historical = load_json(EVIDENCE / "build-5/codeguardian-results.json")["suggestions"][0]
+    source = safe_source(apache, historical["file"], historical["line"], scope="function")
+    require(source["original"].count(historical["original_code"]) == 1,
+            "Historical model proposal does not uniquely match the function")
+    replacement = source["original"].replace(
+        historical["original_code"], historical["proposed_code"], 1
+    )
+    change = validate_change(source, replacement)
+    report = {
+        "schema_version": 1, "product": "CodeGuardian", "mode": "review_only",
+        "repository": apache.name, "commit": git_commit(apache), "project": PROJECT,
+        "source": "historical_jenkins5_model_proposal_rewrapped_rc3_not_new_inference",
+        "changes_applied": False, "deployment_authorized": False,
+        "compilation_executed": False, "tests_executed": False,
+        "suggestions": [{
+            "id": "historical-jenkins5-rewrapped", "sonar_key": SONAR_KEY,
+            "file": source["file"], "line": source["line"], "rule": "java:S9354",
+            "scope_kind": source["scope_kind"], "start_line": source["start_line"],
+            "end_line": source["end_line"], "original_code": source["original"],
+            "source_sha256": source["sha256"],
+            "provenance": "historical_model_code_from_build-5_record",
+            **change,
+        }]
+    }
+    output = Path(args.out).expanduser().resolve()
+    require(not output.is_relative_to(apache),
+            "Commercial proof output must be outside the original Apache checkout")
+    output.mkdir(parents=True, exist_ok=True)
+    review_path = output / "review-rewrapped.json"
+    atomic_json(review_path, report)
+    proof = verify(
+        repository=apache, report_path=review_path, output=output / "verification.json",
+        language="java", image=args.image, timeout=args.timeout,
+        maven_cache_volume=args.maven_cache_volume, max_candidates=1,
+    )
+    print(json.dumps({"status": proof["status"], "proof": str(output / "verification.json"),
+                      "original_checkout_modified": False,
+                      "new_model_inference": False}, indent=2))
+    return 0 if proof["status"] == "VALIDATED" else 2
+
+
 def run_scan(args):
     check_archives()
     apache = checkout(Path(args.apache_repo))
@@ -556,6 +608,15 @@ def main():
     check.add_argument("--timeout", type=int, default=600)
     check.add_argument("--full-suite", action="store_true",
                        help="Run all Maven JUnit tests if no matching test class exists")
+    commercial = subs.add_parser(
+        "commercial-verify",
+        help="Run rc3 isolated Docker baseline + full JUnit on the historical Jenkins #5 model proposal",
+    )
+    commercial.add_argument("--apache-repo", required=True)
+    commercial.add_argument("--out", required=True)
+    commercial.add_argument("--image", default="maven:3.9-eclipse-temurin-21")
+    commercial.add_argument("--maven-cache-volume", help="Curated offline Maven dependencies only")
+    commercial.add_argument("--timeout", type=int, default=600)
     args = parser.parse_args()
     try:
         if args.action == "verify":
@@ -563,6 +624,8 @@ def main():
             return 0
         if args.action == "scan":
             return run_scan(args)
+        if args.action == "commercial-verify":
+            return commercial_verify(args)
         return prove(args)
     except (ValueError, RuntimeError, OSError, subprocess.CalledProcessError) as exc:
         print("ERROR: {}".format(exc), file=sys.stderr)

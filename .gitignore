@@ -6,6 +6,7 @@ __pycache__/
 *.egg-info/
 /dist/
 /build/
+/codeguardian-core/build/
 /node_modules/
 *.log
 !examples/apache-commons-compress/evidence/**/*.log

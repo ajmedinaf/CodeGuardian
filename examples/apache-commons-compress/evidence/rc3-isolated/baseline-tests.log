@@ -1,0 +1,516 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------< org.apache.commons:commons-compress >-----------------
+[INFO] Building Apache Commons Compress 1.28.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (enforce-maven-version) @ commons-compress ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (enforce-java-version) @ commons-compress ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] 
+[INFO] --- apache-rat:0.16.1:check (rat-check) @ commons-compress ---
+[INFO] Rat check: Summary over all files. Unapproved: 0, unknown: 0, generated: 0, approved: 678 licenses.
+[INFO] 
+[INFO] --- artifact:3.6.0:check-buildplan (check-buildplan) @ commons-compress ---
+[INFO] No known issue in 22 plugins
+[INFO] 
+[INFO] --- build-helper:3.6.1:parse-version (parse-version) @ commons-compress ---
+[INFO] 
+[INFO] --- antrun:3.1.0:run (javadoc.resources) @ commons-compress ---
+[INFO] Executing tasks
+[INFO] Executed tasks
+[INFO] 
+[INFO] --- remote-resources:3.3.0:process (process-resource-bundles) @ commons-compress ---
+[INFO] Skipping remote resources execution.
+[INFO] 
+[INFO] --- buildnumber:3.2.1:create (default) @ commons-compress ---
+[INFO] maven is executed in offline mode, Updating project files from SCM: skipped.
+[INFO] Executing: /bin/sh -c cd '/workspace' && 'git' 'log' '-1' '--no-merges' '--format=format:%H %aI %aE %aN'
+[INFO] Working directory: /workspace
+[WARNING] Cannot get the revision information from the scm repository, proceeding with revision of ?????? : 
+Exception while executing SCM command.
+[INFO] Storing buildNumber: ?????? at timestamp: 1794948371940
+[INFO] Executing: /bin/sh -c cd '/workspace' && 'git' 'symbolic-ref' 'HEAD'
+[INFO] Working directory: /workspace
+[WARNING] Cannot get the branch information from the git repository: 
+Detecting the current branch failed: fatal: not a git repository (or any parent up to mount point /)
+Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).
+
+[INFO] Executing: /bin/sh -c cd '/workspace' && 'git' 'log' '-1' '--no-merges' '--format=format:%H %aI %aE %aN'
+[INFO] Working directory: /workspace
+[WARNING] Cannot get the branch information from the scm repository, proceeding with UNKNOWN_BRANCH : 
+Exception while executing SCM command.
+[INFO] Storing scmBranch: UNKNOWN_BRANCH
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ commons-compress ---
+[INFO] skip non existing resourceDirectory /workspace/src/main/resources
+[INFO] Copying 2 resources from  to target/classes/META-INF
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ commons-compress ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- bundle:6.0.0:manifest (bundle-manifest) @ commons-compress ---
+[INFO] Writing manifest: /workspace/target/classes/META-INF/MANIFEST.MF
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ commons-compress ---
+[INFO] Copying 353 resources from src/test/resources to target/test-classes
+[INFO] Copying 2 resources from  to target/test-classes/META-INF
+[INFO] 
+[INFO] --- antrun:3.1.0:run (default) @ commons-compress ---
+[INFO] Executing tasks
+[INFO]     [untar] Expanding: /workspace/src/test/resources/zstd-tests.tar into /workspace/target/test-classes
+[INFO] Executed tasks
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ commons-compress ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- jacoco:0.8.13:prepare-agent (prepare-agent) @ commons-compress ---
+[INFO] argLine set to -javaagent:/deps/org/jacoco/org.jacoco.agent/0.8.13/org.jacoco.agent-0.8.13-runtime.jar=destfile=/workspace/target/jacoco.exec
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ commons-compress ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running org.apache.commons.compress.ArchiveReadTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.970 s -- in org.apache.commons.compress.ArchiveReadTest
+[INFO] Running org.apache.commons.compress.archivers.ar.ArArchiveInputStreamTest
+[INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.397 s -- in org.apache.commons.compress.archivers.ar.ArArchiveInputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.ar.ArArchiveOutputStreamTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in org.apache.commons.compress.archivers.ar.ArArchiveOutputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.ar.Compress678Test
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.569 s -- in org.apache.commons.compress.archivers.ar.Compress678Test
+[INFO] Running org.apache.commons.compress.archivers.ArchiveOutputStreamTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.210 s -- in org.apache.commons.compress.archivers.ArchiveOutputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.ArchiveServiceLoaderTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in org.apache.commons.compress.archivers.ArchiveServiceLoaderTest
+[INFO] Running org.apache.commons.compress.archivers.ArchiveStreamFactoryTest
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.342 s -- in org.apache.commons.compress.archivers.ArchiveStreamFactoryTest
+[INFO] Running org.apache.commons.compress.archivers.arj.ArjArchiveInputStreamTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.271 s -- in org.apache.commons.compress.archivers.arj.ArjArchiveInputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.arj.CoverageTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in org.apache.commons.compress.archivers.arj.CoverageTest
+[INFO] Running org.apache.commons.compress.archivers.ArTest
+[WARNING] Tests run: 8, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.038 s -- in org.apache.commons.compress.archivers.ArTest
+[INFO] Running org.apache.commons.compress.archivers.cpio.CpioArchiveEntryTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.archivers.cpio.CpioArchiveEntryTest
+[INFO] Running org.apache.commons.compress.archivers.cpio.CpioArchiveInputStreamTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.069 s -- in org.apache.commons.compress.archivers.cpio.CpioArchiveInputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.cpio.CpioArchiveOutputStreamTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in org.apache.commons.compress.archivers.cpio.CpioArchiveOutputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.cpio.CpioArchiveTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in org.apache.commons.compress.archivers.cpio.CpioArchiveTest
+[INFO] Running org.apache.commons.compress.archivers.cpio.CpioUtilTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in org.apache.commons.compress.archivers.cpio.CpioUtilTest
+[INFO] Running org.apache.commons.compress.archivers.CpioTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.025 s -- in org.apache.commons.compress.archivers.CpioTest
+[INFO] Running org.apache.commons.compress.archivers.dump.DumpArchiveEntryTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.apache.commons.compress.archivers.dump.DumpArchiveEntryTest
+[INFO] Running org.apache.commons.compress.archivers.dump.DumpArchiveInputStreamTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.105 s -- in org.apache.commons.compress.archivers.dump.DumpArchiveInputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.dump.DumpArchiveUtilTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.apache.commons.compress.archivers.dump.DumpArchiveUtilTest
+[INFO] Running org.apache.commons.compress.archivers.dump.TapeInputStreamTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in org.apache.commons.compress.archivers.dump.TapeInputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.DumpTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in org.apache.commons.compress.archivers.DumpTest
+[INFO] Running org.apache.commons.compress.archivers.examples.ExpanderTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.456 s -- in org.apache.commons.compress.archivers.examples.ExpanderTest
+[INFO] Running org.apache.commons.compress.archivers.examples.ParameterizedArchiverTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.063 s -- in org.apache.commons.compress.archivers.examples.ParameterizedArchiverTest
+[INFO] Running org.apache.commons.compress.archivers.examples.ParameterizedExpanderTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.041 s -- in org.apache.commons.compress.archivers.examples.ParameterizedExpanderTest
+[INFO] Running org.apache.commons.compress.archivers.examples.SevenZArchiverTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.059 s -- in org.apache.commons.compress.archivers.examples.SevenZArchiverTest
+[INFO] Running org.apache.commons.compress.archivers.ExceptionMessageTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.apache.commons.compress.archivers.ExceptionMessageTest
+[INFO] Running org.apache.commons.compress.archivers.jar.ExpandApkTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.742 s -- in org.apache.commons.compress.archivers.jar.ExpandApkTest
+[INFO] Running org.apache.commons.compress.archivers.jar.JarArchiveOutputStreamTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in org.apache.commons.compress.archivers.jar.JarArchiveOutputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.jar.JarMarkerTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.archivers.jar.JarMarkerTest
+[INFO] Running org.apache.commons.compress.archivers.JarTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in org.apache.commons.compress.archivers.JarTest
+[INFO] Running org.apache.commons.compress.archivers.ListerTest
+[INFO] Tests run: 108, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.997 s -- in org.apache.commons.compress.archivers.ListerTest
+[INFO] Running org.apache.commons.compress.archivers.LongPathTest
+[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.137 s -- in org.apache.commons.compress.archivers.LongPathTest
+[INFO] Running org.apache.commons.compress.archivers.LongSymLinkTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in org.apache.commons.compress.archivers.LongSymLinkTest
+[INFO] Running org.apache.commons.compress.archivers.memory.MemoryArchiveTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in org.apache.commons.compress.archivers.memory.MemoryArchiveTest
+[INFO] Running org.apache.commons.compress.archivers.sevenz.AES256SHA256DecoderTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in org.apache.commons.compress.archivers.sevenz.AES256SHA256DecoderTest
+[INFO] Running org.apache.commons.compress.archivers.sevenz.Compress679Test
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.170 s -- in org.apache.commons.compress.archivers.sevenz.Compress679Test
+[INFO] Running org.apache.commons.compress.archivers.sevenz.CoverageTest
+Analysing /dev/null/not-there
+/dev/null/not-there doesn't exist or is a directory
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.040 s -- in org.apache.commons.compress.archivers.sevenz.CoverageTest
+[INFO] Running org.apache.commons.compress.archivers.sevenz.FolderTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.archivers.sevenz.FolderTest
+[INFO] Running org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntryTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntryTest
+[INFO] Running org.apache.commons.compress.archivers.sevenz.SevenZFileTest
+[INFO] Tests run: 42, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 81.21 s -- in org.apache.commons.compress.archivers.sevenz.SevenZFileTest
+[INFO] Running org.apache.commons.compress.archivers.sevenz.SevenZMethodConfigurationTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in org.apache.commons.compress.archivers.sevenz.SevenZMethodConfigurationTest
+[INFO] Running org.apache.commons.compress.archivers.sevenz.SevenZNativeHeapTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in org.apache.commons.compress.archivers.sevenz.SevenZNativeHeapTest
+[INFO] Running org.apache.commons.compress.archivers.sevenz.SevenZOutputFileTest
+[INFO] Tests run: 34, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.453 s -- in org.apache.commons.compress.archivers.sevenz.SevenZOutputFileTest
+[INFO] Running org.apache.commons.compress.archivers.SevenZTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.317 s -- in org.apache.commons.compress.archivers.SevenZTest
+[INFO] Running org.apache.commons.compress.archivers.tar.Compress700Test
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in org.apache.commons.compress.archivers.tar.Compress700Test
+[INFO] Running org.apache.commons.compress.archivers.tar.SparseFilesTest
+[WARNING] Tests run: 13, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.460 s -- in org.apache.commons.compress.archivers.tar.SparseFilesTest
+[INFO] Running org.apache.commons.compress.archivers.tar.TarArchiveEntryTest
+[WARNING] Tests run: 25, Failures: 0, Errors: 0, Skipped: 3, Time elapsed: 0.052 s -- in org.apache.commons.compress.archivers.tar.TarArchiveEntryTest
+[INFO] Running org.apache.commons.compress.archivers.tar.TarArchiveInputStreamTest
+[INFO] Tests run: 45, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.124 s -- in org.apache.commons.compress.archivers.tar.TarArchiveInputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.tar.TarArchiveOutputStreamTest
+[WARNING] Tests run: 32, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 2.043 s -- in org.apache.commons.compress.archivers.tar.TarArchiveOutputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.tar.TarFileTest
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.363 s -- in org.apache.commons.compress.archivers.tar.TarFileTest
+[INFO] Running org.apache.commons.compress.archivers.tar.TarMemoryFileSystemTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.129 s -- in org.apache.commons.compress.archivers.tar.TarMemoryFileSystemTest
+[INFO] Running org.apache.commons.compress.archivers.tar.TarUtilsTest
+[INFO] Tests run: 53, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.037 s -- in org.apache.commons.compress.archivers.tar.TarUtilsTest
+[INFO] Running org.apache.commons.compress.archivers.TarTest
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.109 s -- in org.apache.commons.compress.archivers.TarTest
+[INFO] Running org.apache.commons.compress.archivers.zip.AsiExtraFieldTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.apache.commons.compress.archivers.zip.AsiExtraFieldTest
+[INFO] Running org.apache.commons.compress.archivers.zip.BinaryTreeTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in org.apache.commons.compress.archivers.zip.BinaryTreeTest
+[INFO] Running org.apache.commons.compress.archivers.zip.BitStreamTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.archivers.zip.BitStreamTest
+[INFO] Running org.apache.commons.compress.archivers.zip.CircularBufferTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in org.apache.commons.compress.archivers.zip.CircularBufferTest
+[INFO] Running org.apache.commons.compress.archivers.zip.Crash_f2efd9eaeb86cda597d07b5e3c3d81363633c2da_Test
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in org.apache.commons.compress.archivers.zip.Crash_f2efd9eaeb86cda597d07b5e3c3d81363633c2da_Test
+[INFO] Running org.apache.commons.compress.archivers.zip.DataDescriptorTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.apache.commons.compress.archivers.zip.DataDescriptorTest
+[INFO] Running org.apache.commons.compress.archivers.zip.EncryptedArchiveTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.029 s -- in org.apache.commons.compress.archivers.zip.EncryptedArchiveTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ExplodeSupportTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.670 s -- in org.apache.commons.compress.archivers.zip.ExplodeSupportTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ExtraFieldUtilsTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in org.apache.commons.compress.archivers.zip.ExtraFieldUtilsTest
+[INFO] Running org.apache.commons.compress.archivers.zip.FileRandomAccessOutputStreamTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.234 s -- in org.apache.commons.compress.archivers.zip.FileRandomAccessOutputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.zip.GeneralPurposeBitTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.apache.commons.compress.archivers.zip.GeneralPurposeBitTest
+[INFO] Running org.apache.commons.compress.archivers.zip.Maven221MultiVolumeTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.66 s -- in org.apache.commons.compress.archivers.zip.Maven221MultiVolumeTest
+[INFO] Running org.apache.commons.compress.archivers.zip.NioZipEncodingTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.apache.commons.compress.archivers.zip.NioZipEncodingTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ParallelScatterZipCreatorTest
+[WARNING] Tests run: 9, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 2.908 s -- in org.apache.commons.compress.archivers.zip.ParallelScatterZipCreatorTest
+[INFO] Running org.apache.commons.compress.archivers.zip.PkWareExtraHeaderTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.024 s -- in org.apache.commons.compress.archivers.zip.PkWareExtraHeaderTest
+[INFO] Running org.apache.commons.compress.archivers.zip.RandomAccessOutputStreamTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.032 s -- in org.apache.commons.compress.archivers.zip.RandomAccessOutputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ScatterSampleTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in org.apache.commons.compress.archivers.zip.ScatterSampleTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ScatterZipOutputStreamTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.archivers.zip.ScatterZipOutputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.zip.SeekableChannelRandomAccessOutputStreamTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.049 s -- in org.apache.commons.compress.archivers.zip.SeekableChannelRandomAccessOutputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.zip.StreamCompressorTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.archivers.zip.StreamCompressorTest
+[INFO] Running org.apache.commons.compress.archivers.zip.UTF8ZipFilesTest
+[INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.085 s -- in org.apache.commons.compress.archivers.zip.UTF8ZipFilesTest
+[INFO] Running org.apache.commons.compress.archivers.zip.X000A_NTFSTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.archivers.zip.X000A_NTFSTest
+[INFO] Running org.apache.commons.compress.archivers.zip.X5455_ExtendedTimestampTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in org.apache.commons.compress.archivers.zip.X5455_ExtendedTimestampTest
+[INFO] Running org.apache.commons.compress.archivers.zip.X7875_NewUnixTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.024 s -- in org.apache.commons.compress.archivers.zip.X7875_NewUnixTest
+[INFO] Running org.apache.commons.compress.archivers.zip.Zip64ExtendedInformationExtraFieldTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.apache.commons.compress.archivers.zip.Zip64ExtendedInformationExtraFieldTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipArchiveEntryTest
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.046 s -- in org.apache.commons.compress.archivers.zip.ZipArchiveEntryTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipArchiveInputStreamTest
+[INFO] Tests run: 55, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 33.97 s -- in org.apache.commons.compress.archivers.zip.ZipArchiveInputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipArchiveOutputStreamTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.apache.commons.compress.archivers.zip.ZipArchiveOutputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipClassCoverageTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in org.apache.commons.compress.archivers.zip.ZipClassCoverageTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipCompressMethodXzTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.110 s -- in org.apache.commons.compress.archivers.zip.ZipCompressMethodXzTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipCompressMethodZstdTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.097 s -- in org.apache.commons.compress.archivers.zip.ZipCompressMethodZstdTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipEightByteIntegerTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.apache.commons.compress.archivers.zip.ZipEightByteIntegerTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipEncodingHelperTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in org.apache.commons.compress.archivers.zip.ZipEncodingHelperTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipEncodingTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in org.apache.commons.compress.archivers.zip.ZipEncodingTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipFileIgnoringLocalFileHeaderTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.049 s -- in org.apache.commons.compress.archivers.zip.ZipFileIgnoringLocalFileHeaderTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipFileTest
+[WARNING] Tests run: 49, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 3.191 s -- in org.apache.commons.compress.archivers.zip.ZipFileTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipIoUtilTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.020 s -- in org.apache.commons.compress.archivers.zip.ZipIoUtilTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipLongTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.archivers.zip.ZipLongTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipMemoryFileSystemTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.087 s -- in org.apache.commons.compress.archivers.zip.ZipMemoryFileSystemTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipShortTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.archivers.zip.ZipShortTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipSplitOutputStreamTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in org.apache.commons.compress.archivers.zip.ZipSplitOutputStreamTest
+[INFO] Running org.apache.commons.compress.archivers.zip.ZipUtilTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in org.apache.commons.compress.archivers.zip.ZipUtilTest
+[INFO] Running org.apache.commons.compress.archivers.ZipTest
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.578 s -- in org.apache.commons.compress.archivers.ZipTest
+[INFO] Running org.apache.commons.compress.ArchiveUtilsTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in org.apache.commons.compress.ArchiveUtilsTest
+[INFO] Running org.apache.commons.compress.ChainingTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.122 s -- in org.apache.commons.compress.ChainingTest
+[INFO] Running org.apache.commons.compress.changes.ChangeSetRawTypesTest
+[INFO] Tests run: 65, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.471 s -- in org.apache.commons.compress.changes.ChangeSetRawTypesTest
+[INFO] Running org.apache.commons.compress.changes.ChangeSetSafeTypesTest
+[INFO] Tests run: 61, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.441 s -- in org.apache.commons.compress.changes.ChangeSetSafeTypesTest
+[INFO] Running org.apache.commons.compress.changes.ChangeTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.apache.commons.compress.changes.ChangeTest
+[INFO] Running org.apache.commons.compress.compressors.brotli.BrotliCompressorInputStreamTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.132 s -- in org.apache.commons.compress.compressors.brotli.BrotliCompressorInputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.bzip2.BlockSortTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in org.apache.commons.compress.compressors.bzip2.BlockSortTest
+[INFO] Running org.apache.commons.compress.compressors.bzip2.BZip2Compress651Test
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.884 s -- in org.apache.commons.compress.compressors.bzip2.BZip2Compress651Test
+[INFO] Running org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStreamTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.412 s -- in org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.bzip2.BZip2NSelectorsOverflowTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.693 s -- in org.apache.commons.compress.compressors.bzip2.BZip2NSelectorsOverflowTest
+[INFO] Running org.apache.commons.compress.compressors.bzip2.Compress686Test
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in org.apache.commons.compress.compressors.bzip2.Compress686Test
+[INFO] Running org.apache.commons.compress.compressors.bzip2.PythonTruncatedBzip2Test
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in org.apache.commons.compress.compressors.bzip2.PythonTruncatedBzip2Test
+[INFO] Running org.apache.commons.compress.compressors.BZip2Test
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.113 s -- in org.apache.commons.compress.compressors.BZip2Test
+[INFO] Running org.apache.commons.compress.compressors.BZip2UtilsTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in org.apache.commons.compress.compressors.BZip2UtilsTest
+[INFO] Running org.apache.commons.compress.compressors.CompressorServiceLoaderTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in org.apache.commons.compress.compressors.CompressorServiceLoaderTest
+[INFO] Running org.apache.commons.compress.compressors.CompressorStreamFactoryRoundtripTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.059 s -- in org.apache.commons.compress.compressors.CompressorStreamFactoryRoundtripTest
+[INFO] Running org.apache.commons.compress.compressors.deflate.DeflateCompressorInputStreamTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in org.apache.commons.compress.compressors.deflate.DeflateCompressorInputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.deflate.DeflateCompressorOutputStreamTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in org.apache.commons.compress.compressors.deflate.DeflateCompressorOutputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.deflate.DeflateParametersTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.compressors.deflate.DeflateParametersTest
+[INFO] Running org.apache.commons.compress.compressors.deflate64.Deflate64BugsTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in org.apache.commons.compress.compressors.deflate64.Deflate64BugsTest
+[INFO] Running org.apache.commons.compress.compressors.deflate64.Deflate64CompressorInputStreamTest
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.156 s -- in org.apache.commons.compress.compressors.deflate64.Deflate64CompressorInputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.deflate64.HuffmanDecoderTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.apache.commons.compress.compressors.deflate64.HuffmanDecoderTest
+[INFO] Running org.apache.commons.compress.compressors.DeflateTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in org.apache.commons.compress.compressors.DeflateTest
+[INFO] Running org.apache.commons.compress.compressors.DetectCompressorTest
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.287 s -- in org.apache.commons.compress.compressors.DetectCompressorTest
+[INFO] Running org.apache.commons.compress.compressors.FramedSnappyTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.692 s -- in org.apache.commons.compress.compressors.FramedSnappyTest
+[INFO] Running org.apache.commons.compress.compressors.gzip.ExtraFieldTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.compressors.gzip.ExtraFieldTest
+[INFO] Running org.apache.commons.compress.compressors.gzip.GzipCompressorInputStreamTest
+[WARNING] Tests run: 6, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.047 s -- in org.apache.commons.compress.compressors.gzip.GzipCompressorInputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStreamTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.197 s -- in org.apache.commons.compress.compressors.gzip.GzipCompressorOutputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.gzip.GzipParametersTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in org.apache.commons.compress.compressors.gzip.GzipParametersTest
+[INFO] Running org.apache.commons.compress.compressors.gzip.SubFieldTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in org.apache.commons.compress.compressors.gzip.SubFieldTest
+[INFO] Running org.apache.commons.compress.compressors.GZipTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in org.apache.commons.compress.compressors.GZipTest
+[INFO] Running org.apache.commons.compress.compressors.GzipUtilsTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.compressors.GzipUtilsTest
+[INFO] Running org.apache.commons.compress.compressors.lz4.BlockLZ4CompressorInputStreamTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.158 s -- in org.apache.commons.compress.compressors.lz4.BlockLZ4CompressorInputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.lz4.BlockLZ4CompressorOutputStreamTest
+[WARNING] Tests run: 20, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.034 s -- in org.apache.commons.compress.compressors.lz4.BlockLZ4CompressorOutputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.lz4.BlockLZ4CompressorRoundtripTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.177 s -- in org.apache.commons.compress.compressors.lz4.BlockLZ4CompressorRoundtripTest
+[INFO] Running org.apache.commons.compress.compressors.lz4.FactoryTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.027 s -- in org.apache.commons.compress.compressors.lz4.FactoryTest
+[INFO] Running org.apache.commons.compress.compressors.lz4.FramedLZ4CompressorInputStreamTest
+[INFO] Tests run: 39, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.504 s -- in org.apache.commons.compress.compressors.lz4.FramedLZ4CompressorInputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.lz4.FramedLZ4CompressorOutputStreamTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.compressors.lz4.FramedLZ4CompressorOutputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.lz4.FramedLZ4CompressorRoundtripTest
+[INFO] Tests run: 25, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.306 s -- in org.apache.commons.compress.compressors.lz4.FramedLZ4CompressorRoundtripTest
+[INFO] Running org.apache.commons.compress.compressors.lz4.XXHash32Test
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.202 s -- in org.apache.commons.compress.compressors.lz4.XXHash32Test
+[INFO] Running org.apache.commons.compress.compressors.lz77support.AbstractLZ77CompressorInputStreamTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.compressors.lz77support.AbstractLZ77CompressorInputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.lz77support.LZ77CompressorBlockTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.compressors.lz77support.LZ77CompressorBlockTest
+[INFO] Running org.apache.commons.compress.compressors.lz77support.LZ77CompressorTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in org.apache.commons.compress.compressors.lz77support.LZ77CompressorTest
+[INFO] Running org.apache.commons.compress.compressors.lz77support.ParametersTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.apache.commons.compress.compressors.lz77support.ParametersTest
+[INFO] Running org.apache.commons.compress.compressors.lzma.LZMACompressorOutputStreamTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.796 s -- in org.apache.commons.compress.compressors.lzma.LZMACompressorOutputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.lzma.LZMAUtilsTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.apache.commons.compress.compressors.lzma.LZMAUtilsTest
+[INFO] Running org.apache.commons.compress.compressors.LZMATest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.328 s -- in org.apache.commons.compress.compressors.LZMATest
+[INFO] Running org.apache.commons.compress.compressors.pack200.Compress687Test
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in org.apache.commons.compress.compressors.pack200.Compress687Test
+[INFO] Running org.apache.commons.compress.compressors.pack200.Pack200UtilsTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.505 s -- in org.apache.commons.compress.compressors.pack200.Pack200UtilsTest
+[INFO] Running org.apache.commons.compress.compressors.Pack200Test
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.062 s -- in org.apache.commons.compress.compressors.Pack200Test
+[INFO] Running org.apache.commons.compress.compressors.snappy.FramedSnappyCompressorInputStreamTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.35 s -- in org.apache.commons.compress.compressors.snappy.FramedSnappyCompressorInputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.snappy.SnappyRoundtripTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.873 s -- in org.apache.commons.compress.compressors.snappy.SnappyRoundtripTest
+[INFO] Running org.apache.commons.compress.compressors.xz.XZCompressorInputStreamTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.027 s -- in org.apache.commons.compress.compressors.xz.XZCompressorInputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.xz.XZCompressorOutputStreamTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in org.apache.commons.compress.compressors.xz.XZCompressorOutputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.xz.XZCompressorRoundtripTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.744 s -- in org.apache.commons.compress.compressors.xz.XZCompressorRoundtripTest
+[INFO] Running org.apache.commons.compress.compressors.xz.XZUtilsTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.apache.commons.compress.compressors.xz.XZUtilsTest
+[INFO] Running org.apache.commons.compress.compressors.XZTest
+XZTestCase: HeapMax=1073741824 bytes 1024.0 MB
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in org.apache.commons.compress.compressors.XZTest
+[INFO] Running org.apache.commons.compress.compressors.z.ZCompressorInputStreamTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.254 s -- in org.apache.commons.compress.compressors.z.ZCompressorInputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.zstandard.ZstdCompressorInputStreamTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.045 s -- in org.apache.commons.compress.compressors.zstandard.ZstdCompressorInputStreamTest
+[INFO] Running org.apache.commons.compress.compressors.zstandard.ZstdRoundtripTest
+[WARNING] Tests run: 1223, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 14.22 s -- in org.apache.commons.compress.compressors.zstandard.ZstdRoundtripTest
+[INFO] Running org.apache.commons.compress.compressors.zstandard.ZstdUtilsTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.030 s -- in org.apache.commons.compress.compressors.zstandard.ZstdUtilsTest
+[INFO] Running org.apache.commons.compress.compressors.ZTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.330 s -- in org.apache.commons.compress.compressors.ZTest
+[INFO] Running org.apache.commons.compress.DetectArchiverTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.206 s -- in org.apache.commons.compress.DetectArchiverTest
+[INFO] Running org.apache.commons.compress.harmony.pack200.ArchiveTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.920 s -- in org.apache.commons.compress.harmony.pack200.ArchiveTest
+[INFO] Running org.apache.commons.compress.harmony.pack200.BHSDCodecTest
+[INFO] Tests run: 116, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.047 s -- in org.apache.commons.compress.harmony.pack200.BHSDCodecTest
+[INFO] Running org.apache.commons.compress.harmony.pack200.CodecEncodingTest
+[INFO] Tests run: 240, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.117 s -- in org.apache.commons.compress.harmony.pack200.CodecEncodingTest
+[INFO] Running org.apache.commons.compress.harmony.pack200.CodecTest
+[INFO] Tests run: 287, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.094 s -- in org.apache.commons.compress.harmony.pack200.CodecTest
+[INFO] Running org.apache.commons.compress.harmony.pack200.Compress626Test
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in org.apache.commons.compress.harmony.pack200.Compress626Test
+[INFO] Running org.apache.commons.compress.harmony.pack200.Compress628Test
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.apache.commons.compress.harmony.pack200.Compress628Test
+[INFO] Running org.apache.commons.compress.harmony.pack200.NewAttributeBandsTest
+[INFO] Tests run: 46, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in org.apache.commons.compress.harmony.pack200.NewAttributeBandsTest
+[INFO] Running org.apache.commons.compress.harmony.pack200.PackingOptionsTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.885 s -- in org.apache.commons.compress.harmony.pack200.PackingOptionsTest
+[INFO] Running org.apache.commons.compress.harmony.pack200.PopulationCodecTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.081 s -- in org.apache.commons.compress.harmony.pack200.PopulationCodecTest
+[INFO] Running org.apache.commons.compress.harmony.pack200.RunCodecTest
+[WARNING] Tests run: 12, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 0.008 s -- in org.apache.commons.compress.harmony.pack200.RunCodecTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.ArchiveTest
+[INFO] Tests run: 31, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.651 s -- in org.apache.commons.compress.harmony.unpack200.ArchiveTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.AttributeLayoutMapTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.harmony.unpack200.AttributeLayoutMapTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.AttributeLayoutTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in org.apache.commons.compress.harmony.unpack200.AttributeLayoutTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.BandSetTest
+[WARNING] Tests run: 6, Failures: 0, Errors: 0, Skipped: 5, Time elapsed: 0.001 s -- in org.apache.commons.compress.harmony.unpack200.BandSetTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.BcBandsTest
+[WARNING] Tests run: 25, Failures: 0, Errors: 0, Skipped: 4, Time elapsed: 0.011 s -- in org.apache.commons.compress.harmony.unpack200.BcBandsTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.bytecode.ByteCodeTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.harmony.unpack200.bytecode.ByteCodeTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.bytecode.ClassFileEntryTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.apache.commons.compress.harmony.unpack200.bytecode.ClassFileEntryTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.bytecode.ConstantPoolTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.apache.commons.compress.harmony.unpack200.bytecode.ConstantPoolTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.ClassBandsTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.apache.commons.compress.harmony.unpack200.ClassBandsTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.CodeAttributeTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.harmony.unpack200.CodeAttributeTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.Codec_decodeInts_OutOfMemoryErrorTest
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0 s -- in org.apache.commons.compress.harmony.unpack200.Codec_decodeInts_OutOfMemoryErrorTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.CPUTF8Test
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.harmony.unpack200.CPUTF8Test
+[INFO] Running org.apache.commons.compress.harmony.unpack200.ICTupleTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in org.apache.commons.compress.harmony.unpack200.ICTupleTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.NewAttributeBandsTest
+[INFO] Tests run: 44, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in org.apache.commons.compress.harmony.unpack200.NewAttributeBandsTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.SegmentConstantPoolArrayCacheTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.harmony.unpack200.SegmentConstantPoolArrayCacheTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.SegmentConstantPoolTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.apache.commons.compress.harmony.unpack200.SegmentConstantPoolTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.SegmentOptionsTest
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in org.apache.commons.compress.harmony.unpack200.SegmentOptionsTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.SegmentTest
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.070 s -- in org.apache.commons.compress.harmony.unpack200.SegmentTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.SegmentUtilsTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in org.apache.commons.compress.harmony.unpack200.SegmentUtilsTest
+[INFO] Running org.apache.commons.compress.IOMethodsTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.050 s -- in org.apache.commons.compress.IOMethodsTest
+[INFO] Running org.apache.commons.compress.java.util.jar.Pack200Test
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0 s -- in org.apache.commons.compress.java.util.jar.Pack200Test
+[INFO] Running org.apache.commons.compress.MemoryLimitExceptionTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.apache.commons.compress.MemoryLimitExceptionTest
+[INFO] Running org.apache.commons.compress.utils.BitInputStreamTest
+[INFO] Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in org.apache.commons.compress.utils.BitInputStreamTest
+[INFO] Running org.apache.commons.compress.utils.BoundedSeekableByteChannelInputStreamTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in org.apache.commons.compress.utils.BoundedSeekableByteChannelInputStreamTest
+[INFO] Running org.apache.commons.compress.utils.ByteUtilsTest
+[INFO] Tests run: 26, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in org.apache.commons.compress.utils.ByteUtilsTest
+[INFO] Running org.apache.commons.compress.utils.CharsetNamesTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in org.apache.commons.compress.utils.CharsetNamesTest
+[INFO] Running org.apache.commons.compress.utils.CharsetsTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in org.apache.commons.compress.utils.CharsetsTest
+[INFO] Running org.apache.commons.compress.utils.ChecksumCalculatingInputStreamTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in org.apache.commons.compress.utils.ChecksumCalculatingInputStreamTest
+[INFO] Running org.apache.commons.compress.utils.ChecksumVerifyingInputStreamTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.utils.ChecksumVerifyingInputStreamTest
+[INFO] Running org.apache.commons.compress.utils.CountingStreamTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in org.apache.commons.compress.utils.CountingStreamTest
+[INFO] Running org.apache.commons.compress.utils.ExactMathTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.utils.ExactMathTest
+[INFO] Running org.apache.commons.compress.utils.FileNameUtilsTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.081 s -- in org.apache.commons.compress.utils.FileNameUtilsTest
+[INFO] Running org.apache.commons.compress.utils.FixedLengthBlockOutputStreamTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.049 s -- in org.apache.commons.compress.utils.FixedLengthBlockOutputStreamTest
+[INFO] Running org.apache.commons.compress.utils.IOUtilsTest
+[INFO] Tests run: 19, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in org.apache.commons.compress.utils.IOUtilsTest
+[INFO] Running org.apache.commons.compress.utils.MultiReadOnlySeekableByteChannelTest
+[WARNING] Tests run: 19, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.092 s -- in org.apache.commons.compress.utils.MultiReadOnlySeekableByteChannelTest
+[INFO] Running org.apache.commons.compress.utils.OsgiUtilsTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.utils.OsgiUtilsTest
+[INFO] Running org.apache.commons.compress.utils.ParsingUtilsTest
+[INFO] Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in org.apache.commons.compress.utils.ParsingUtilsTest
+[INFO] Running org.apache.commons.compress.utils.SeekableInMemoryByteChannelTest
+[WARNING] Tests run: 27, Failures: 0, Errors: 0, Skipped: 3, Time elapsed: 0.007 s -- in org.apache.commons.compress.utils.SeekableInMemoryByteChannelTest
+[INFO] Running org.apache.commons.compress.utils.ServiceLoaderIteratorTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in org.apache.commons.compress.utils.ServiceLoaderIteratorTest
+[INFO] Running org.apache.commons.compress.utils.SetsTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.utils.SetsTest
+[INFO] Running org.apache.commons.compress.utils.SkipShieldingInputStreamTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in org.apache.commons.compress.utils.SkipShieldingInputStreamTest
+[INFO] Running org.apache.commons.compress.utils.TimeUtilsTest
+[INFO] Tests run: 101, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.113 s -- in org.apache.commons.compress.utils.TimeUtilsTest
+[INFO] Running org.apache.commons.compress.utils.ZipSplitReadOnlySeekableByteChannelTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.098 s -- in org.apache.commons.compress.utils.ZipSplitReadOnlySeekableByteChannelTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[WARNING] Tests run: 4132, Failures: 0, Errors: 0, Skipped: 30
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  05:00 min
+[INFO] Finished at: 2026-11-17T20:50:45Z
+[INFO] ------------------------------------------------------------------------
