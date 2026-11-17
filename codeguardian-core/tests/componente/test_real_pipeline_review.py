@@ -84,7 +84,237 @@ def test_production_apply_maven_check_and_undo_restores_original(monkeypatch, tm
     ))
     evidence = verifier.run(repo, result_file, tmp_path / "verify.json", tmp_path / "maven.log")
     assert evidence["source_restored_byte_for_byte"]
-    assert evidence["status"] == ("COMPILED" if maven_exit == 0 else "COMPILE_FAILED")
+    assert evidence["status"] == ("COMPILED" if maven_exit == 0 else "PARTIAL_FAILURE")
+    assert evidence["single_suggestion_status"] == (
+        "COMPILED" if maven_exit == 0 else "COMPILE_FAILED"
+    )
+    assert evidence["summary"]["attempted_count"] == 1
+    assert evidence["summary"]["compiled_count"] == int(maven_exit == 0)
+    assert len(evidence["verifications"]) == 1
     assert "return 3" in evidence["unified_diff"]
     assert path.read_text(encoding="utf-8") == original
     assert (tmp_path / "verify.json").is_file()
+
+
+def prepared_suggestions(tmp_path, count=3):
+    repo = tmp_path / "apache"
+    repo.mkdir()
+    path = repo / "Example.java"
+    lines = [
+        "class Example {\r\n",
+        "    int first() { return 1 + 2; }\r\n",
+        "    int second() { return 2 + 3; }\r\n",
+        "    int third() { return 3 + 4; }\r\n",
+        "}\r\n",
+    ]
+    original = "".join(lines).encode("utf-8")
+    path.write_bytes(original)
+    suggestions = []
+    for index in range(count):
+        line_number = index + 2
+        old = lines[line_number - 1].rstrip("\r\n")
+        new = old.replace(" + ", " * ")
+        suggestions.append({
+            "id": f"sonar-proposal-{index}",
+            "source": "sonarqube",
+            "sonar_key": f"real-issue-{index}",
+            "file": "Example.java",
+            "line": line_number,
+            "original_start_line": line_number,
+            "original_end_line": line_number,
+            "original_code": old,
+            "proposed_code": new,
+            "required_imports": [],
+        })
+    results_file = tmp_path / "codeguardian-results.json"
+    results_file.write_text(json.dumps({
+        "project_key": "fixture-only",
+        "suggestions": suggestions,
+    }), encoding="utf-8")
+    return repo, path, original, results_file, suggestions
+
+
+def test_all_suggestions_verified_independently_with_failure_isolation(monkeypatch, tmp_path):
+    verifier = imported_verifier()
+    repo, path, original, results_file, suggestions = prepared_suggestions(tmp_path)
+    seen = []
+    codes = [0, 1, 0]
+
+    def compile_once(*args, **kwargs):
+        index = len(seen)
+        patched = path.read_bytes()
+        assert patched != original
+        assert patched.count(b" * ") == 1
+        assert f"int {['first', 'second', 'third'][index]}()".encode() in patched
+        assert kwargs["cwd"] == repo
+        assert args[0][-1] == "test-compile"
+        seen.append(kwargs)
+        return SimpleNamespace(returncode=codes[index], stdout=f"Build {index}")
+
+    monkeypatch.setattr(verifier.subprocess, "run", compile_once)
+    output = tmp_path / "verify.json"
+    evidence = verifier.run(repo, results_file, output, tmp_path / "maven.log")
+
+    assert len(seen) == len(suggestions)
+    assert evidence["status"] == "PARTIAL_FAILURE"
+    assert evidence["summary"] == {
+        "accepted_count": 3, "attempted_count": 3, "compiled_count": 2,
+        "failed_count": 1, "not_attempted_count": 0,
+        "status_counts": {"COMPILED": 2, "COMPILE_FAILED": 1},
+        "maven_invocation_count": 3, "restored_count": 3,
+    }
+    assert [item["status"] for item in evidence["verifications"]] == [
+        "COMPILED", "COMPILE_FAILED", "COMPILED",
+    ]
+    assert [item["maven_log"] for item in evidence["verifications"]] == [
+        "maven.log", "maven-002.log", "maven-003.log",
+    ]
+    for index, entry in enumerate(evidence["verifications"]):
+        assert entry["suggestion_id"] == suggestions[index]["id"]
+        assert entry["sha256_before"] == entry["sha256_after_undo"]
+        assert entry["sha256_patched"] != entry["sha256_before"]
+        assert entry["source_restored_byte_for_byte"] is True
+        assert entry["undo_result"]["applied"] == 1
+        assert "@@" in entry["unified_diff"]
+        assert (tmp_path / entry["maven_log"]).read_text() == f"Build {index}"
+    assert path.read_bytes() == original
+    assert json.loads(output.read_text())["summary"] == evidence["summary"]
+
+
+def test_invalid_and_unapplicable_suggestions_do_not_block_later_compilation(monkeypatch, tmp_path):
+    verifier = imported_verifier()
+    repo, path, original, results_file, suggestions = prepared_suggestions(tmp_path, 1)
+    bad_path = {**suggestions[0], "id": "outside", "file": "../outside.java"}
+    mismatched = {**suggestions[0], "id": "stale",
+                  "original_code": "int notPresent() { return 42; }"}
+    results_file.write_text(json.dumps({"suggestions": [
+        bad_path, mismatched, suggestions[0],
+    ]}), encoding="utf-8")
+    compiled = []
+
+    def compile_once(*args, **kwargs):
+        compiled.append(path.read_bytes())
+        return SimpleNamespace(returncode=0, stdout="BUILD SUCCESS")
+
+    monkeypatch.setattr(verifier.subprocess, "run", compile_once)
+    evidence = verifier.run(repo, results_file, tmp_path / "verify.json", tmp_path / "maven.log")
+    assert [item["status"] for item in evidence["verifications"]] == [
+        "INVALID_SUGGESTION", "APPLY_FAILED", "COMPILED",
+    ]
+    assert evidence["status"] == "PARTIAL_FAILURE"
+    assert evidence["summary"]["maven_invocation_count"] == 1
+    assert evidence["summary"]["compiled_count"] == 1
+    assert len(compiled) == 1
+    assert path.read_bytes() == original
+
+
+def test_max_suggestions_limits_attempts_and_marks_remaining(monkeypatch, tmp_path):
+    verifier = imported_verifier()
+    repo, path, original, results_file, _ = prepared_suggestions(tmp_path)
+    compiled = []
+    monkeypatch.setattr(verifier.subprocess, "run", lambda *a, **k: (
+        compiled.append(path.read_bytes()) or
+        SimpleNamespace(returncode=0, stdout="BUILD SUCCESS")
+    ))
+    evidence = verifier.run(repo, results_file, tmp_path / "verify.json",
+                            tmp_path / "maven.log", max_suggestions=2)
+    assert evidence["summary"]["attempted_count"] == 2
+    assert evidence["summary"]["not_attempted_count"] == 1
+    assert len(compiled) == 2
+    assert evidence["all_suggestions_verified"] is False
+    assert path.read_bytes() == original
+    with pytest.raises(ValueError, match="max_suggestions"):
+        verifier.run(repo, results_file, tmp_path / "verify.json",
+                     tmp_path / "maven.log", max_suggestions=-2)
+
+
+@pytest.mark.parametrize("failure", ["timeout", "missing_maven"])
+def test_compiler_exceptions_record_failure_and_undo(monkeypatch, tmp_path, failure):
+    verifier = imported_verifier()
+    repo, path, original, results_file, _ = prepared_suggestions(tmp_path, 1)
+
+    def failing_compile(*args, **kwargs):
+        if failure == "timeout":
+            raise verifier.subprocess.TimeoutExpired(args[0], 420, output=b"timeout log")
+        raise FileNotFoundError("mvn")
+
+    monkeypatch.setattr(verifier.subprocess, "run", failing_compile)
+    evidence = verifier.run(repo, results_file, tmp_path / "verify.json", tmp_path / "maven.log")
+    assert evidence["status"] == "PARTIAL_FAILURE"
+    assert evidence["single_suggestion_status"] == "COMPILE_FAILED"
+    assert evidence["summary"]["attempted_count"] == 1
+    assert evidence["verifications"][0]["maven_error"]
+    assert evidence["verifications"][0]["source_restored_byte_for_byte"] is True
+    assert (tmp_path / "maven.log").read_text()
+    assert path.read_bytes() == original
+
+
+def test_undo_failure_aborts_before_another_suggestion(monkeypatch, tmp_path):
+    verifier = imported_verifier()
+    repo, path, original, results_file, _ = prepared_suggestions(tmp_path)
+    original_cli = verifier._cli_operations()
+    monkeypatch.setattr(verifier, "_cli_operations", lambda: (
+        original_cli[0],
+        lambda *a, **k: {"applied": 0, "results": [{"message": "blocked"}]},
+    ))
+    compile_count = []
+    monkeypatch.setattr(verifier.subprocess, "run", lambda *a, **k: (
+        compile_count.append(1) or SimpleNamespace(returncode=0, stdout="ok")
+    ))
+    evidence = verifier.run(repo, results_file, tmp_path / "verify.json", tmp_path / "maven.log")
+    assert evidence["status"] == "PARTIAL_FAILURE"
+    assert evidence["aborted_due_to_restoration_failure"] is True
+    assert evidence["upstream_modified_permanently"] is True
+    assert evidence["summary"]["attempted_count"] == 1
+    assert evidence["summary"]["not_attempted_count"] == 2
+    assert evidence["verifications"][0]["status"] == "RESTORE_FAILED"
+    assert path.read_bytes() != original
+    assert len(compile_count) == 1
+    # The test fixture itself must be cleaned through the production undo API.
+    assert original_cli[1]([json.loads(results_file.read_text())["suggestions"][0]],
+                           repo)["applied"] == 1
+    assert path.read_bytes() == original
+
+
+def test_apply_exception_after_transaction_is_undone_and_next_attempt_runs(monkeypatch, tmp_path):
+    verifier = imported_verifier()
+    repo, path, original, results_file, _ = prepared_suggestions(tmp_path, 2)
+    production_apply, production_undo = verifier._cli_operations()
+    calls = []
+
+    def unexpected_apply(suggestions, repo_root, context):
+        outcome = production_apply(suggestions, repo_root, context)
+        if not calls:
+            calls.append("interrupted")
+            raise RuntimeError("unexpected verifier interruption after applying")
+        return outcome
+
+    monkeypatch.setattr(verifier, "_cli_operations",
+                        lambda: (unexpected_apply, production_undo))
+    monkeypatch.setattr(verifier.subprocess, "run",
+                        lambda *args, **kwargs: SimpleNamespace(
+                            returncode=0, stdout="BUILD SUCCESS"))
+    evidence = verifier.run(repo, results_file, tmp_path / "verify.json", tmp_path / "maven.log")
+
+    assert evidence["status"] == "PARTIAL_FAILURE"
+    assert [item["status"] for item in evidence["verifications"]] == [
+        "VERIFICATION_ERROR", "COMPILED",
+    ]
+    assert evidence["verifications"][0]["undo_result"]["applied"] == 1
+    assert evidence["summary"]["maven_invocation_count"] == 1
+    assert evidence["source_restored_byte_for_byte"] is True
+    assert path.read_bytes() == original
+
+
+def test_no_validated_suggestions_is_durable_without_maven(tmp_path):
+    verifier = imported_verifier()
+    repo = tmp_path / "apache"
+    repo.mkdir()
+    results_file = tmp_path / "results.json"
+    results_file.write_text('{"suggestions": []}', encoding="utf-8")
+    output = tmp_path / "verify.json"
+    evidence = verifier.run(repo, results_file, output, tmp_path / "maven.log")
+    assert evidence["status"] == "NO_VALIDATED_PROPOSAL"
+    assert evidence["summary"]["accepted_count"] == 0
+    assert evidence["summary"]["maven_invocation_count"] == 0
+    assert json.loads(output.read_text(encoding="utf-8")) == evidence

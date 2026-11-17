@@ -2,6 +2,43 @@
 
 Este circuito permite analizar **Apache Commons Compress 1.28.0** en una instancia local de Jenkins sin cuenta de Bitbucket y sin publicar comentarios en un repositorio. El job descarga la etiqueta oficial, comprueba el commit `852d9c23b94127feafc1649d9c7f13d4df338845`, compila el proyecto Maven, ejecuta una exploración **real** de SonarQube y espera la finalización de su Compute Engine. A continuación exporta las respuestas completas de incidencias no resueltas y prepara un JSON de incidencias Java para **CodeGuardian real** con `--sonar-json` y Ollama. Las propuestas que aparecen en el informe son las que pasan las validaciones del agente.
 
+## Revisión progresiva de todas las incidencias (versión posterior al build #5)
+
+El build #5 fue deliberadamente limitado a **una incidencia** para demostrar
+de extremo a extremo la detección, inferencia, parche, compilación y reversión.
+**Esa limitación se ha eliminado**: `MAX_ISSUES=0` (valor predeterminado)
+incluye *todas* las incidencias Java de producción con línea y clave reales.
+Para el análisis histórico se identificaron **398 incidencias y 16 reglas**.
+El selector no se restringe a las primeras reglas: prioriza hallazgos con
+correcciones puntuales y recorre el resto, sin falsificar ni reescribir la
+información original de SonarQube.
+
+El orquestador `scripts/review_real_sonar_many.py` llama a CodeGuardian en
+procesos aislados por incidencia, valida el resultado contra la clave original,
+registra tanto las revisiones sin propuesta como los fallos y persiste un
+checkpoint duradero. Así, una respuesta inválida o un timeout de Ollama no
+cancela toda la cola; el siguiente build puede retomar revisiones ya terminadas
+sin repetir inferencias para el mismo commit, issue y configuración de modelo.
+El presupuesto predeterminado es `REVIEW_SECONDS=2100` por build (35 minutos),
+**no un máximo artificial de incidencias**. Se puede ajustar desde Jenkins
+o con `run --review-seconds N`; los hallazgos aún pendientes se identifican
+explícitamente en `review-summary.json` y `review-progress.json`. La opción
+`--max-issues N` acota voluntariamente la cola si es necesario.
+
+Las propuestas realmente aceptadas se registran en `codeguardian-results.json`
+y `codeguardian-report.html`. Después, `verify_patch.py` intenta **cada parche
+por separado**, usa el CLI de aplicación real de CodeGuardian, ejecuta Maven
+`-DskipTests test-compile`, guarda un log y comprueba que deshacer el parche
+restaura el archivo byte a byte. Un parche que falla la compilación se cuenta
+como fallo y no se presenta como corrección compilada. Una restauración insegura
+aborta las comprobaciones posteriores. La cantidad de issues seleccionados
+**no equivale** a la cantidad revisada por IA, aceptada ni compilada.
+
+Esta mejora **no altera el análisis histórico ni las evidencias del build #5**;
+los nuevos recuentos solo deben citarse desde un build posterior real que haya
+concluido y cuyos JSON estén archivados. La prueba sigue siendo local y no
+ejecuta tests JUnit ni verifica equivalencia semántica formal.
+
 ## Componentes y requisitos
 
 El Jenkinsfile preparado para un trabajo **Pipeline** se encuentra en [Jenkinsfile](Jenkinsfile). Se usa como definición en línea mediante la API REST de Jenkins; no requiere Jenkinsfile en el checkout de Apache.
@@ -29,7 +66,7 @@ Si el contenedor tiene otro nombre, sustituye `cg-real-jenkins`. `sync-agent` cr
 
 `setup` pide el usuario y token de API de Jenkins si no están disponibles las variables `JENKINS_USER` y `JENKINS_API_TOKEN`. También admite la contraseña inicial de administrador para una instancia local recién creada. El secreto se lee oculto por consola, se usa únicamente para la solicitud REST y no queda guardado en el repositorio ni en la definición del job. Si el trabajo ya existe, actualiza su definición.
 
-`run` inicia el pipeline real, espera su resultado y descarga las evidencias archivadas. Admite `--ollama-base-url`, `--ollama-model`, `--max-issues` y `--sonar-project-key`. Por defecto se **revisa una única incidencia real** seleccionada de las 398 exportadas, para limitar la carga de inferencia CPU. `--max-issues` aumenta expresamente el máximo de selección y de revisión, con mayor coste de inferencia y riesgo de timeout. Para enviar el trabajo sin esperar a que termine:
+`run` inicia el pipeline real, espera su resultado y descarga las evidencias archivadas. Admite `--ollama-base-url`, `--ollama-model`, `--max-issues`, `--review-seconds` y `--sonar-project-key`. Por defecto se ponen **todas las incidencias elegibles en cola**; el modelo procesa tantas como admita el presupuesto temporal y la ejecución siguiente puede continuar con el checkpoint. Para enviar el trabajo sin esperar a que termine:
 
 ```powershell
 python scripts/local_e2e_pipeline.py run --no-wait
@@ -54,6 +91,9 @@ Cada ejecución archiva bajo **Jenkins → Job → Build → Artifacts → evide
 | `codeguardian-report.html` | Informe de diferencias antes/después generado por CodeGuardian |
 | `model-patch-verification.json` | Aplicación temporal, diff, resultado `test-compile`, undo y hashes SHA-256 de la fuente |
 | `model-patch-maven.log` | Salida real de Maven al compilar el parche; **no** es una ejecución de JUnit |
+| `model-patch-maven-002.log`, etc. | Salida Maven de los siguientes parches, cada uno con aplicación y undo independientes |
+| `review-summary.json` | Recuento real de incidencias procesadas, con/sin propuesta, fallos y pendientes |
+| `review-progress.json` | Estado por clave Sonar, número de intentos, errores y avance del análisis |
 | `provenance.json` | Commit, project key, analysis ID, número del build, incidencias Sonar totales/exportadas y propuestas |
 
 `run` y `collect` descargan los artefactos al directorio `docs/realworld-demo/local-e2e/runs/<job>-<número>` y generan `jenkins-build-api.json` con los campos observados del registro de Jenkins. Para abrirlos directamente:

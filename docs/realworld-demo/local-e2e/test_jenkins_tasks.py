@@ -91,7 +91,11 @@ class EvidenceContracts(unittest.TestCase):
         self.assertIsNotNone(script)
         self.assertIn("withCredentials", script.text)
         self.assertIn("sonar-maven-plugin", script.text)
-        self.assertIn("--sonar-json", script.text)
+        self.assertIn("review_real_sonar_many.py", script.text)
+        self.assertIn('MAX_ISSUES', script.text)
+        self.assertIn('REVIEW_SECONDS', script.text)
+        self.assertIn('review-progress.json', script.text)
+        self.assertIn('verify_patch.py', script.text)
         self.assertIn("sonar_real_export.py", script.text)
         with tempfile.TemporaryDirectory() as temp:
             archive = Path(temp) / "agent.zip"
@@ -101,6 +105,8 @@ class EvidenceContracts(unittest.TestCase):
                 self.assertIn("codeguardian-core/codeguardian/runtime.py", bundle.namelist())
                 self.assertIn("local_e2e/jenkins_tasks.py", bundle.namelist())
                 self.assertIn("local_e2e/sonar_real_export.py", bundle.namelist())
+                self.assertIn("local_e2e/review_real_sonar_many.py", bundle.namelist())
+                self.assertIn("local_e2e/verify_patch.py", bundle.namelist())
 
 
 if __name__ == "__main__":

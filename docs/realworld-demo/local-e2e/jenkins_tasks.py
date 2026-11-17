@@ -72,6 +72,7 @@ def provenance(args: argparse.Namespace) -> None:
     ce = load_json(evidence / "sonar-ce-task.json")
     sonar = load_json(evidence / "sonar-issues.json")
     selected = load_json(evidence / "sonar-review-selection.json")
+    review = load_json(evidence / "review-summary.json")
     agent = load_json(evidence / "codeguardian-results.json")
     patch = load_json(evidence / "model-patch-verification.json")
     try:
@@ -102,9 +103,13 @@ def provenance(args: argparse.Namespace) -> None:
             },
             "sonarqube_unresolved_issues": sonar.get("export_metadata", {}).get("api_total"),
             "sonarqube_java_issues_exported": sonar.get("export_metadata", {}).get("exported_count"),
-            "sonarqube_original_issue_keys_reviewed": [
+            # Selection is a queue, not proof that the LLM processed all entries.
+            "sonarqube_original_issue_keys_queued": [
                 item.get("key") for item in selected.get("issues", [])
             ],
+            "sonarqube_review_queue_count": len(selected.get("issues", [])),
+            "sonarqube_original_issue_keys_reviewed": review.get("attempted_sonar_keys", []),
+            "llm_review_summary": review,
             "sonarqube_api_page_count": sonar.get("export_metadata", {}).get("page_count"),
             "codeguardian_results_present": bool(agent),
             "codeguardian_validated_suggestions": agent.get("summary", {}).get("total_suggestions"),
@@ -113,6 +118,7 @@ def provenance(args: argparse.Namespace) -> None:
                 "maven_build_success": patch.get("maven_build_success"),
                 "source_restored_byte_for_byte": patch.get("source_restored_byte_for_byte"),
                 "tests_executed": patch.get("tests_executed", False),
+                "summary": patch.get("summary", {}),
             },
             "provenance": {
                 "findings": "actual SonarQube /api/issues/search export after CE SUCCESS",

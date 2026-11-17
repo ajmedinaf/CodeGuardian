@@ -5,14 +5,15 @@ pipeline {
     options {
         skipDefaultCheckout()
         disableConcurrentBuilds()
-        timeout(time: 50, unit: 'MINUTES')
+        timeout(time: 120, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '15', artifactNumToKeepStr: '15'))
     }
     parameters {
         string(name: 'OLLAMA_MODEL', defaultValue: 'qwen2.5-coder:3b', description: 'Installed model on the Docker host')
         string(name: 'OLLAMA_BASE_URL', defaultValue: 'http://host.docker.internal:11435', description: 'Isolated CPU Ollama endpoint from Jenkins container')
         string(name: 'SONAR_PROJECT_KEY', defaultValue: 'codeguardian_commons_compress_local_e2e', description: 'Stable SonarQube project key')
-        string(name: 'MAX_ISSUES', defaultValue: '1', description: 'Maximum Sonar issues sent to the model (resource bound)')
+        string(name: 'MAX_ISSUES', defaultValue: '0', description: 'Number of real issues to consider; 0 means ALL eligible issues')
+        string(name: 'REVIEW_SECONDS', defaultValue: '2100', description: 'Maximum model inference time per Jenkins run; subsequent runs resume the checkpoint')
     }
     environment {
         APACHE_UPSTREAM = 'https://github.com/apache/commons-compress.git'
@@ -21,6 +22,8 @@ pipeline {
         // Both containers share the isolated cg-real-net Docker network.
         SONARQUBE_HOST_URL = 'http://cg-real-sonarqube:9000'
         AGENT_BUNDLE = '/var/jenkins_home/codeguardian-local-e2e/agent.zip'
+        REVIEW_CHECKPOINT = '/var/jenkins_home/codeguardian-local-e2e/review-progress.json'
+        BATCH_CACHE_PATH = '/var/jenkins_home/codeguardian-local-e2e/review-batch-cache.json'
         CODEGUARDIAN_LLM_PROVIDER = 'ollama'
         OLLAMA_TIMEOUT_SECONDS = '180'
         OLLAMA_NUM_CTX = '3072'
@@ -96,33 +99,40 @@ python3 agent/local_e2e/sonar_real_export.py \
   --suffix .java \
   --checkout-commit "$APACHE_COMMIT" \
   --output evidence/sonar-issues.json
-# Choose a genuinely detected, concise Java issue for a bounded local
-# model review. Preserve the unfiltered original 501 issues and 398 Java
-# findings in the other archived evidence files; this file is a subset.
+# Order ALL line-addressable, original Sonar API findings, giving the most
+# actionable rules priority; max=0 selects all without fabricating fixes.
+# This is a review QUEUE, not evidence that the LLM already processed them.
 python3 agent/local_e2e/select_real_sonar_review.py \
   --input evidence/sonar-issues.json \
   --output evidence/sonar-review-selection.json \
-  --rules java:S9354,java:S3984,java:S1656 \
   --max "$MAX_ISSUES"
 '''
                 }
             }
         }
-        stage('CodeGuardian Ollama proposals and validation') {
+        stage('Progressive real CodeGuardian AI review with durable checkpoint') {
             steps {
                 dir('apache') {
                     sh '''#!/bin/bash
 set -euo pipefail
 export OLLAMA_MODEL="$OLLAMA_MODEL"
 export OLLAMA_BASE_URL="$OLLAMA_BASE_URL"
-export CODEGUARDIAN_MAX_ISSUES="$MAX_ISSUES"
 python3 -m venv "$WORKSPACE/agent-venv"
 "$WORKSPACE/agent-venv/bin/python" -m pip -q install -r "$WORKSPACE/agent/codeguardian-core/requirements.txt"
-"$WORKSPACE/agent-venv/bin/python" "$WORKSPACE/agent/codeguardian-core/agent.py" \
-  --sonar-json "$WORKSPACE/evidence/sonar-review-selection.json" \
+"$WORKSPACE/agent-venv/bin/python" "$WORKSPACE/agent/local_e2e/review_real_sonar_many.py" \
+  --input "$WORKSPACE/evidence/sonar-review-selection.json" \
+  --repo "$WORKSPACE/apache" \
+  --agent "$WORKSPACE/agent/codeguardian-core/agent.py" \
   --project-key "$SONAR_PROJECT_KEY" \
-  --preview-output "$WORKSPACE/evidence/codeguardian-results.json" \
-  --preview-html "$WORKSPACE/evidence/codeguardian-report.html"
+  --output "$WORKSPACE/evidence/codeguardian-results.json" \
+  --html "$WORKSPACE/evidence/codeguardian-report.html" \
+  --progress "$REVIEW_CHECKPOINT" \
+  --summary "$WORKSPACE/evidence/review-summary.json" \
+  --limit-seconds "$REVIEW_SECONDS" \
+  --issue-timeout-seconds 215 \
+  --max-attempts 3 \
+  --retry-failed
+cp "$REVIEW_CHECKPOINT" "$WORKSPACE/evidence/review-progress.json"
 '''
                 }
             }

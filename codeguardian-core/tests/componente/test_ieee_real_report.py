@@ -40,3 +40,37 @@ def test_render_layout_only_with_fake_unit_test_data(tmp_path):
         text = '\n'.join(page.get_text() for page in doc)
         assert 'FAKE-UNIT-TEST-ONLY' in text
         assert 'Unit-test data, not a real issue' in text
+
+
+def test_progressive_paper_uses_attempted_not_queued_count(tmp_path):
+    """Synthetic layout fixture: queue size is NEVER evidence of LLM review."""
+    fixture(tmp_path)
+    (tmp_path / 'sonar-review-selection.json').write_text(json.dumps({
+        'issues': [{'key': f'FAKE-UNIT-{i}'} for i in range(20)],
+    }), encoding='utf-8')
+    (tmp_path / 'review-summary.json').write_text(json.dumps({
+        'attempted_count': 4,
+        'success_count': 3,
+        'failed_count': 1,
+        'remaining_count': 16,
+        'validated_suggestions_count': 2,
+    }), encoding='utf-8')
+    (tmp_path / 'model-patch-verification.json').write_text(json.dumps({
+        'status': 'PARTIAL_FAILURE',
+        'source_restored_byte_for_byte': True,
+        'summary': {
+            'attempted_count': 2,
+            'compiled_count': 1,
+            'failed_count': 1,
+            'not_attempted_count': 0,
+        },
+    }), encoding='utf-8')
+    result = build_paper(tmp_path, tmp_path / 'unit-test-progression.pdf')
+    fitz = pytest.importorskip('fitz')
+    with fitz.open(result) as document:
+        content = '\n'.join(page.get_text() for page in document)
+    assert 'LLM review queue: 20' in content
+    assert 'LLM-reviewed issues: 4' in content
+    assert 'including 3 successfully analyzed' in content.replace('\n', ' ')
+    assert '16 remained unprocessed' in content.replace('\n', ' ')
+    assert 'Maven test-compile succeeded for 1' in content.replace('\n', ' ')

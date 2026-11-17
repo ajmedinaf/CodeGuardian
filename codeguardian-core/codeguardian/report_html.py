@@ -112,7 +112,7 @@ footer{border-top:1px solid #2e3a50;margin-top:46px;padding-top:22px;color:#8494
 <p class="lead">Resultado de propuestas revisadas contra el código fuente. Cada modificación debe evaluarse y aprobarse por una persona antes de incorporarla al repositorio.</p>
 </div><aside class="meta"><dl>__METADATA__</dl></aside></div>
 <section class="stats" aria-label="Resumen de análisis">__STATS__</section>
-<div class="workflow"><span>01 SonarQube</span><i>→</i><span>02 Contexto</span><i>→</i><span>03 OpenAI</span><i>→</i><span>04 Validación</span><i>→</i><span>05 Revisión humana</span></div>
+<div class="workflow"><span>01 SonarQube</span><i>→</i><span>02 Contexto</span><i>→</i><span>03 Modelo LLM</span><i>→</i><span>04 Validación</span><i>→</i><span>05 Revisión humana</span></div>
 <section><div class="heading"><h2>Sugerencias verificables</h2>
 <div class="filters" aria-label="Filtrar propuestas">
 <button type="button" data-filter="all" class="active">Todas</button>

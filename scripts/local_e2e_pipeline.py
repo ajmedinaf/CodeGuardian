@@ -52,6 +52,7 @@ def make_bundle(output: Path) -> tuple[str, int]:
         JOB_DIR / "verify_patch.py",
         ROOT / "scripts" / "sonar_real_export.py",
         ROOT / "scripts" / "select_real_sonar_review.py",
+        ROOT / "scripts" / "review_real_sonar_many.py",
     ]
     files.extend(sorted((core / "codeguardian").rglob("*.py")))
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as bundle:
@@ -66,6 +67,8 @@ def make_bundle(output: Path) -> tuple[str, int]:
                 destination = "local_e2e/sonar_real_export.py"
             elif source == ROOT / "scripts" / "select_real_sonar_review.py":
                 destination = "local_e2e/select_real_sonar_review.py"
+            elif source == ROOT / "scripts" / "review_real_sonar_many.py":
+                destination = "local_e2e/review_real_sonar_many.py"
             else:
                 destination = source.relative_to(ROOT).as_posix()
             bundle.write(source, destination)
@@ -169,7 +172,8 @@ def job_xml() -> bytes:
         "OLLAMA_MODEL": "qwen2.5-coder:3b",
         "OLLAMA_BASE_URL": "http://host.docker.internal:11435",
         "SONAR_PROJECT_KEY": "codeguardian_commons_compress_local_e2e",
-        "MAX_ISSUES": "1",
+        "MAX_ISSUES": "0",
+        "REVIEW_SECONDS": "2100",
     }
     parameter_xml = "".join(
         "<hudson.model.StringParameterDefinition>"
@@ -237,6 +241,7 @@ def run(args: argparse.Namespace) -> None:
         "OLLAMA_BASE_URL": args.ollama_base_url,
         "SONAR_PROJECT_KEY": args.sonar_project_key,
         "MAX_ISSUES": str(args.max_issues),
+        "REVIEW_SECONDS": str(args.review_seconds),
     }
     _, headers = client.request(
         "POST",
@@ -338,6 +343,7 @@ def doctor(args: argparse.Namespace) -> None:
             assert "codeguardian-core/agent.py" in names
             assert "local_e2e/jenkins_tasks.py" in names
             assert "local_e2e/sonar_real_export.py" in names
+            assert "local_e2e/review_real_sonar_many.py" in names
     print("Jenkins inline Pipeline XML: valid")
     print("Agent ZIP: " + str(count) + " sources, SHA-256 " + digest)
     if args.docker:
@@ -361,7 +367,10 @@ def main() -> None:
     run_cmd.add_argument("--ollama-model", default="qwen2.5-coder:3b")
     run_cmd.add_argument("--ollama-base-url", default="http://host.docker.internal:11435")
     run_cmd.add_argument("--sonar-project-key", default="codeguardian_commons_compress_local_e2e")
-    run_cmd.add_argument("--max-issues", type=int, default=1)
+    run_cmd.add_argument("--max-issues", type=int, default=0,
+                         help="Max genuine Sonar issues in review queue (0=all)")
+    run_cmd.add_argument("--review-seconds", type=int, default=2100,
+                         help="Time budget for model review per Jenkins run; progress resumes")
     run_cmd.add_argument("--no-wait", action="store_false", dest="wait")
     run_cmd.add_argument("--timeout", type=int, default=3000)
     get = commands.add_parser("collect")
@@ -375,8 +384,10 @@ def main() -> None:
         elif args.command == "setup":
             setup(args)
         elif args.command == "run":
-            if args.max_issues < 1 or args.max_issues > 100:
-                parser.error("--max-issues must be 1..100")
+            if args.max_issues < 0:
+                parser.error("--max-issues must be >= 0 (0=all)")
+            if not 60 <= args.review_seconds <= 6500:
+                parser.error("--review-seconds must be 60..6500")
             run(args)
         else:
             collect(args)

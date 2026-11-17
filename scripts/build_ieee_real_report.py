@@ -250,6 +250,7 @@ def build_story(run: dict, maximum: int = 12) -> list:
     model = run["model"]
     patch = run.get("patch", {})
     reviewed = load(run["folder"] / "sonar-review-selection.json", required=False)
+    progressive = load(run["folder"] / "review-summary.json", required=False)
     meta = run["metadata"]
     prov = run["provenance"]
     info = sonar["export_metadata"]
@@ -325,7 +326,8 @@ def build_story(run: dict, maximum: int = 12) -> list:
         ("Sonar project", str(info.get("project_key", ""))),
         ("Sonar reported issues", str(info.get("api_total"))),
         ("Exported Java issues", str(len(findings))),
-        ("LLM-reviewed issue records", str(len(reviewed.get("issues", [])))),
+        ("LLM review queue", str(len(reviewed.get("issues", [])))),
+        ("LLM-reviewed issues", str(progressive.get("attempted_count", len(reviewed.get("issues", []))))),
         ("CodeGuardian proposals", str(len(accepted))),
     ]
     for name, value in facts:
@@ -396,21 +398,35 @@ def build_story(run: dict, maximum: int = 12) -> list:
                 str(len(findings) - maximum) + " original issues.", s["small"],
             ))
 
+    if progressive:
+        review_description = (
+            "All <b>" + str(len(reviewed.get("issues", []))) +
+            "</b> eligible real issues were queued for progressive review. "
+            "By the end of this Jenkins build, the model had attempted <b>" +
+            str(progressive.get("attempted_count", 0)) + "</b> issue(s), "
+            "including <b>" + str(progressive.get("success_count", 0)) +
+            "</b> successfully analyzed and <b>" +
+            str(progressive.get("failed_count", 0)) +
+            "</b> failed attempts; <b>" +
+            str(progressive.get("remaining_count", 0)) +
+            "</b> remained unprocessed. Completed reviews are checkpointed "
+            "and may be resumed in future builds. CodeGuardian accepted <b>" +
+            str(len(accepted)) + "</b> source-validated suggestions. "
+            "The number queued is not the number reviewed or corrected. "
+            "Model proposals alone do not prove semantic equivalence."
+        )
+    else:
+        review_description = (
+            "CodeGuardian returned <b>" + str(len(accepted)) +
+            "</b> reviewable suggestions. To bound inference cost, this historical "
+            "build deliberately selected <b>" + str(len(reviewed.get("issues", []))) +
+            "</b> issue(s) rather than reviewing all " + str(len(findings)) +
+            " findings. The full original SonarQube export is archived. "
+            "A source-applicable replacement does not prove semantic equivalence."
+        )
     story.extend([
         paragraph("<i>B. CodeGuardian correction proposals</i>", s["sub"]),
-        paragraph(
-            "CodeGuardian returned <b>" + str(len(accepted)) +
-            "</b> reviewable suggestions from this pipeline. To bound local "
-            "inference cost, the review deliberately selected <b>" +
-            str(len(reviewed.get("issues", []))) + "</b> "
-            "real Java issue(s) using a documented rule-priority filter "
-            "rather than reviewing all " + str(len(findings)) +
-            " findings. The full SonarQube export remains archived. "
-            "The difference between detected issues and suggested patches is expected: the "
-            "LLM and production validation may decline unsafe or unmatched edits. "
-            "A schema-valid replacement does not in itself prove semantic "
-            "equivalence.", s["body"],
-        ),
+        paragraph(review_description, s["body"]),
     ])
     if not accepted:
         story.append(paragraph(
@@ -449,11 +465,26 @@ def build_story(run: dict, maximum: int = 12) -> list:
             ))
 
     story.extend([
-        paragraph("<i>C. Compilation and reversible application of the model patch</i>", s["sub"]),
+        paragraph("<i>C. Compilation and reversible application of model patches</i>", s["sub"]),
     ])
     if patch:
         status = patch.get("status", "UNKNOWN")
-        if status == "COMPILED" and patch.get("maven_build_success") is True:
+        multi = patch.get("summary", {})
+        if multi:
+            story.append(paragraph(
+                "CodeGuardian attempted to apply and compile <b>" +
+                str(multi.get("attempted_count", 0)) + "</b> distinct accepted patches. "
+                "Maven <i>test-compile</i> succeeded for <b>" +
+                str(multi.get("compiled_count", 0)) + "</b>; <b>" +
+                str(multi.get("failed_count", 0)) + "</b> did not pass verification "
+                "and <b>" + str(multi.get("not_attempted_count", 0)) +
+                "</b> were not verified. Each patch was checked independently "
+                "and undone before the next attempt. Final restoration status: <b>" +
+                ("verified" if patch.get("source_restored_byte_for_byte") else "NOT verified") +
+                "</b>. This compiles Java source and tests but does not execute JUnit "
+                "or establish equivalent runtime behavior.", s["body"],
+            ))
+        elif status == "COMPILED" and patch.get("maven_build_success") is True:
             story.append(paragraph(
                 "The first accepted model proposal was temporarily applied "
                 "to the actual Maven checkout with CodeGuardian's production "
@@ -524,6 +555,7 @@ def build_story(run: dict, maximum: int = 12) -> list:
         "sonar-issues.json",
         "codeguardian-results.json",
         "sonar-review-selection.json",
+        "review-summary.json",
         "model-patch-verification.json",
         "provenance.json",
     ):
