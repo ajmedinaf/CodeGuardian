@@ -29,15 +29,64 @@ Las propuestas realmente aceptadas se registran en `codeguardian-results.json`
 y `codeguardian-report.html`. Después, `verify_patch.py` intenta **cada parche
 por separado**, usa el CLI de aplicación real de CodeGuardian, ejecuta Maven
 `-DskipTests test-compile`, guarda un log y comprueba que deshacer el parche
-restaura el archivo byte a byte. Un parche que falla la compilación se cuenta
-como fallo y no se presenta como corrección compilada. Una restauración insegura
+restaura el archivo byte a byte. En las ejecuciones actuales, Jenkins añade
+`--run-focused-tests`: si existe una clase JUnit correspondiente al archivo
+modificado, ejecuta `mvn -Dtest=NombreClaseTest test` y archiva un log separado.
+Un parche que compila pero falla JUnit se clasifica como `TEST_FAILED`, no como
+corrección verificada. Un parche sin pruebas correspondientes queda señalado
+explícitamente como **sin verificación funcional**. Una restauración insegura
 aborta las comprobaciones posteriores. La cantidad de issues seleccionados
 **no equivale** a la cantidad revisada por IA, aceptada ni compilada.
 
+Para recorrer progresivamente toda la cola sin lanzar manualmente cada build,
+se puede ejecutar el siguiente comando **en primer plano**, desde la raíz
+de CodeGuardian y con el Jenkins local ya preparado:
+
+```powershell
+$env:JENKINS_API_TOKEN = 'unused-local-jenkins-no-auth'
+.\.venv\Scripts\python.exe scripts\local_e2e_pipeline.py --jenkins-user showcase run-all --max-issues 0 --max-builds 8 --review-seconds 2100
+```
+
+`run-all` espera los resultados reales de cada build, descarga los artefactos
+de Jenkins y lanza el siguiente mientras queden incidencias elegibles. Se
+detiene al completar la cola, al alcanzar `--max-builds` o si dos builds
+seguidos no pueden procesar nuevas incidencias (`--stall-runs`). Los resultados
+`UNSTABLE` por parches que no compilan se conservan para revisión, pero un
+fallo de infraestructura o una restauración insegura detiene el proceso.
+El valor de `JENKINS_API_TOKEN` mostrado es solo el marcador del Jenkins
+**local sin autenticación**, nunca una credencial válida para una instancia
+expuesta. La inferencia CPU de centenares de incidencias puede requerir varias
+ejecuciones; en todo momento quedan diferenciadas las procesadas, pendientes
+y fallidas en los JSON de progreso.
+
 Esta mejora **no altera el análisis histórico ni las evidencias del build #5**;
 los nuevos recuentos solo deben citarse desde un build posterior real que haya
-concluido y cuyos JSON estén archivados. La prueba sigue siendo local y no
-ejecuta tests JUnit ni verifica equivalencia semántica formal.
+concluido y cuyos JSON estén archivados. Los builds históricos #5, #6 y #7 no
+ejecutaron JUnit dentro del pipeline; la auditoría JUnit del #7 fue posterior
+y sus resultados están archivados por separado. Ni pasar JUnit ni compilar
+demuestra equivalencia semántica formal.
+
+## Evidencia real adicional: Jenkins #7 y pruebas funcionales posteriores
+
+Jenkins **#7 UNSTABLE**, SonarQube CE **SUCCESS**: 398 incidencias Java
+elegibles; 35 intentadas por el modelo, 28 análisis completados, 7 fallidos,
+363 pendientes y 6 propuestas aceptadas. Maven `test-compile` pasó para 4
+parches y falló para 2; las 6 fuentes se restauraron byte a byte.
+
+Una comprobación independiente **posterior al build**, utilizando el mismo
+verificador de CodeGuardian con `--run-focused-tests`, encontró que **3 de los
+4 parches compilables fallan pruebas JUnit existentes**. El cuarto no disponía
+de una clase de test correspondiente: no puede calificarse de corrección
+funcionalmente probada. Después de deshacer los parches, el código Apache
+original superó **93 tests JUnit, 0 fallos, 0 errores**.
+
+La evidencia está en
+`runs/codeguardian-apache-local-e2e-7/post-build-functional-validation/`.
+El PDF `CodeGuardian_IEEE_Analisis_Multiple_Jenkins_SonarQube_7.pdf` distingue
+el pipeline histórico de la auditoría posterior. Los `.patch` compilados son
+solo propuestas de revisión: sus metadatos señalan cuáles fallaron JUnit;
+**no se aplicaron permanentemente**. Los 363 hallazgos pendientes no se cuentan
+como analizados ni corregidos.
 
 ## Componentes y requisitos
 
@@ -92,6 +141,7 @@ Cada ejecución archiva bajo **Jenkins → Job → Build → Artifacts → evide
 | `model-patch-verification.json` | Aplicación temporal, diff, resultado `test-compile`, undo y hashes SHA-256 de la fuente |
 | `model-patch-maven.log` | Salida real de Maven al compilar el parche; **no** es una ejecución de JUnit |
 | `model-patch-maven-002.log`, etc. | Salida Maven de los siguientes parches, cada uno con aplicación y undo independientes |
+| `model-patch-maven-002-tests.log`, etc. | Salida JUnit focalizada cuando `--run-focused-tests` encuentra una clase existente (nuevos builds) |
 | `review-summary.json` | Recuento real de incidencias procesadas, con/sin propuesta, fallos y pendientes |
 | `review-progress.json` | Estado por clave Sonar, número de intentos, errores y avance del análisis |
 | `provenance.json` | Commit, project key, analysis ID, número del build, incidencias Sonar totales/exportadas y propuestas |

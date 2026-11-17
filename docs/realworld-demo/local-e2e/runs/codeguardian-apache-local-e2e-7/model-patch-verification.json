@@ -1,0 +1,342 @@
+{
+  "schema_version": "1.1",
+  "kind": "live_sonar_issue_model_patch_compile_and_undo",
+  "generated_at_utc": "2026-11-17T17:09:02.796128+00:00",
+  "source_results": "codeguardian-results.json",
+  "suggestion_count": 6,
+  "max_suggestions": 0,
+  "maven_goal": "test-compile",
+  "tests_executed": false,
+  "upstream_modified_permanently": false,
+  "verifications": [
+    {
+      "suggestion_id": "69a551f155efb1f1",
+      "sonar_key": "4bfd80cc-c062-4002-9f2f-5b5c14c33ad0",
+      "file": "src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java",
+      "line": 845,
+      "status": "COMPILED",
+      "maven_log": "model-patch-maven.log",
+      "maven_build_success": true,
+      "tests_executed": false,
+      "sha256_before": "20a446070afe65d40f3c9e654fb953658e70d1a35716272005fb81bfd9d21619",
+      "apply_result": {
+        "applied": 1,
+        "skipped": 0,
+        "failed": 0,
+        "results": [
+          {
+            "id": "69a551f155efb1f1",
+            "file": "src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java",
+            "applied": true,
+            "message": "applied",
+            "transaction_id": "ed910307-1e33-4b39-a610-221690c02295",
+            "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+            "before_hash": "20a446070afe65d40f3c9e654fb953658e70d1a35716272005fb81bfd9d21619",
+            "after_hash": "34c40390cb84d4b562650358e76a0149b2924de44815a08975df44bcfda41358"
+          }
+        ]
+      },
+      "sha256_patched": "34c40390cb84d4b562650358e76a0149b2924de44815a08975df44bcfda41358",
+      "unified_diff": "--- a/src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java\n+++ b/src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java\n@@ -842,7 +842,7 @@\n         }\n \n         // Sort non-predefined attribute bands\n-        final Comparator<NewAttributeBands> comparator = (arg0, arg1) -> arg0.getFlagIndex() - arg1.getFlagIndex();\n+        final Comparator<NewAttributeBands> comparator = (arg0, arg1) -> Integer.compare(arg0.getFlagIndex(), arg1.getFlagIndex());\n         classAttributeBands.sort(comparator);\n         methodAttributeBands.sort(comparator);\n         fieldAttributeBands.sort(comparator);\n",
+      "maven_exit_code": 0,
+      "undo_result": {
+        "applied": 1,
+        "skipped": 0,
+        "failed": 0,
+        "results": [
+          {
+            "id": "69a551f155efb1f1",
+            "file": "src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java",
+            "applied": true,
+            "message": "undone",
+            "transaction_id": "ed910307-1e33-4b39-a610-221690c02295",
+            "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+            "before_hash": "20a446070afe65d40f3c9e654fb953658e70d1a35716272005fb81bfd9d21619",
+            "after_hash": "34c40390cb84d4b562650358e76a0149b2924de44815a08975df44bcfda41358",
+            "restored": true
+          }
+        ]
+      },
+      "sha256_after_undo": "20a446070afe65d40f3c9e654fb953658e70d1a35716272005fb81bfd9d21619",
+      "source_restored_byte_for_byte": true,
+      "index": 1
+    },
+    {
+      "suggestion_id": "54e0598eeb40856a",
+      "sonar_key": "d7440210-7def-43fb-a1ec-940a09802402",
+      "file": "src/main/java/org/apache/commons/compress/harmony/unpack200/SegmentConstantPoolArrayCache.java",
+      "line": 136,
+      "status": "COMPILED",
+      "maven_log": "model-patch-maven-002.log",
+      "maven_build_success": true,
+      "tests_executed": false,
+      "sha256_before": "98d657e54abb33e304090932516a210de87e98f52bd0397a4f3fa2786823560c",
+      "apply_result": {
+        "applied": 1,
+        "skipped": 0,
+        "failed": 0,
+        "results": [
+          {
+            "id": "54e0598eeb40856a",
+            "file": "src/main/java/org/apache/commons/compress/harmony/unpack200/SegmentConstantPoolArrayCache.java",
+            "applied": true,
+            "message": "applied",
+            "transaction_id": "37e08c3e-b8a2-4afb-8061-ac345a2b8647",
+            "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+            "before_hash": "98d657e54abb33e304090932516a210de87e98f52bd0397a4f3fa2786823560c",
+            "after_hash": "670bbe93b02733635c3ca7bcb8cd20941ea20cbe3f8fd1b2d1ed05b0b26231af"
+          }
+        ]
+      },
+      "sha256_patched": "670bbe93b02733635c3ca7bcb8cd20941ea20cbe3f8fd1b2d1ed05b0b26231af",
+      "unified_diff": "--- a/src/main/java/org/apache/commons/compress/harmony/unpack200/SegmentConstantPoolArrayCache.java\n+++ b/src/main/java/org/apache/commons/compress/harmony/unpack200/SegmentConstantPoolArrayCache.java\n@@ -133,7 +133,7 @@\n         // efficient because we are usually looking for\n         // several secondary elements with the same primary\n         // key.\n-        if (lastArray == array && lastKey == key) {\n+        if (lastArray.equals(array) && lastKey.equals(key)) {\n             return lastIndexes;\n         }\n \n",
+      "maven_exit_code": 0,
+      "undo_result": {
+        "applied": 1,
+        "skipped": 0,
+        "failed": 0,
+        "results": [
+          {
+            "id": "54e0598eeb40856a",
+            "file": "src/main/java/org/apache/commons/compress/harmony/unpack200/SegmentConstantPoolArrayCache.java",
+            "applied": true,
+            "message": "undone",
+            "transaction_id": "37e08c3e-b8a2-4afb-8061-ac345a2b8647",
+            "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+            "before_hash": "98d657e54abb33e304090932516a210de87e98f52bd0397a4f3fa2786823560c",
+            "after_hash": "670bbe93b02733635c3ca7bcb8cd20941ea20cbe3f8fd1b2d1ed05b0b26231af",
+            "restored": true
+          }
+        ]
+      },
+      "sha256_after_undo": "98d657e54abb33e304090932516a210de87e98f52bd0397a4f3fa2786823560c",
+      "source_restored_byte_for_byte": true,
+      "index": 2
+    },
+    {
+      "suggestion_id": "132336f548135773",
+      "sonar_key": "cc34299c-93b7-4996-b1cf-dd1b81f85cc9",
+      "file": "src/main/java/org/apache/commons/compress/utils/OsgiUtils.java",
+      "line": 39,
+      "status": "COMPILE_FAILED",
+      "maven_log": "model-patch-maven-003.log",
+      "maven_build_success": false,
+      "tests_executed": false,
+      "sha256_before": "2a5a833a563dc6713b438e8cbb1f1886bc88bbd7b12a25275778a16c013295a7",
+      "apply_result": {
+        "applied": 1,
+        "skipped": 0,
+        "failed": 0,
+        "results": [
+          {
+            "id": "132336f548135773",
+            "file": "src/main/java/org/apache/commons/compress/utils/OsgiUtils.java",
+            "applied": true,
+            "message": "applied",
+            "transaction_id": "dc45e4f7-9778-4656-98b7-65d7218b6546",
+            "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+            "before_hash": "2a5a833a563dc6713b438e8cbb1f1886bc88bbd7b12a25275778a16c013295a7",
+            "after_hash": "61b5cd040b9249fedce4b47181db9944cd939abaa99bae500d3ddfc648451af9"
+          }
+        ]
+      },
+      "sha256_patched": "61b5cd040b9249fedce4b47181db9944cd939abaa99bae500d3ddfc648451af9",
+      "unified_diff": "--- a/src/main/java/org/apache/commons/compress/utils/OsgiUtils.java\n+++ b/src/main/java/org/apache/commons/compress/utils/OsgiUtils.java\n@@ -36,7 +36,7 @@\n     private static boolean isBundleReference(final Class<?> clazz) {\n         Class<?> c = clazz;\n         while (c != null) {\n-            if (c.getName().equals(\"org.osgi.framework.BundleReference\")) {\n+            if (c instanceof org.osgi.framework.BundleReference) {\n                 return true;\n             }\n             for (final Class<?> ifc : c.getInterfaces()) {\n",
+      "maven_exit_code": 1,
+      "undo_result": {
+        "applied": 1,
+        "skipped": 0,
+        "failed": 0,
+        "results": [
+          {
+            "id": "132336f548135773",
+            "file": "src/main/java/org/apache/commons/compress/utils/OsgiUtils.java",
+            "applied": true,
+            "message": "undone",
+            "transaction_id": "dc45e4f7-9778-4656-98b7-65d7218b6546",
+            "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+            "before_hash": "2a5a833a563dc6713b438e8cbb1f1886bc88bbd7b12a25275778a16c013295a7",
+            "after_hash": "61b5cd040b9249fedce4b47181db9944cd939abaa99bae500d3ddfc648451af9",
+            "restored": true
+          }
+        ]
+      },
+      "sha256_after_undo": "2a5a833a563dc6713b438e8cbb1f1886bc88bbd7b12a25275778a16c013295a7",
+      "source_restored_byte_for_byte": true,
+      "index": 3
+    },
+    {
+      "suggestion_id": "d9d49ec37f7aa667",
+      "sonar_key": "53c2fffd-d627-46e4-ba57-56c62208cd78",
+      "file": "src/main/java/org/apache/commons/compress/harmony/pack200/NewAttributeBands.java",
+      "line": 739,
+      "status": "COMPILE_FAILED",
+      "maven_log": "model-patch-maven-004.log",
+      "maven_build_success": false,
+      "tests_executed": false,
+      "sha256_before": "16a93cface81b4416542fdf45e78eb512b1516d93f6b7b006af84aebd65045db",
+      "apply_result": {
+        "applied": 1,
+        "skipped": 0,
+        "failed": 0,
+        "results": [
+          {
+            "id": "d9d49ec37f7aa667",
+            "file": "src/main/java/org/apache/commons/compress/harmony/pack200/NewAttributeBands.java",
+            "applied": true,
+            "message": "applied",
+            "transaction_id": "143faa34-5bda-495c-accc-bf870edf4ef0",
+            "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+            "before_hash": "16a93cface81b4416542fdf45e78eb512b1516d93f6b7b006af84aebd65045db",
+            "after_hash": "036d426cd45893ef0af55d84f5cd875577be25a6bfa1c4fdce4280ef65a60592"
+          }
+        ]
+      },
+      "sha256_patched": "036d426cd45893ef0af55d84f5cd875577be25a6bfa1c4fdce4280ef65a60592",
+      "unified_diff": "--- a/src/main/java/org/apache/commons/compress/harmony/pack200/NewAttributeBands.java\n+++ b/src/main/java/org/apache/commons/compress/harmony/pack200/NewAttributeBands.java\n@@ -736,7 +736,7 @@\n \n         // Union\n         case 'T':\n-            String int_type = String.valueOf((char) reader.read());\n+            int int_type = reader.read();\n             if (int_type.equals(\"S\")) {\n                 int_type += (char) reader.read();\n             }\n",
+      "maven_exit_code": 1,
+      "undo_result": {
+        "applied": 1,
+        "skipped": 0,
+        "failed": 0,
+        "results": [
+          {
+            "id": "d9d49ec37f7aa667",
+            "file": "src/main/java/org/apache/commons/compress/harmony/pack200/NewAttributeBands.java",
+            "applied": true,
+            "message": "undone",
+            "transaction_id": "143faa34-5bda-495c-accc-bf870edf4ef0",
+            "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+            "before_hash": "16a93cface81b4416542fdf45e78eb512b1516d93f6b7b006af84aebd65045db",
+            "after_hash": "036d426cd45893ef0af55d84f5cd875577be25a6bfa1c4fdce4280ef65a60592",
+            "restored": true
+          }
+        ]
+      },
+      "sha256_after_undo": "16a93cface81b4416542fdf45e78eb512b1516d93f6b7b006af84aebd65045db",
+      "source_restored_byte_for_byte": true,
+      "index": 4
+    },
+    {
+      "suggestion_id": "8cc344282887d3eb",
+      "sonar_key": "f97e053d-a8ce-4286-afa8-e7d559fd446b",
+      "file": "src/main/java/org/apache/commons/compress/harmony/pack200/NewAttributeBands.java",
+      "line": 769,
+      "status": "COMPILED",
+      "maven_log": "model-patch-maven-005.log",
+      "maven_build_success": true,
+      "tests_executed": false,
+      "sha256_before": "16a93cface81b4416542fdf45e78eb512b1516d93f6b7b006af84aebd65045db",
+      "apply_result": {
+        "applied": 1,
+        "skipped": 0,
+        "failed": 0,
+        "results": [
+          {
+            "id": "8cc344282887d3eb",
+            "file": "src/main/java/org/apache/commons/compress/harmony/pack200/NewAttributeBands.java",
+            "applied": true,
+            "message": "applied",
+            "transaction_id": "05e48eef-5f8d-42af-ae61-77b55b72f426",
+            "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+            "before_hash": "16a93cface81b4416542fdf45e78eb512b1516d93f6b7b006af84aebd65045db",
+            "after_hash": "f72209a5621a5005704e6fbb518e1f73f524a82e8fdbddd8af90639dab0fd67c"
+          }
+        ]
+      },
+      "sha256_patched": "f72209a5621a5005704e6fbb518e1f73f524a82e8fdbddd8af90639dab0fd67c",
+      "unified_diff": "--- a/src/main/java/org/apache/commons/compress/harmony/pack200/NewAttributeBands.java\n+++ b/src/main/java/org/apache/commons/compress/harmony/pack200/NewAttributeBands.java\n@@ -766,7 +766,7 @@\n         case 'K':\n         case 'R':\n             final StringBuilder string = new StringBuilder(\"\").append((char) nextChar).append((char) reader.read());\n-            final char nxt = (char) reader.read();\n+            final int nxt = reader.read();\n             string.append(nxt);\n             if (nxt == 'N') {\n                 string.append((char) reader.read());\n",
+      "maven_exit_code": 0,
+      "undo_result": {
+        "applied": 1,
+        "skipped": 0,
+        "failed": 0,
+        "results": [
+          {
+            "id": "8cc344282887d3eb",
+            "file": "src/main/java/org/apache/commons/compress/harmony/pack200/NewAttributeBands.java",
+            "applied": true,
+            "message": "undone",
+            "transaction_id": "05e48eef-5f8d-42af-ae61-77b55b72f426",
+            "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+            "before_hash": "16a93cface81b4416542fdf45e78eb512b1516d93f6b7b006af84aebd65045db",
+            "after_hash": "f72209a5621a5005704e6fbb518e1f73f524a82e8fdbddd8af90639dab0fd67c",
+            "restored": true
+          }
+        ]
+      },
+      "sha256_after_undo": "16a93cface81b4416542fdf45e78eb512b1516d93f6b7b006af84aebd65045db",
+      "source_restored_byte_for_byte": true,
+      "index": 5
+    },
+    {
+      "suggestion_id": "54e756d8ed931c3c",
+      "sonar_key": "6eb9572a-1f08-4072-8d75-283bfd2e214e",
+      "file": "src/main/java/org/apache/commons/compress/harmony/unpack200/NewAttributeBands.java",
+      "line": 828,
+      "status": "COMPILED",
+      "maven_log": "model-patch-maven-006.log",
+      "maven_build_success": true,
+      "tests_executed": false,
+      "sha256_before": "563e926f4438deaa11488c35ee8bb0dc0ad37d4882c1139edbc2477ab61d4c3c",
+      "apply_result": {
+        "applied": 1,
+        "skipped": 0,
+        "failed": 0,
+        "results": [
+          {
+            "id": "54e756d8ed931c3c",
+            "file": "src/main/java/org/apache/commons/compress/harmony/unpack200/NewAttributeBands.java",
+            "applied": true,
+            "message": "applied",
+            "transaction_id": "d8014c89-707f-4f8e-913c-c6201fb24f63",
+            "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+            "before_hash": "563e926f4438deaa11488c35ee8bb0dc0ad37d4882c1139edbc2477ab61d4c3c",
+            "after_hash": "c66b6e5024efe62972be401450b6b3a4658120160f8e05a2e6d08aaceefd7112"
+          }
+        ]
+      },
+      "sha256_patched": "c66b6e5024efe62972be401450b6b3a4658120160f8e05a2e6d08aaceefd7112",
+      "unified_diff": "--- a/src/main/java/org/apache/commons/compress/harmony/unpack200/NewAttributeBands.java\n+++ b/src/main/java/org/apache/commons/compress/harmony/unpack200/NewAttributeBands.java\n@@ -825,7 +825,7 @@\n         case 'K':\n         case 'R':\n             final StringBuilder string = new StringBuilder(\"\").append((char) nextChar).append((char) stream.read());\n-            final char nxt = (char) stream.read();\n+            final int nxt = stream.read();\n             string.append(nxt);\n             if (nxt == 'N') {\n                 string.append((char) stream.read());\n",
+      "maven_exit_code": 0,
+      "undo_result": {
+        "applied": 1,
+        "skipped": 0,
+        "failed": 0,
+        "results": [
+          {
+            "id": "54e756d8ed931c3c",
+            "file": "src/main/java/org/apache/commons/compress/harmony/unpack200/NewAttributeBands.java",
+            "applied": true,
+            "message": "undone",
+            "transaction_id": "d8014c89-707f-4f8e-913c-c6201fb24f63",
+            "state_path": "/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/.codeguardian/undo-state.json",
+            "before_hash": "563e926f4438deaa11488c35ee8bb0dc0ad37d4882c1139edbc2477ab61d4c3c",
+            "after_hash": "c66b6e5024efe62972be401450b6b3a4658120160f8e05a2e6d08aaceefd7112",
+            "restored": true
+          }
+        ]
+      },
+      "sha256_after_undo": "563e926f4438deaa11488c35ee8bb0dc0ad37d4882c1139edbc2477ab61d4c3c",
+      "source_restored_byte_for_byte": true,
+      "index": 6
+    }
+  ],
+  "summary": {
+    "accepted_count": 6,
+    "attempted_count": 6,
+    "compiled_count": 4,
+    "failed_count": 2,
+    "not_attempted_count": 0,
+    "status_counts": {
+      "COMPILED": 4,
+      "COMPILE_FAILED": 2
+    },
+    "maven_invocation_count": 6,
+    "restored_count": 6
+  },
+  "source_restored_byte_for_byte": true,
+  "maven_build_success": false,
+  "all_suggestions_verified": false,
+  "status": "PARTIAL_FAILURE"
+}

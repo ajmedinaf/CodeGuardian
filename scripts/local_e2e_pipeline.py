@@ -233,7 +233,7 @@ def setup(args: argparse.Namespace) -> None:
     print("SonarQube token: Jenkins Secret Text credentials ID 'sonarqube-token' required.")
 
 
-def run(args: argparse.Namespace) -> None:
+def run(args: argparse.Namespace) -> int | None:
     client = client_for(args)
     endpoint = job_endpoint(args.job)
     params = {
@@ -289,11 +289,66 @@ def run(args: argparse.Namespace) -> None:
         if not payload.get("building", True):
             print("Jenkins build finished: " + str(payload.get("result")))
             collect_build(client, args.job, str(build_number))
-            if payload.get("result") != "SUCCESS":
+            if payload.get("result") not in ("SUCCESS", "UNSTABLE"):
                 raise RuntimeError("Jenkins pipeline failed; inspect " + build_url + "console")
-            return
+            if payload.get("result") == "UNSTABLE":
+                print("Jenkins UNSTABLE: one or more AI patches failed verification; see archived Maven logs.")
+            return int(build_number)
         time.sleep(8)
     raise RuntimeError("Build did not finish before timeout; see " + build_url)
+
+
+def run_all(args: argparse.Namespace) -> None:
+    """Run bounded Jenkins builds until the authentic Sonar queue is exhausted.
+
+    A new build resumes checkpoints; stop on unexpected FAILURE, no new model
+    attempts, or the explicit maximum build count. This does not start a
+    background service, run forever, or auto-push any repository.
+    """
+    if args.max_builds < 1 or args.stall_runs < 1:
+        raise ValueError("--max-builds and --stall-runs must be positive")
+    existing_token = os.getenv("JENKINS_API_TOKEN")
+    if not existing_token:
+        token = getpass("Jenkins API token / initial admin password: ")
+        if not token:
+            raise RuntimeError("Jenkins credential not provided")
+        os.environ["JENKINS_API_TOKEN"] = token
+    no_progress = 0
+    try:
+        for sequence in range(1, args.max_builds + 1):
+            print("Progressive Jenkins cycle %d/%d" % (sequence, args.max_builds))
+            build_number = run(args)
+            if build_number is None:
+                raise RuntimeError("Cannot resume progress after an asynchronous build")
+            source = EVIDENCE_DIR / (args.job + "-" + str(build_number)) / "review-summary.json"
+            if not source.is_file():
+                raise RuntimeError("No authenticated review summary collected for build " + str(build_number))
+            summary = json.loads(source.read_text(encoding="utf-8"))
+            if not isinstance(summary, dict) or summary.get("project_key") != args.sonar_project_key:
+                raise RuntimeError("Review summary does not match the Jenkins project key")
+            # processed_this_run counts actual model invocations, not queue slots
+            processed = summary.get("processed_this_run")
+            remaining = summary.get("remaining_count")
+            attempted = summary.get("attempted_count")
+            if not all(type(value) is int and value >= 0 for value in (processed, remaining, attempted)):
+                raise RuntimeError("Incomplete real model progress evidence")
+            print("Real review: attempted=%d remaining=%d processed_this_run=%d" % (
+                attempted, remaining, processed
+            ))
+            if remaining == 0:
+                print("All eligible real Sonar issues have been attempted.")
+                return
+            no_progress = (no_progress + 1) if processed == 0 else 0
+            if no_progress >= args.stall_runs:
+                print("Review stopped after %d builds without new attempts; remaining=%d" % (
+                    no_progress, remaining
+                ))
+                return
+        print("Bounded review reached max-builds=%d with unresolved queue entries; "
+              "rerun run-all to continue from durable checkpoints." % args.max_builds)
+    finally:
+        if not existing_token:
+            os.environ.pop("JENKINS_API_TOKEN", None)
 
 
 def collect_build(client: JenkinsClient, job: str, number: str) -> Path:
@@ -363,16 +418,24 @@ def main() -> None:
     setup_cmd = commands.add_parser("setup")
     setup_cmd.add_argument("--sync-agent", action="store_true")
     setup_cmd.add_argument("--jenkins-container", default="cg-real-jenkins")
-    run_cmd = commands.add_parser("run")
-    run_cmd.add_argument("--ollama-model", default="qwen2.5-coder:3b")
-    run_cmd.add_argument("--ollama-base-url", default="http://host.docker.internal:11435")
-    run_cmd.add_argument("--sonar-project-key", default="codeguardian_commons_compress_local_e2e")
-    run_cmd.add_argument("--max-issues", type=int, default=0,
+    def add_run_args(run_parser: argparse.ArgumentParser) -> None:
+        run_parser.add_argument("--ollama-model", default="qwen2.5-coder:3b")
+        run_parser.add_argument("--ollama-base-url", default="http://host.docker.internal:11435")
+        run_parser.add_argument("--sonar-project-key", default="codeguardian_commons_compress_local_e2e")
+        run_parser.add_argument("--max-issues", type=int, default=0,
                          help="Max genuine Sonar issues in review queue (0=all)")
-    run_cmd.add_argument("--review-seconds", type=int, default=2100,
+        run_parser.add_argument("--review-seconds", type=int, default=2100,
                          help="Time budget for model review per Jenkins run; progress resumes")
+        run_parser.add_argument("--timeout", type=int, default=8000,
+                                help="Seconds allowed for a complete build, including Maven")
+    run_cmd = commands.add_parser("run")
+    add_run_args(run_cmd)
     run_cmd.add_argument("--no-wait", action="store_false", dest="wait")
-    run_cmd.add_argument("--timeout", type=int, default=3000)
+    repeat = commands.add_parser("run-all", help="Repeat real Jenkins builds and resume until all eligible Sonar issues are attempted")
+    add_run_args(repeat)
+    repeat.add_argument("--max-builds", type=int, default=8)
+    repeat.add_argument("--stall-runs", type=int, default=2)
+    repeat.set_defaults(wait=True)
     get = commands.add_parser("collect")
     get.add_argument("--build-number", default="")
     args = parser.parse_args()
@@ -383,12 +446,15 @@ def main() -> None:
             sync_agent(args.jenkins_container)
         elif args.command == "setup":
             setup(args)
-        elif args.command == "run":
+        elif args.command in ("run", "run-all"):
             if args.max_issues < 0:
                 parser.error("--max-issues must be >= 0 (0=all)")
             if not 60 <= args.review_seconds <= 6500:
                 parser.error("--review-seconds must be 60..6500")
-            run(args)
+            if args.command == "run-all":
+                run_all(args)
+            else:
+                run(args)
         else:
             collect(args)
     except (RuntimeError, ValueError, subprocess.CalledProcessError, OSError) as exc:

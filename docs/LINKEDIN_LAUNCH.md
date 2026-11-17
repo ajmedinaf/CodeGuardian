@@ -4,6 +4,27 @@
 > y se revise la información de este dossier. El material audiovisual se ha
 > generado con código y datos de pruebas; no se afirman resultados de CI externos.
 
+## Actualización de validación funcional (17/11/2026)
+
+El sistema ya selecciona **398 incidencias Java auténticas** de SonarQube y
+permite revisarlas progresivamente, guardar checkpoints y verificar cada parche
+por separado. En Jenkins **#7 UNSTABLE** se intentaron 35, completaron 28
+análisis y se aceptaron 6 propuestas; 4 compilaron, 2 no.
+
+La revisión posterior con JUnit fue esencial: **3 parches compilables fallaron
+tests existentes** y el cuarto no contaba con una clase de test correspondiente.
+En el código Apache restaurado, **93/93 tests del baseline pasaron**. Por tanto,
+no es correcto comunicar estas propuestas como correcciones funcionales
+verificadas ni decir que se han solucionado las 398 incidencias. La evidencia
+reproducible se conserva en el
+[paper del build #7](realworld-demo/local-e2e/CodeGuardian_IEEE_Analisis_Multiple_Jenkins_SonarQube_7.pdf)
+y los [registros y pruebas posteriores](realworld-demo/local-e2e/README.md).
+
+Esta prueba muestra una capacidad valiosa de CodeGuardian: **detectar
+automáticamente cuándo una corrección generada por IA compila pero provoca
+regresiones funcionales**. Para una publicación pública, priorizar este
+resultado verificable frente a cifras de parches supuestamente resueltos.
+
 ## Actualización: ensayo real de Jenkins y SonarQube (16/11/2026)
 
 Después del primer Showcase he ejecutado el flujo completo sobre una

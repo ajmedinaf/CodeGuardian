@@ -452,7 +452,14 @@ def run(args: argparse.Namespace) -> dict:
         entries[key] = record
         atomic_json(checkpoint_path, record)
         processed_this_run += 1
-        persist()
+        progress = persist()
+        print("LIVE_SONAR_REVIEW key={key} status={status} proposals={proposals} "
+              "attempted={attempted}/{total} failures={failures} remaining={remaining}".format(
+                  key=key, status=record["status"],
+                  proposals=len(record.get("suggestions", [])),
+                  attempted=progress["attempted"], total=progress["total"],
+                  failures=progress["failures"], remaining=progress["remaining"]
+              ), flush=True)
 
     progress = persist()
     print("CodeGuardian genuine Sonar review: total={total} attempted={attempted} "

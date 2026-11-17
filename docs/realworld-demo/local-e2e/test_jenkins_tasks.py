@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -82,6 +83,33 @@ class EvidenceContracts(unittest.TestCase):
             self.assertEqual(payload["sonarqube_ce"]["analysis_id"], "ANALYSIS-b")
             self.assertEqual(payload["codeguardian_validated_suggestions"], 3)
 
+    def test_provenance_does_not_confuse_queued_with_model_reviewed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            evidence = Path(temp) / "evidence"
+            evidence.mkdir()
+            (evidence / "sonar-review-selection.json").write_text(json.dumps({
+                "issues": [{"key": f"SONAR-{i}"} for i in range(4)],
+            }), encoding="utf-8")
+            (evidence / "review-summary.json").write_text(json.dumps({
+                "attempted_count": 2,
+                "attempted_sonar_keys": ["SONAR-0", "SONAR-1"],
+                "remaining_count": 2,
+            }), encoding="utf-8")
+            (evidence / "model-patch-verification.json").write_text(json.dumps({
+                "status": "PARTIAL_FAILURE",
+                "summary": {"attempted_count": 2, "compiled_count": 1, "failed_count": 1},
+            }), encoding="utf-8")
+            args = argparse.Namespace(
+                workspace=temp, project_key="fixture-only",
+                output=str(evidence / "provenance.json"),
+            )
+            jenkins_tasks.provenance(args)
+            payload = json.loads((evidence / "provenance.json").read_text())
+            self.assertEqual(payload["sonarqube_review_queue_count"], 4)
+            self.assertEqual(payload["sonarqube_original_issue_keys_reviewed"], ["SONAR-0", "SONAR-1"])
+            self.assertEqual(payload["llm_review_summary"]["remaining_count"], 2)
+            self.assertEqual(payload["model_patch_compile"]["summary"]["compiled_count"], 1)
+
     def test_pipeline_xml_and_bundle_include_real_production_sources(self):
         import xml.etree.ElementTree as xml
         import zipfile
@@ -107,6 +135,57 @@ class EvidenceContracts(unittest.TestCase):
                 self.assertIn("local_e2e/sonar_real_export.py", bundle.namelist())
                 self.assertIn("local_e2e/review_real_sonar_many.py", bundle.namelist())
                 self.assertIn("local_e2e/verify_patch.py", bundle.namelist())
+
+    def test_progressive_run_all_uses_only_archived_real_model_counts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            job = "fixture-local"
+            metrics = [
+                (1, {"project_key": "fixture-sonar", "attempted_count": 4,
+                     "remaining_count": 3, "processed_this_run": 4}),
+                (2, {"project_key": "fixture-sonar", "attempted_count": 7,
+                     "remaining_count": 0, "processed_this_run": 3}),
+            ]
+
+            def fake_run(args):
+                number, summary = metrics.pop(0)
+                destination = root / (job + "-" + str(number))
+                destination.mkdir()
+                (destination / "review-summary.json").write_text(json.dumps(summary), encoding="utf-8")
+                return number
+
+            args = SimpleNamespace(
+                job=job, sonar_project_key="fixture-sonar", max_builds=4, stall_runs=2,
+            )
+            with patch.object(local_e2e_pipeline, "EVIDENCE_DIR", root), \
+                 patch.object(local_e2e_pipeline, "run", side_effect=fake_run) as mocked, \
+                 patch.dict("os.environ", {"JENKINS_API_TOKEN": "unit-test-only"}):
+                local_e2e_pipeline.run_all(args)
+            self.assertEqual(mocked.call_count, 2)
+
+    def test_progressive_run_all_stops_after_stalled_builds(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            job = "fixture-local"
+            runs = [1, 2]
+
+            def fake_run(args):
+                number = runs.pop(0)
+                directory = root / (job + "-" + str(number))
+                directory.mkdir()
+                (directory / "review-summary.json").write_text(json.dumps({
+                    "project_key": "fixture-sonar", "attempted_count": 10,
+                    "remaining_count": 387, "processed_this_run": 0,
+                }), encoding="utf-8")
+                return number
+
+            args = SimpleNamespace(job=job, sonar_project_key="fixture-sonar",
+                                   max_builds=9, stall_runs=2)
+            with patch.object(local_e2e_pipeline, "EVIDENCE_DIR", root), \
+                 patch.object(local_e2e_pipeline, "run", side_effect=fake_run) as mocked, \
+                 patch.dict("os.environ", {"JENKINS_API_TOKEN": "unit-test-only"}):
+                local_e2e_pipeline.run_all(args)
+            self.assertEqual(mocked.call_count, 2)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,24 @@
+{
+  "task": {
+    "id": "25c2400e-8354-420e-b123-a97c630a6f4f",
+    "type": "REPORT",
+    "componentId": "70193dd3-70bf-43e4-9e8d-7dc9ba9e351c",
+    "componentKey": "codeguardian_commons_compress_local_e2e",
+    "componentName": "Apache Commons Compress 1.28.0 - CodeGuardian local E2E",
+    "componentQualifier": "TRK",
+    "analysisId": "c14b6355-2c90-40d5-bc5e-ab2cbe1bff72",
+    "status": "SUCCESS",
+    "submittedAt": "2026-11-17T16:34:59+0000",
+    "submitterLogin": "admin",
+    "startedAt": "2026-11-17T16:35:00+0000",
+    "executedAt": "2026-11-17T16:35:05+0000",
+    "executionTimeMs": 5236,
+    "hasScannerContext": true,
+    "warningCount": 2,
+    "warnings": [
+      "Shallow clone detected during the analysis. Some files will miss SCM information. This will affect features like auto-assignment of issues. Please configure your build to disable shallow clone.",
+      "Missing blame information for 641 files. This may lead to some features not working correctly. Please check the analysis logs and refer to <a href=\"https://docs.sonarsource.com/sonarqube-community-build/analyzing-source-code/scm-integration/\" rel=\"noopener noreferrer\" target=\"_blank\">the documentation</a>."
+    ],
+    "infoMessages": []
+  }
+}

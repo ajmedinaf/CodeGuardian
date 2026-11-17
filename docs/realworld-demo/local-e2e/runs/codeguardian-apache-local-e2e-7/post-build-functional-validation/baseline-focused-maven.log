@@ -1,0 +1,105 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ----------------< org.apache.commons:commons-compress >-----------------
+[INFO] Building Apache Commons Compress 1.28.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (enforce-maven-version) @ commons-compress ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireMavenVersion passed
+[INFO] 
+[INFO] --- enforcer:3.5.0:enforce (enforce-java-version) @ commons-compress ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[INFO] 
+[INFO] --- apache-rat:0.16.1:check (rat-check) @ commons-compress ---
+[INFO] Rat check: Summary over all files. Unapproved: 0, unknown: 0, generated: 0, approved: 678 licenses.
+[INFO] 
+[INFO] --- artifact:3.6.0:check-buildplan (check-buildplan) @ commons-compress ---
+[INFO] No known issue in 22 plugins
+[INFO] 
+[INFO] --- build-helper:3.6.1:parse-version (parse-version) @ commons-compress ---
+[INFO] 
+[INFO] --- antrun:3.1.0:run (javadoc.resources) @ commons-compress ---
+[INFO] Executing tasks
+[INFO] Executed tasks
+[INFO] 
+[INFO] --- remote-resources:3.3.0:process (process-resource-bundles) @ commons-compress ---
+[INFO] Skipping remote resources execution.
+[INFO] 
+[INFO] --- buildnumber:3.2.1:create (default) @ commons-compress ---
+[INFO] Executing: /bin/sh -c cd '/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache' && 'git' 'log' '-1' '--no-merges' '--format=format:%H %aI %aE %aN'
+[INFO] Working directory: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache
+[INFO] Storing buildNumber: null at timestamp: 1794938611154
+[INFO] Executing: /bin/sh -c cd '/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache' && 'git' 'symbolic-ref' 'HEAD'
+[INFO] Working directory: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache
+[WARNING] Cannot get the branch information from the git repository: 
+Detecting the current branch failed: fatal: ref HEAD is not a symbolic ref
+
+[INFO] Executing: /bin/sh -c cd '/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache' && 'git' 'log' '-1' '--no-merges' '--format=format:%H %aI %aE %aN'
+[INFO] Working directory: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache
+[INFO] Storing scmBranch: UNKNOWN
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ commons-compress ---
+[INFO] skip non existing resourceDirectory /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/main/resources
+[INFO] Copying 2 resources from  to target/classes/META-INF
+[INFO] 
+[INFO] --- compiler:3.14.0:compile (default-compile) @ commons-compress ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 408 source files with javac [debug release 8] to target/classes
+[WARNING] source value 8 is obsolete and will be removed in a future release
+[WARNING] target value 8 is obsolete and will be removed in a future release
+[WARNING] To suppress warnings about obsolete options, use -Xlint:-options.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/main/java/org/apache/commons/compress/archivers/zip/ZipFile.java: Some input files use or override a deprecated API.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/main/java/org/apache/commons/compress/archivers/zip/ZipFile.java: Recompile with -Xlint:deprecation for details.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/main/java/org/apache/commons/compress/compressors/CompressorStreamFactory.java: Some input files use unchecked or unsafe operations.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/main/java/org/apache/commons/compress/compressors/CompressorStreamFactory.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- bundle:6.0.0:manifest (bundle-manifest) @ commons-compress ---
+[INFO] Writing manifest: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/target/classes/META-INF/MANIFEST.MF
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ commons-compress ---
+[INFO] Copying 353 resources from src/test/resources to target/test-classes
+[INFO] Copying 2 resources from  to target/test-classes/META-INF
+[INFO] 
+[INFO] --- antrun:3.1.0:run (default) @ commons-compress ---
+[INFO] Executing tasks
+[INFO]     [untar] Expanding: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/test/resources/zstd-tests.tar into /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/target/test-classes
+[INFO] Executed tasks
+[INFO] 
+[INFO] --- compiler:3.14.0:testCompile (default-testCompile) @ commons-compress ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 233 source files with javac [debug release 8] to target/test-classes
+[WARNING] source value 8 is obsolete and will be removed in a future release
+[WARNING] target value 8 is obsolete and will be removed in a future release
+[WARNING] To suppress warnings about obsolete options, use -Xlint:-options.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/test/java/org/apache/commons/compress/archivers/zip/ZipArchiveEntryTest.java: Some input files use or override a deprecated API.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/test/java/org/apache/commons/compress/archivers/zip/ZipArchiveEntryTest.java: Recompile with -Xlint:deprecation for details.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/test/java/org/apache/commons/compress/harmony/unpack200/BcBandsTest.java: /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/test/java/org/apache/commons/compress/harmony/unpack200/BcBandsTest.java uses unchecked or unsafe operations.
+[INFO] /var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/src/test/java/org/apache/commons/compress/harmony/unpack200/BcBandsTest.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- jacoco:0.8.13:prepare-agent (prepare-agent) @ commons-compress ---
+[INFO] argLine set to -javaagent:/var/jenkins_home/.m2/repository/org/jacoco/org.jacoco.agent/0.8.13/org.jacoco.agent-0.8.13-runtime.jar=destfile=/var/jenkins_home/workspace/codeguardian-apache-local-e2e/apache/target/jacoco.exec
+[INFO] 
+[INFO] --- surefire:3.5.3:test (default-test) @ commons-compress ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running org.apache.commons.compress.harmony.pack200.NewAttributeBandsTest
+[INFO] Tests run: 46, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.146 s -- in org.apache.commons.compress.harmony.pack200.NewAttributeBandsTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.NewAttributeBandsTest
+[INFO] Tests run: 44, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.068 s -- in org.apache.commons.compress.harmony.unpack200.NewAttributeBandsTest
+[INFO] Running org.apache.commons.compress.harmony.unpack200.SegmentConstantPoolArrayCacheTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in org.apache.commons.compress.harmony.unpack200.SegmentConstantPoolArrayCacheTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 93, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  8.863 s
+[INFO] Finished at: 2026-11-17T18:03:37Z
+[INFO] ------------------------------------------------------------------------

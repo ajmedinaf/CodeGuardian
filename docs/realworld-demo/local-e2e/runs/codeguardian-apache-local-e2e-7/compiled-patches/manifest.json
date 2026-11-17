@@ -1,0 +1,70 @@
+{
+  "kind": "archived_real_sonar_individually_compiled_model_patches",
+  "source_folder": "codeguardian-apache-local-e2e-7",
+  "status": "PARTIAL_FAILURE",
+  "accepted_count": 6,
+  "independently_compiled_count": 4,
+  "rejected_or_unverified_count": 2,
+  "joint_compatibility_established": false,
+  "unit_tests_executed": true,
+  "post_build_junit_failed_patches": 3,
+  "post_build_junit_passed_patches": 0,
+  "patches": [
+    {
+      "file": "java-S9354_ClassBands_L845_4bfd80cc.patch",
+      "sha256": "f65641b3c9b562b1f2670f30d4a4260ac6af05923bef07b9d359a2116dc63469",
+      "sonar_key": "4bfd80cc-c062-4002-9f2f-5b5c14c33ad0",
+      "rule": "java:S9354",
+      "java_path": "src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java",
+      "line": 845,
+      "verification_status": "COMPILED",
+      "maven_test_compile_success": true,
+      "tests_executed": false,
+      "post_build_junit_status": "no_matching_test_class",
+      "source_restored_byte_for_byte": true,
+      "independent_patch_only": true
+    },
+    {
+      "file": "java-S4973_SegmentConstantPoolArrayCache_L136_d7440210.patch",
+      "sha256": "0e847ceb1f68c77ef7a0fa7077ba347b11d83936940a8538954ba6d33a3c80a0",
+      "sonar_key": "d7440210-7def-43fb-a1ec-940a09802402",
+      "rule": "java:S4973",
+      "java_path": "src/main/java/org/apache/commons/compress/harmony/unpack200/SegmentConstantPoolArrayCache.java",
+      "line": 136,
+      "verification_status": "COMPILED",
+      "maven_test_compile_success": true,
+      "tests_executed": true,
+      "post_build_junit_status": "failed_existing_tests",
+      "source_restored_byte_for_byte": true,
+      "independent_patch_only": true
+    },
+    {
+      "file": "java-S9130_NewAttributeBands_L769_f97e053d.patch",
+      "sha256": "6d38b8d24c7e1d51f03fbaa5901c7c3d576d11b18e035c2aaccfadd07d8321b1",
+      "sonar_key": "f97e053d-a8ce-4286-afa8-e7d559fd446b",
+      "rule": "java:S9130",
+      "java_path": "src/main/java/org/apache/commons/compress/harmony/pack200/NewAttributeBands.java",
+      "line": 769,
+      "verification_status": "COMPILED",
+      "maven_test_compile_success": true,
+      "tests_executed": true,
+      "post_build_junit_status": "failed_existing_tests",
+      "source_restored_byte_for_byte": true,
+      "independent_patch_only": true
+    },
+    {
+      "file": "java-S9130_NewAttributeBands_L828_6eb9572a.patch",
+      "sha256": "ae7770c5d1fd2bd19beec982d62ed14f32b46b23f0d069a5227be5d514f4da7d",
+      "sonar_key": "6eb9572a-1f08-4072-8d75-283bfd2e214e",
+      "rule": "java:S9130",
+      "java_path": "src/main/java/org/apache/commons/compress/harmony/unpack200/NewAttributeBands.java",
+      "line": 828,
+      "verification_status": "COMPILED",
+      "maven_test_compile_success": true,
+      "tests_executed": true,
+      "post_build_junit_status": "failed_existing_tests",
+      "source_restored_byte_for_byte": true,
+      "independent_patch_only": true
+    }
+  ]
+}

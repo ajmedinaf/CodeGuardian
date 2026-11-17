@@ -1,0 +1,11 @@
+--- a/src/main/java/org/apache/commons/compress/harmony/unpack200/NewAttributeBands.java
++++ b/src/main/java/org/apache/commons/compress/harmony/unpack200/NewAttributeBands.java
+@@ -825,7 +825,7 @@
+         case 'K':
+         case 'R':
+             final StringBuilder string = new StringBuilder("").append((char) nextChar).append((char) stream.read());
+-            final char nxt = (char) stream.read();
++            final int nxt = stream.read();
+             string.append(nxt);
+             if (nxt == 'N') {
+                 string.append((char) stream.read());

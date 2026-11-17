@@ -2,6 +2,19 @@
 
 ## Real Jenkins + SonarQube execution on Apache Commons Compress
 
+**Update (17 November 2026):** The current pipeline no longer restricts AI
+review to one issue. Jenkins **#7 UNSTABLE** queued all **398 real Java
+findings**, attempted **35** model reviews (28 completed, 7 failed), and
+accepted **6** proposals. Maven compiled **4** and rejected **2**. A separate
+post-build regression audit then found that **3 of the 4 compiling proposals
+failed existing JUnit tests**; the fourth had no matching focused test class.
+The restored upstream passed **93 baseline JUnit tests**, and no original
+Apache source was retained as modified. None of these six patches is claimed
+as a functionally proven fix. The remaining 363 findings are queued for
+progressive review. See the [real pipeline evidence and post-build audit](docs/realworld-demo/local-e2e/README.md)
+and the [two-column paper for Jenkins #7](docs/realworld-demo/local-e2e/CodeGuardian_IEEE_Analisis_Multiple_Jenkins_SonarQube_7.pdf).
+
+**Historical initial end-to-end proof (Jenkins #5):**
 **A full local Jenkins CI pipeline has now finished SUCCESS (build #5).**
 The pinned Apache Commons Compress 1.28.0 source was compiled with Maven,
 analyzed by SonarQube 26.11, and queried through the actual issues/search API.

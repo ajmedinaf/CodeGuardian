@@ -12,6 +12,7 @@ import difflib
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -47,8 +48,60 @@ def _log_for(maven_log: Path, index: int) -> Path:
     return maven_log.with_name(f"{maven_log.stem}-{index:03d}{maven_log.suffix}")
 
 
+def _focused_test_class(repo: Path, source: str) -> str | None:
+    """Use a test matching the modified production class when it exists."""
+    if not source.startswith("src/main/java/") or not source.endswith(".java"):
+        return None
+    relative = source[len("src/main/java/"):]
+    test_path = repo / "src" / "test" / "java" / relative
+    test_path = test_path.with_name(test_path.stem + "Test.java")
+    return test_path.stem if test_path.is_file() else None
+
+
+def _run_focused_tests(repo: Path, item: dict, log: Path) -> None:
+    """Fail closed: a successful Maven exit alone is not evidence tests ran."""
+    test_class = _focused_test_class(repo, item["file"])
+    if test_class is None:
+        item["tests_reason"] = "no_matching_test_class"
+        return
+    test_log = log.with_name(log.stem + "-tests" + log.suffix)
+    item["test_log"] = test_log.name
+    item["test_class"] = test_class
+    try:
+        result = subprocess.run(
+            ["mvn", "-B", "-ntp", "-Dtest=" + test_class, "test"],
+            cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, errors="replace", timeout=MAVEN_TIMEOUT_SECONDS,
+            check=False,
+        )
+        output = _text(result.stdout)
+        item["maven_test_exit_code"] = result.returncode
+        # Maven Surefire's executed-test summary, not a stale report on disk.
+        summaries = re.findall(r"Tests run:\s*(\d+)", output)
+        executed = sum(int(value) for value in summaries)
+        item["tests_executed"] = executed > 0
+        item["test_count_reported"] = executed
+        item["tests_passed"] = result.returncode == 0 and executed > 0
+        if not item["tests_passed"]:
+            item["status"] = "TEST_FAILED"
+            if executed == 0:
+                item["tests_reason"] = "maven_did_not_report_executed_tests"
+        test_log.write_text(output, encoding="utf-8")
+    except subprocess.TimeoutExpired as exc:
+        item["status"] = "TEST_FAILED"
+        item["tests_passed"] = False
+        item["tests_reason"] = "maven_test_timeout"
+        test_log.write_text(_text(exc.stdout) + "\nTest execution timed out\n", encoding="utf-8")
+    except OSError as exc:
+        item["status"] = "TEST_FAILED"
+        item["tests_passed"] = False
+        item["tests_reason"] = type(exc).__name__
+        test_log.write_text("Test execution could not start: " + type(exc).__name__ + "\n", encoding="utf-8")
+
+
 def _verified_patch(repo: Path, suggestion: dict, context: dict, log: Path,
-                    apply_suggestions, undo_suggestions) -> tuple[dict, bool]:
+                    apply_suggestions, undo_suggestions,
+                    run_tests: bool = False) -> tuple[dict, bool]:
     """Return one attempt and whether a failed restoration makes continuation unsafe."""
     item = {
         "suggestion_id": suggestion.get("id") if isinstance(suggestion, dict) else None,
@@ -111,6 +164,8 @@ def _verified_patch(repo: Path, suggestion: dict, context: dict, log: Path,
                     item["maven_exit_code"] = compile_result.returncode
                     item["maven_build_success"] = compile_result.returncode == 0
                     item["status"] = "COMPILED" if item["maven_build_success"] else "COMPILE_FAILED"
+                    if item["maven_build_success"] and run_tests:
+                        _run_focused_tests(repo, item, log)
                 except subprocess.TimeoutExpired as exc:
                     item["status"] = "COMPILE_FAILED"
                     item["maven_error"] = f"Maven timed out after {MAVEN_TIMEOUT_SECONDS} seconds"
@@ -159,8 +214,9 @@ def _verified_patch(repo: Path, suggestion: dict, context: dict, log: Path,
 
 def _update_summary(report: dict, total: int) -> None:
     attempts = report["verifications"]
-    compiled = sum(item["status"] == "COMPILED" for item in attempts)
-    failed = len(attempts) - compiled
+    verified = sum(item["status"] == "COMPILED" for item in attempts)
+    compiled = sum(item.get("maven_build_success") is True for item in attempts)
+    failed = len(attempts) - verified
     remaining = total - len(attempts)
     status_counts = {}
     for item in attempts:
@@ -170,6 +226,10 @@ def _update_summary(report: dict, total: int) -> None:
         "accepted_count": total,
         "attempted_count": len(attempts),
         "compiled_count": compiled,
+        "verified_count": verified,
+        "unit_test_passed_count": sum(item.get("tests_passed") is True for item in attempts),
+        "unit_test_failed_count": sum(item.get("status") == "TEST_FAILED" for item in attempts),
+        "unit_test_executed_count": sum(item.get("tests_executed") is True for item in attempts),
         "failed_count": failed,
         "not_attempted_count": remaining,
         "status_counts": status_counts,
@@ -183,7 +243,8 @@ def _update_summary(report: dict, total: int) -> None:
     report["source_restored_byte_for_byte"] = all(
         item.get("source_restored_byte_for_byte") is not False for item in attempts
     )
-    report["maven_build_success"] = bool(attempts) and failed == 0
+    report["maven_build_success"] = bool(attempts) and compiled == len(attempts)
+    report["tests_executed"] = any(item.get("tests_executed") is True for item in attempts)
     report["all_suggestions_verified"] = total > 0 and remaining == 0 and failed == 0
     if not total:
         report["status"] = "NO_VALIDATED_PROPOSAL"
@@ -209,7 +270,7 @@ def _save_report(report: dict, evidence_file: Path) -> None:
 
 
 def run(repo: Path, results_file: Path, evidence_file: Path, maven_log: Path,
-        max_suggestions: int = 0) -> dict:
+        max_suggestions: int = 0, run_tests: bool = False) -> dict:
     if max_suggestions < 0:
         raise ValueError("max_suggestions must be zero (all) or a positive number")
     repo = repo.resolve()
@@ -227,6 +288,7 @@ def run(repo: Path, results_file: Path, evidence_file: Path, maven_log: Path,
         "suggestion_count": len(suggestions),
         "max_suggestions": max_suggestions,
         "maven_goal": "test-compile",
+        "run_focused_tests": run_tests,
         "tests_executed": False,
         "upstream_modified_permanently": False,
         "verifications": [],
@@ -243,7 +305,7 @@ def run(repo: Path, results_file: Path, evidence_file: Path, maven_log: Path,
     for index, suggestion in enumerate(selected, start=1):
         entry, unsafe = _verified_patch(
             repo, suggestion, context, _log_for(maven_log, index),
-            apply_suggestions, undo_suggestions,
+            apply_suggestions, undo_suggestions, run_tests,
         )
         entry["index"] = index
         report["verifications"].append(entry)
@@ -267,9 +329,11 @@ def main() -> int:
     parser.add_argument("--maven-log", type=Path, required=True)
     parser.add_argument("--max-suggestions", type=int, default=0,
                         help="Maximum suggestions to verify; 0 (default) checks all")
+    parser.add_argument("--run-focused-tests", action="store_true",
+                        help="After a successful compile, run an existing matching Java test class")
     args = parser.parse_args()
     report = run(args.repo, args.results, args.output, args.maven_log,
-                 max_suggestions=args.max_suggestions)
+                 max_suggestions=args.max_suggestions, run_tests=args.run_focused_tests)
     summary = report["summary"]
     print("Model patch verification:", report["status"],
           "| compiled:", summary["compiled_count"],

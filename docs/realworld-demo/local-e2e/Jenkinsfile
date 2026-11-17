@@ -139,14 +139,37 @@ cp "$REVIEW_CHECKPOINT" "$WORKSPACE/evidence/review-progress.json"
         }
         stage('Compile model patch and restore original Apache source') {
             steps {
-                sh '''#!/bin/bash
+                script {
+                    int checkStatus = sh(returnStatus: true, script: '''#!/bin/bash
 set -euo pipefail
 "$WORKSPACE/agent-venv/bin/python" agent/local_e2e/verify_patch.py \
   --repo "$WORKSPACE/apache" \
   --results "$WORKSPACE/evidence/codeguardian-results.json" \
   --output "$WORKSPACE/evidence/model-patch-verification.json" \
-  --maven-log "$WORKSPACE/evidence/model-patch-maven.log"
-'''
+  --maven-log "$WORKSPACE/evidence/model-patch-maven.log" \
+  --run-focused-tests
+''')
+                    if (checkStatus != 0) {
+                        // A rejected patch is expected during experimentation.
+                        // An un-restored Apache file is not: retain FAILURE.
+                        int unsafeRestore = sh(returnStatus: true, script: '''#!/bin/bash
+set -euo pipefail
+python3 -c 'import json; from pathlib import Path
+p=Path("evidence/model-patch-verification.json")
+d=json.loads(p.read_text(encoding="utf-8"))
+v=d.get("verifications",[])
+assert d.get("status") == "PARTIAL_FAILURE"
+assert d.get("source_restored_byte_for_byte") is True
+assert not d.get("aborted_due_to_restoration_failure")
+assert bool(v) and all(x.get("source_restored_byte_for_byte") is True for x in v)'
+''')
+                        if (unsafeRestore != 0) {
+                            error('A CodeGuardian patch could not be safely restored; build FAILED')
+                        }
+                        currentBuild.result = 'UNSTABLE'
+                        echo 'Model produced noncompiling patches: all original files restored; build UNSTABLE'
+                    }
+                }
             }
         }
     }

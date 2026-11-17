@@ -159,6 +159,8 @@ def test_all_suggestions_verified_independently_with_failure_isolation(monkeypat
     assert evidence["status"] == "PARTIAL_FAILURE"
     assert evidence["summary"] == {
         "accepted_count": 3, "attempted_count": 3, "compiled_count": 2,
+        "verified_count": 2, "unit_test_passed_count": 0,
+        "unit_test_failed_count": 0, "unit_test_executed_count": 0,
         "failed_count": 1, "not_attempted_count": 0,
         "status_counts": {"COMPILED": 2, "COMPILE_FAILED": 1},
         "maven_invocation_count": 3, "restored_count": 3,
@@ -318,3 +320,52 @@ def test_no_validated_suggestions_is_durable_without_maven(tmp_path):
     assert evidence["summary"]["accepted_count"] == 0
     assert evidence["summary"]["maven_invocation_count"] == 0
     assert json.loads(output.read_text(encoding="utf-8")) == evidence
+
+
+@pytest.mark.parametrize(("exit_code", "test_output", "expected"), [
+    (0, "Tests run: 3, Failures: 0, Errors: 0", "COMPILED"),
+    (1, "Tests run: 3, Failures: 1, Errors: 0", "TEST_FAILED"),
+    (0, "BUILD SUCCESS but no test executions", "TEST_FAILED"),
+])
+def test_focused_tests_gate_compile_only_success_and_undo(
+    monkeypatch, tmp_path, exit_code, test_output, expected
+):
+    verifier = imported_verifier()
+    repo, original_path, original, results_file, suggestions = prepared_suggestions(tmp_path, 1)
+    # Move the synthetic unit fixture to the production Java Maven layout.
+    source = repo / "src/main/java/example/Example.java"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(original)
+    original_path.unlink()
+    matching_test = repo / "src/test/java/example/ExampleTest.java"
+    matching_test.parent.mkdir(parents=True)
+    matching_test.write_text("class ExampleTest {}\n", encoding="utf-8")
+    suggestion = {**suggestions[0], "file": "src/main/java/example/Example.java"}
+    results_file.write_text(json.dumps({"suggestions": [suggestion]}), encoding="utf-8")
+    commands = []
+
+    def mvn(*args, **kwargs):
+        command = args[0]
+        commands.append(command)
+        assert source.read_bytes() != original
+        if command[-1] == "test-compile":
+            return SimpleNamespace(returncode=0, stdout="BUILD SUCCESS")
+        assert "-Dtest=ExampleTest" in command and command[-1] == "test"
+        return SimpleNamespace(returncode=exit_code, stdout=test_output)
+
+    monkeypatch.setattr(verifier.subprocess, "run", mvn)
+    report = verifier.run(repo, results_file, tmp_path / "check.json",
+                          tmp_path / "maven.log", run_tests=True)
+    item = report["verifications"][0]
+    assert len(commands) == 2
+    assert item["status"] == expected
+    assert item["maven_build_success"] is True
+    assert item["tests_executed"] == ("Tests run:" in test_output)
+    assert item["tests_passed"] == (expected == "COMPILED")
+    assert report["summary"]["compiled_count"] == 1
+    assert report["summary"]["verified_count"] == (expected == "COMPILED")
+    assert report["summary"]["unit_test_failed_count"] == (expected == "TEST_FAILED")
+    assert report["source_restored_byte_for_byte"] is True
+    assert report["status"] == ("COMPILED" if expected == "COMPILED" else "PARTIAL_FAILURE")
+    assert (tmp_path / item["test_log"]).read_text() == test_output
+    assert source.read_bytes() == original

@@ -1,0 +1,11 @@
+--- a/src/main/java/org/apache/commons/compress/harmony/unpack200/SegmentConstantPoolArrayCache.java
++++ b/src/main/java/org/apache/commons/compress/harmony/unpack200/SegmentConstantPoolArrayCache.java
+@@ -133,7 +133,7 @@
+         // efficient because we are usually looking for
+         // several secondary elements with the same primary
+         // key.
+-        if (lastArray == array && lastKey == key) {
++        if (lastArray.equals(array) && lastKey.equals(key)) {
+             return lastIndexes;
+         }
+ 

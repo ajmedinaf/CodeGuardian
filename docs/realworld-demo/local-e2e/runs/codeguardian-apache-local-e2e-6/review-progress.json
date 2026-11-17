@@ -1,0 +1,2417 @@
+{
+  "schema_version": "1.0",
+  "kind": "codeguardian_multi_issue_progress",
+  "started_at": "2026-11-17T16:35:18.103767Z",
+  "updated_at": "2026-11-17T16:47:18.103852Z",
+  "head_commit": "852d9c23b94127feafc1649d9c7f13d4df338845",
+  "review_model": {
+    "provider": "ollama",
+    "model": "qwen2.5-coder:3b",
+    "model_endpoint": "http://host.docker.internal:11435",
+    "version": "1",
+    "agent_sha256": "0b047429122c415d9f304ebbda3b23d0f38efe44dda5ecbab7ca8125fd9011c0"
+  },
+  "total": 398,
+  "attempted": 21,
+  "succeeded": 18,
+  "failures": 3,
+  "remaining": 377,
+  "suggestions": 5,
+  "processed_this_run": 21,
+  "cached_this_run": 0,
+  "budget_exhausted": true,
+  "issues": [
+    {
+      "sonar_key": "4bfd80cc-c062-4002-9f2f-5b5c14c33ad0",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 1
+    },
+    {
+      "sonar_key": "4e85ae6e-16cf-4d2e-b060-fdef33ece784",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d7440210-7def-43fb-a1ec-940a09802402",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 1
+    },
+    {
+      "sonar_key": "cc34299c-93b7-4996-b1cf-dd1b81f85cc9",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 1
+    },
+    {
+      "sonar_key": "2ec79069-c0d2-4f77-b350-8022806f3e74",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "91172c7a-a363-4cb6-ac23-d2460369309a",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "561ed229-1a96-49b9-b4ee-b06d26eb229d",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0dac3603-1f7d-4740-b38c-304b79b311fb",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "44066eaa-f964-4197-89e4-67c818e0f03b",
+      "status": "failed",
+      "attempts": 1,
+      "suggestions": 0,
+      "failure_reason": "agent_exit_1"
+    },
+    {
+      "sonar_key": "c85f0a14-b596-459a-80af-3183f729fc85",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "a45ac91d-e4a3-4955-b11b-ae441762fd5b",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6fa62a61-7f43-45e4-b72a-32d264e02036",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "53c2fffd-d627-46e4-ba57-56c62208cd78",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 1
+    },
+    {
+      "sonar_key": "ba95d028-120b-4aad-876d-d27235870e32",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "4c44ad7f-13c4-42dc-9659-42e92215f606",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "8ed06305-145a-416b-a6e0-a40df6204eb1",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f97e053d-a8ce-4286-afa8-e7d559fd446b",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 1
+    },
+    {
+      "sonar_key": "f2fbfc90-c636-4411-82ef-38b8824e2803",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "a021228b-f5a4-426b-9a4f-4cb1a6ceb45d",
+      "status": "failed",
+      "attempts": 1,
+      "suggestions": 0,
+      "failure_reason": "agent_exit_1"
+    },
+    {
+      "sonar_key": "7e760c1a-a2f3-4a3f-88b0-db6618763aa3",
+      "status": "succeeded",
+      "attempts": 1,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "908da776-15c5-4d8e-b889-a747f52c8fff",
+      "status": "failed",
+      "attempts": 1,
+      "suggestions": 0,
+      "failure_reason": "agent_timeout"
+    },
+    {
+      "sonar_key": "253faff4-9818-436d-9794-82053dc0b08b",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e3f4a488-d9e9-4b39-9c68-f1605738b6cd",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "1c45828f-79ce-4822-96df-156d3187f1a4",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ce02a5d7-e42b-4026-9a09-31baabb14eb3",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "cf3170cb-9241-4176-b4c8-609ed1717e20",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d0c0493e-17a8-48e3-9f2f-c2e0d43e77e6",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "987361ef-ab44-4b2a-a9e6-471a686cb100",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "1d41ff81-1033-4d75-9fc7-61315e074d9e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "2799a96b-d181-4a74-88c2-a93d0bc9593b",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6eb9572a-1f08-4072-8d75-283bfd2e214e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "dee6f02a-c11a-46b9-9f4c-91def43ee221",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c0452e95-4295-4f47-a731-6b31d3fb2653",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6ad20f8d-862d-45ee-8b35-df1fe86b0edf",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "026a6aa9-cda4-456f-b44a-99873370e2c5",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "69f6df5c-7881-457c-a950-cebfe10fbe25",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "73584fe7-94d0-42e5-bcf8-a87f9fbf8a12",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "7b20764b-f65c-4d46-9fbd-a4174bdbb759",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9f95f7aa-dc74-4397-85d5-f86b78e54ef0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "b180806f-1b2d-4dc2-a890-dc0a889e7cdd",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ea4fd63d-5425-4ade-a4fb-0b14d097d5eb",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "123905f0-4765-46f3-9fd4-80b17759f9f7",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "5d607c66-b5ee-4748-8d36-625bf3720ae1",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "7e80a8e5-e928-4e2c-8264-6ac61075719b",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "97cff627-6eb1-4117-8a1b-5cc980ffc17a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "1401a743-a57a-4ccd-8073-98a66c9bedd3",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ee2fbeb6-1d88-4ab7-b594-81368f191e27",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "aa3e850f-36bd-4a54-b5bc-a43a40117771",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "28a40b2d-2789-4453-83e3-39e1994aad21",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "055ccb64-7d1f-451b-acf3-172a125aa710",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d2d452ea-0db1-4e05-adbd-6cd1a50091be",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "8b6d25fd-a033-4198-8e01-94f0969d1a8c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e3690e97-2aca-4fbb-a33e-b6b8f3c5cdff",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c4cc33c4-5896-44c5-98d2-8b4f3fee408f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "11df13fa-ae04-4202-9375-080f79b97ac8",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c28235d8-86e6-4892-a9cd-8249c22cd7f9",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "427f75ae-b420-4fa0-842d-c8db16f5f8fd",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "2bb2eb79-6b68-4d46-9464-ad02be839805",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "80f6b75a-00c0-41d0-bfe1-f8d6975cb26c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "68d71028-d72c-4027-aa89-26ed0f32eb93",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "fd5a3bf4-44e4-420b-bf9d-a6a7e3a28070",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "83ebc80a-20e3-4dd7-bf80-35e209dc56a3",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "07abd56b-92f3-4b33-9078-fae260abdb02",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "571d7d09-7b99-49ca-94f6-86a368a2de2f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "7915bb0c-0777-48f3-ab0a-b15a4386bda4",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f9e67939-2d8f-49ea-be8f-103062f56bc9",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "a3ac6558-2372-4825-bc79-303569547326",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "79f935ad-6131-457a-bfba-7dbf6c347c98",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "fe17c678-0415-44be-9c7e-fcdc422ecef8",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "dee04bfc-e708-459e-8c84-32311a827912",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e6af060c-fbba-4513-8809-6f6ad41176eb",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6d23ec1f-c069-41f1-a3de-ca480369a043",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0bfefc79-af1e-4daa-ab09-2fd46223439f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d4a07f5c-294f-4416-9905-c4b03df9b533",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "1c4b4bfd-3e5f-4bf4-90e9-0dccdf9e9075",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f10a6a1c-4b77-4c9d-a82f-7604b0e56f25",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d1f72091-e50b-46f5-9312-df9162dca789",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0f2f51b0-d96f-4e63-876c-aaf791609de7",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "08a8bc20-43a1-4c90-8650-96e409723cf9",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "16d9ac5a-2f10-4e34-b49d-55d3a6ce6801",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "40bfebf7-fcf4-499c-81e7-b98fda403480",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "3b2490cf-cf98-43f1-aa48-c855bbed1e1a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "a8c3c645-a27f-429b-9476-dc0bd0ca99a9",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "17adf4ab-8c8e-4fb5-82f5-d8696512eb85",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "208e710e-27e8-49c8-9a50-399bc29a3ed5",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c85761e9-8524-4a7c-bd74-418c66418451",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "fb15a28c-fff4-4349-9145-f3ad3720e6b8",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "95b1acc3-8432-4955-9f65-364b60660c08",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "690e977c-8ef2-44e2-b8d1-5e89bfe44137",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ce457b41-76ae-4039-bc19-e4e75ad2ef26",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e144c0e9-c2a1-4979-90d8-392d8801d662",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f0c9e499-a38b-44d3-9b0b-a53bab6e6bc5",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "b944371d-b415-4497-9004-da842022cf8f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "8b329bd0-7c1f-4357-a582-5317ce1e48ff",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e073c460-61e0-4735-bcad-ef6f15da56c5",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0de2300b-7f91-4845-b471-e485a1897f0d",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "b9a668c2-6c8c-48bf-bd91-7a89ce15b4a0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ba606444-192d-47f9-bce8-a8927d1f17c3",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "43ab8c24-3792-4d35-89ea-148b151ea1d0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "dc05e9dc-4e0b-43fa-a904-64e1959bd9e1",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "5cc13eec-76ae-4361-830b-02c12b3e5a25",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "1a7c14cd-c66e-4ccc-8867-6d098914c227",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "def45231-75e8-4a35-a3c9-4431a34cc487",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ba8c2c37-8f54-48e6-8f74-53b92a037dde",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "eab8a1b6-4257-45ac-9c6d-35ae587e5ffe",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "1459f2b1-1a0d-488b-92d6-9f287546a7b8",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "09e232d1-31c2-4b54-b4e7-0b3bb96a4050",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "15ed601a-e98f-4912-8a56-dd2ba361fff4",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0934fd19-b0ff-4be3-8227-6cbc47acfbdf",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "bca64385-a0c7-460e-96c5-2e044b0033d4",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9de9f4a3-7dac-4c79-a7a7-6c4174a54452",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "34c314be-2f98-4cfa-beaf-c83f36dfe3a7",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "b4439a2a-1fbe-4f48-9292-e919fe11adae",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ac329ea3-c0a3-4239-b04b-dc3230a055ec",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "896b3374-7530-4466-9f58-3f0ee83cd45c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c83dcf54-295c-4728-a11a-12d4ae69f748",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "41eb349a-fe2a-440b-b5be-96d7f4a803c3",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f2ea2295-f679-4160-930d-121168daa878",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "87693e1a-c279-43e5-b19f-048ea9c522d9",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e39febc7-7466-4f91-aa1d-1b1efe4c4d2f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "5af371a8-10b2-4fbd-b8e8-e7699c675311",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "54d12fa0-7437-4cce-ae9a-29784ccab103",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d3ce169d-1faf-463f-8e04-4149b42211ff",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "250581e4-9022-44f7-a620-026941580359",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6b5c4002-d511-489c-89ac-39af48067279",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "7fe1dadd-3fd2-488f-8685-ab2cd3dc6cf1",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d1010ad9-e778-487e-95c5-97c1d47cb109",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "97aa7119-dff1-4207-b199-19aebfd64da9",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "249084b2-0742-4b6c-8ab6-3bb9dfc91f5b",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "dcfa4559-fe60-44a1-be41-15c6519f4adc",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "fe9b8cb2-711c-4fb8-8de9-ca7c6f9e8aca",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e431ae70-63f4-4c06-a675-b42516230a74",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "26f269b3-2037-4d25-a609-a543bb3ad9e0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "b8fdd183-8b32-44ea-975d-0dfb26b6b559",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "a2473550-ebe6-44e9-bfd0-dbb767e8b2b2",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d749cfbf-c940-483c-a979-f2e04e76416a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "97a32720-6a4d-4c64-b2e5-1b180c0b86ec",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "cebb2a90-599f-4708-8f3a-5b082cf64ad2",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "8499964c-6091-426e-8976-075afeb419c6",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "4bc9d232-7cd8-47de-b866-e1f5a69d14fa",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d34a2b04-a744-404e-a4f1-77a302819e22",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "5b897343-71d3-46ed-8496-ccee9e1d36eb",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9a12730e-8ca7-442a-ae8c-619d1dc4a864",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d8729eef-1604-493f-bab1-d0e0d74794cd",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "beeb69a3-c7be-469b-a7c3-b37d064c5023",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6b87d059-46c9-4a58-a51c-1dab069d0c37",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "7b01d932-0e0c-4c1d-a8fd-63aadcd47d52",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "52cb468d-0b09-45e4-b80d-027f3d0d8bd5",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e4e8a933-8f06-48a1-b121-7990f3490afd",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "11519010-55ba-418a-a6ce-2be50ef3afdc",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "2dbd93c6-82a5-4970-860b-123bc4c4d118",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "769a51a5-cf83-44f6-bca3-5fc8fbe89d8f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "4b2ee7ad-cfca-45dc-be7c-1d330f54e1ad",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e9525f99-532a-40dd-8844-1ccefd8a7a4a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "a42f117c-4589-4960-b943-1d7f6760d4ca",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "3669a887-4c12-41f6-83c8-3d0723b60b53",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "fdeb664e-3a02-4d6c-8bd0-d8b17b04ca8a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c67a3a5b-3dce-4735-ac67-2291e83ee341",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "45bf3a14-4c60-4513-a232-cd7706e3cd58",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0f24d2ce-845c-4688-a75a-74d18bf5bcb3",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "3f6dedde-fd24-4372-a9b7-b8aab8346544",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "434b77cd-1618-42f7-880d-a618f74ef158",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e1d8bb9e-c36c-488a-9eb2-11c3aa4ccf50",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "592196e8-f4c3-4b07-aa1c-f6b07cf63a74",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "53cd3f4c-5750-46a0-89d8-2a1f049ac9e0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "264f4167-2d01-4cff-8b1b-92ddee40a2dc",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "acbd4056-b4a4-490b-8241-24bdd10261b6",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "a4d5524d-fd42-4fad-a82a-8b635406c66c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "56a471d1-6b6e-4cf5-9d19-4d5f84f570a0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c2fcb4c2-900c-4a18-9d4c-51224d62ecc8",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "b36ec037-032f-426f-825e-1497b5901e23",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0ae3f74b-1f2d-4e1d-81b7-95531eb537e3",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "cfa6817a-7176-4f7b-b563-b82a516fe765",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "3a22200f-70e7-4c40-9240-01f226df4467",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9b4efbd8-e9c0-4228-877b-c9a72df0c37c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "208b373a-8248-4c03-b2f6-c91d23d6ba15",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "7fdce443-b176-4ecd-ac7a-0571423318a6",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "51f607ad-fb95-4204-a1e2-0eb3aa025978",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "02b883f3-dfcc-4746-9693-20bd4c95d210",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "a69ecacf-a171-45dc-b971-053b489407bf",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "39dfd8ee-8045-4d5d-b00f-72beb472fe2a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "1ba871cc-ee87-4cdb-b05b-b3752156efd4",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "76a38133-07ff-4b18-aae0-bb704e123703",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "03ed50a4-4588-4ec5-accd-1def28e5b9bc",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "fe73dba7-4de8-42e1-ac90-de4fe18f56c4",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0b37f1fb-9163-440c-bdad-53c8155e98db",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "a6c76cae-b7be-40f9-bd18-cbe67f583c33",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "b4f7ee3e-9164-4ded-ba5d-a6c6eaa348eb",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d36ff69e-1a0d-40d6-aace-9a456e71fe3c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f6d54fd2-5f39-48f0-a1f8-02b09e5c5a91",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "16bae64f-6bc0-4e25-8f53-46daa63106b2",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "836751ad-ed66-43cc-9443-2d5138007644",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "da01cf59-ae02-4934-a988-e03fee53359a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9baee184-4584-47fc-90bc-dbe4e07cc110",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "73be93a5-aa42-4027-972a-3340aef10cb7",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "593fe7b5-47d7-4b7a-812a-9b14556f83be",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "806c0440-a43c-422e-af10-74ea5d812bbb",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6a3e5b9a-ac64-41d3-9818-d063b0db7298",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f1629625-d8f9-4116-96ce-a1a898622a36",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "7a9e1e0d-2f90-4d7a-940d-7bc9d3dd20dd",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9eca9bc6-3b8b-4a62-808e-ecbfa18add15",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "dd339a0e-b8c1-476d-9ea7-d63de4d8968f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "894eb709-cb46-49f1-a1b3-da20b16bd5a0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "64624c84-1187-46d6-8db7-947e18395d47",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d9e237f7-3519-4da0-8270-0af35eee62bd",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "98e87aec-495a-4710-a362-bfb233154d28",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0fadffa7-9bbe-42c0-959d-f4fe4d3383a0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ef411858-7629-4f56-b75d-13aad39f92a2",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d79a80b7-82ba-48c5-bf4b-ec70f735b346",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "4ed98c34-d820-471c-bea3-a85fd9dbd538",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "74624c4b-ec48-4421-bfc0-2cd4ccc59abd",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6eabbf62-b5e3-4c4d-9e3a-d0c901cc6924",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "df87ffa1-35ec-44af-ab11-7c7cf2e0bf8b",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "002ba34f-869a-4765-a89f-3845dea5641f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "904e98a3-50f6-438a-9f3b-63dab48fd106",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ba8c38d8-8bee-4eee-8fcd-9ae8ec5b720f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ef8f50d1-6310-4bf9-80a8-6b00746db278",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "1ba02dba-20a7-468e-91bd-2e5356e13219",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "37d481d2-eade-473a-8ee8-49cd98cd3b2a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "01d1f9f9-2321-4e2e-9b00-39e0e28945bb",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f39c759f-fdf5-47a1-aca3-50141666f659",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c9766fb7-e92a-48e0-a691-9513a1aa57b1",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9878cfd1-a8d0-44ab-adf8-937f4cb64019",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ed560e58-739f-4968-ab34-f814bb1c87dc",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "178c7218-6370-4a23-9594-6602d9a9e319",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9d7edcd8-8658-439a-ba4d-a4aa7ea9557e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "40a40ae7-c146-4693-a730-4d248d1abc49",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "686111b7-41b0-411c-abe7-4d03be0c63cc",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "2e9d4358-36cc-4635-9f84-9b5bbbd43334",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f269a05c-4190-4cbc-898b-f3a99745827e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "88b9ba86-7c48-4ec1-a5ae-f1eb021a4dbd",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c4637519-4458-477f-aff1-1e6694b31f4e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "afc8b24c-cd24-4ad5-9362-6d79891f8dad",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "974473d2-ddef-4fc7-b9a4-dbf5d1604a85",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "cfc3c1f3-14f0-497e-be86-aff053761b71",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6663f596-4b4b-40fa-914f-66858722efd0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "b7708fca-a3a1-4d46-a95d-acc8d36dca8a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "adaa9247-b99f-4517-ab34-be85cdf6129a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "90f1e950-0334-485d-99ce-2455f7c111aa",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f99d52ce-22b6-4d24-8657-f5c5f69473cd",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "806271ba-db32-4363-aad4-3bc730fcb9f1",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c8107d66-49fc-469d-92de-41feaa4b11ec",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "407bac04-b06e-4377-b325-4eab6724aa04",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d9683510-f847-47b2-b897-50d7ce1ac2c5",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "7822173d-61ef-4d12-83b5-9ce3acbb5041",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "2c707388-e038-4970-aa3b-d3fd07767bdf",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "a7bb1b75-5843-4916-a957-6ff4558ceb0a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ffa325e1-128e-464c-aede-9d34b293efeb",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f9488cbd-5b5d-435a-950b-e0f41a39b327",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "5da1e098-e36b-441a-b69c-b49be69158d4",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d038098d-9523-4029-b60b-c7d7ef9c6a8c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "142d9b6e-ec94-4a23-b59a-d1629ad9e76f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "694eacef-4e5d-408a-bb04-9668e758d423",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "56ae7f3c-7cbd-41bc-b6d7-9b41fa524109",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0276b906-93b3-403f-b664-d20190c6a798",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "fd74c717-4ed9-41a0-a10a-ea1ec612c9a0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0289a8df-31f6-411f-b7c8-358f9948b595",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c0815581-185f-4983-847d-f655d5627dcf",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ff1998b8-37a4-464a-90a1-43822861f459",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "122dae52-6ca4-4461-aa9b-d799c27cd2cc",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "5440009c-1bfe-45d4-9ace-d3b3b3b9f85a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "195613c3-5bdb-49f5-9384-8532e669e60d",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "86d69423-95dd-47af-8d93-385adc66b7af",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "a3395b70-bda5-406f-bc2e-563c478f88f6",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6fc6b5a0-4b07-43e3-90e5-a0ec78f0c255",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "2929f85f-9534-4f2c-bf38-ea42f2172d6e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9c7c30c1-5939-4125-b0e5-f338dab05307",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ee2b8fa8-6a32-4181-8f26-df5dca430529",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "3b79481b-f902-4192-ba06-969464ab0bb3",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "20c2adee-f23b-40ab-9dbb-a247711f4ed8",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d2e425df-8a03-4773-b1c7-4593a1fe6863",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ca0e5297-b937-4cd1-8719-e285ea1a4b2f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "dbb50231-aa05-4d7b-86f4-c66cfbcaa4a5",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "3ce67c60-59a4-44bd-b2cf-5078e0a4245e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "aa9d51f5-7ef8-426a-b7bd-eab28e75a952",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "39a7dddc-3a29-49f7-b37f-21fce015b261",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "367ee03a-f950-43ce-bd60-3a846f1b00d1",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e74675b9-25f1-4d30-8663-a888ee96d40a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c8f15a1b-a116-439f-8ca8-43eb9e5b8186",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "83efce22-cdc3-4715-bcda-cad630a2068d",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9aa6f75d-aaaf-4adf-8017-0a06013368d1",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "3d585cb1-12c7-4671-9643-b2ea09e2474a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e86818eb-e874-4b63-a415-f5efe43b25f8",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d8b0bccc-81e1-4560-84aa-547cab63ea24",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "5b46a0c9-7634-447c-8017-c0ac0ad80750",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6ab44a92-a197-42e6-9a48-6776d741c794",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "bcde671b-490b-48be-b4b0-8261826e0eb5",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "fa493709-09e3-4b13-b74e-175b8fc84b14",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "8d9a9a2f-73c9-402e-b803-af2a0cda78cc",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f9bab3c1-79c7-4d53-b0c5-d84fee21f9bf",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9c010935-39a8-4d57-9b77-9cd2d802578c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c34ebdcc-9eef-418a-82a6-b441d64d0dc9",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "400255bf-458d-430c-89b7-c10b2d541385",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "88ee2624-3471-4541-89bd-f479a57deed4",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "24b9782c-f488-4752-971d-cb824f61a5b0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f8252788-97fd-4c10-8bc8-5dcabdc37db7",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "00cf0292-c132-42a1-a9ad-784dccfca09b",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f174d4ae-6705-43a6-a739-25f936567b43",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6c01153d-674e-4d15-8a6e-64dea351c7f9",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "19c37ee9-dc34-4803-9e31-f0963f008a8e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6d21f746-5365-4e8e-a405-4aa5429d148a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f82c3edf-868a-4078-a3fe-bbdc78a5e47b",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "50b240fd-7396-40e6-84f0-dc984ec5c13f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "dd7c8471-e8c2-43c1-8e2e-5a4891c6622a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "13362b22-2633-49a3-b351-fc93f60d9cb8",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "36f66586-e1d1-4806-9a4b-44061ecc7495",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d28adc60-33c1-4db4-9460-4c7f7601476c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9fda03e8-3a67-4ca4-882a-9e17a1a6da6e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "1b142ad8-c2c4-4677-9cc9-82224755a593",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "8f28f0f6-40ab-4030-8969-61e2553d256d",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "86411ec7-822d-4640-92b6-6ed3289323d5",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c6d4b133-95d9-42e5-80ed-ece01f51aa77",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "7e6c0eba-a383-42ac-8d69-c2deffa5ce6a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d59ff87c-594a-42b1-8196-7e5084b93dd1",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "1b78fea8-7fd7-4e10-b0b8-3b86fc3fd327",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "56106a95-a0c6-4f79-bae8-8550d861058d",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "85669c8b-2094-4093-929d-5da407d7641c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "3768ffb3-661e-46ac-aa20-caad3fa24fb7",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "55969db9-c118-44db-9e60-38aaebd37ee0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ade97aeb-86f5-4c5c-903e-e3cbe98ce74c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c2a20fe7-f8c7-485c-bec1-7bf6ab3fa4ab",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "894ff88a-4661-46a2-8fcb-dfab5114f393",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "78e4a41a-b6dd-4a02-8f75-6ae63d09e9a9",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "7fda3cfc-a9d2-4d95-b689-70b5a59380a5",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "984f55fe-3eaf-4a85-baf9-4971092931f4",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "7717e7c6-d5a0-4211-a16e-1b681931a7c9",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "068c96b1-d58f-454c-a30b-6d266710070e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "1a3d2d60-d359-473b-86b2-cd268e7dbb3e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "c4a6e62b-72e6-4ec9-9bf9-c12d83518ffe",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "64bc4185-5315-47cb-85ca-dc9e0ea2a126",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f7d00e05-d9e2-4ee8-938b-91d7c4b5ea5a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ec4ff65f-8e67-4b77-8e37-264721653b3e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "232b6bfa-9e09-48aa-9ddc-8ba225e5d0d6",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "2fc25460-f438-4e31-899c-711e9a613b58",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "19414079-ae2c-4473-b1fa-1a4e7ad260dc",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "7e1175df-b47f-4d93-92f6-8616f35116d1",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "2e1d1f96-4110-409e-9c7e-aa230d44a0f0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "537e6690-f694-4c98-8c94-eb2f2e91a68c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "926b4c91-0172-46f9-929a-ff778e3b745c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "cbcdc5a5-38a1-4eff-8729-228c63d7e598",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "5f1b452d-7bbf-4dae-8e7d-7cd22114f05d",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9b1d640c-3144-4d42-a88d-cdc1c3b28a33",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "16c0b110-4a65-46c8-86a2-f75ba298c74c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f6624e93-9fdb-4c3b-8e2e-d3d7c7148bbd",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "78aa8a47-c5d9-490f-bf5c-547f812a599a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ff8855ec-9a83-41e9-8547-af55de219771",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "587608a8-e727-4f33-97fa-433af532371e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "ab73c511-afc7-40e9-9365-fb97be24c2d8",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "4002ccb2-dc1c-4641-97de-39870d24829f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e48c77bf-a85f-4c59-b9d3-615a0a474cff",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "93009232-b6bc-4200-9e4c-cbc362236eb3",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "795782c2-5a3d-46af-b758-fd675b4c1503",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6805d885-275b-4977-a361-813cc8717d2e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "99b8d5a7-4b99-40ab-b6e7-8a5bd2de5ec5",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "991d1af6-d922-4f62-a7aa-5927c7496523",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "900fdcca-f2e4-4fcf-b3f5-96919bc6d1e6",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "28fa14fb-d5b1-464c-bd26-811f72c8c04d",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e0b9d963-f897-4920-9404-cca8fc171867",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e94c0c89-d097-43f5-8dfd-29b8aec79adb",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "961db6d1-024e-42d7-a6ad-bcc35df2a41f",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6281f40c-54e5-4584-8e7d-c43f1533a2bd",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "356929d3-0288-43d1-8148-769269d4f03a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0af0c935-3f6f-4761-a252-54334b363cd5",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "3b6ecb79-1d7b-4183-b2cc-6af7e91cc108",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "42b904aa-8661-4148-a6da-44b9247d0424",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "8847abca-870f-4e48-b72c-902dc5b38bf3",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "1ddc2b4b-aed0-4df7-91a7-e83c1d43b33a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "4c220122-1f5c-4f11-9c19-8f00ef2101a9",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "2d79ba35-6625-483e-afbc-a810abfb630c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "52c7e5f4-1492-4169-86df-33a561fd8d9e",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "7351c07b-abb9-4e30-bf06-339c1af0e8fb",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9dcffeec-ce7a-46ec-9457-7338e4cf5da0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6097ca83-7ed7-4e25-9a4b-90fa6290802d",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "5c4fe835-3ee6-4e98-84d7-b429c99e9bea",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "77aaad9c-77bb-4e64-be56-18da11fc2deb",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "6f0ec705-e329-4e64-82a4-c6dd929c64ae",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "36e50175-63b4-4242-9e01-2eef0672cb06",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e625b444-be8b-40de-9f97-f8cdf57a59c3",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "92652d9e-3259-4583-86b8-2b5eb6a7d855",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0c94e767-b4e5-47a9-b610-0a3baf8d319c",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e35468bb-1cc5-42fc-8141-5a0d17c990ec",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "199adb25-0f00-4dee-b024-850745e47950",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e6b06f58-d4dd-4b93-b350-4f8722649b17",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0a700490-6504-4c8b-9636-59f4413ff1b5",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e96e360d-0451-47bb-8d4c-419077b8da70",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "cdb298fd-a853-49f9-b641-211a310deab0",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "9ea6e17a-870f-4a14-824a-7235612b7d96",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "8859a5d0-0dd7-4867-822d-f0323cd39f22",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "3c3b7ad9-b139-4f35-9390-d5935cea00e1",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "d4a3ac91-de47-4736-a11b-c7f476c0ed7a",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "f1d36734-104b-45ed-bdae-3c8acb2923bd",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "a8a4027d-ee12-4ab2-ab8a-944d9ba5dc81",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "4cd84734-4716-4f40-8e3f-b99a0e6f9915",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "0468c714-ede2-4c56-b0d8-9db244333f5b",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "4e09096c-de00-478a-aa04-7e943a11216d",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "da648f6b-3f54-4ad4-bb24-774d6f749d83",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "b8783b4f-5cf9-4ef6-ab07-c52d09e64f26",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    },
+    {
+      "sonar_key": "e234a209-04cb-42ee-b9e6-cd94aa5012a4",
+      "status": "pending",
+      "attempts": 0,
+      "suggestions": 0
+    }
+  ],
+  "checkpoint_directory": "/var/jenkins_home/codeguardian-local-e2e/review-progress.checkpoints"
+}

@@ -1,0 +1,11 @@
+--- a/src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java
++++ b/src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java
+@@ -842,7 +842,7 @@
+         }
+ 
+         // Sort non-predefined attribute bands
+-        final Comparator<NewAttributeBands> comparator = (arg0, arg1) -> arg0.getFlagIndex() - arg1.getFlagIndex();
++        final Comparator<NewAttributeBands> comparator = (arg0, arg1) -> Integer.compare(arg0.getFlagIndex(), arg1.getFlagIndex());
+         classAttributeBands.sort(comparator);
+         methodAttributeBands.sort(comparator);
+         fieldAttributeBands.sort(comparator);
