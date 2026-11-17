@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "product": "CodeGuardian",
+  "mode": "review_only",
+  "generated_at_utc": "2026-11-17T19:11:56.610636+00:00",
+  "repository": "commons-compress",
+  "commit": "852d9c23b94127feafc1649d9c7f13d4df338845",
+  "project": "codeguardian_commons_compress_local_e2e",
+  "source": "offline_archived_sonar_snapshot",
+  "source_snapshot_sha256": "63bbf5ddb37e8822ea1c5dab77fafaf22c8cfc7d51e0828b5aced33b637d9ff4",
+  "provider": "ollama",
+  "model": "qwen2.5-coder:3b",
+  "limits": {
+    "max_issues": 3,
+    "one_source_line_per_proposal": true
+  },
+  "summary": {
+    "sonar_findings": 1,
+    "attempted": 1,
+    "suggestions": 1,
+    "rejected": 0,
+    "not_attempted": 0
+  },
+  "suggestions": [
+    {
+      "id": "b0ae3487c1bc6bd8",
+      "sonar_key": "4bfd80cc-c062-4002-9f2f-5b5c14c33ad0",
+      "rule": "java:S9354",
+      "severity": "MAJOR",
+      "message": "Subtracting numeric values in compare can overflow; use Integer.compare instead.",
+      "file": "src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java",
+      "line": 845,
+      "original_code": "        final Comparator<NewAttributeBands> comparator = (arg0, arg1) -> arg0.getFlagIndex() - arg1.getFlagIndex();",
+      "source_sha256": "20a446070afe65d40f3c9e654fb953658e70d1a35716272005fb81bfd9d21619",
+      "rationale": "Use `Integer.compare` to avoid overflow when subtracting numeric values.",
+      "model": "qwen2.5-coder:3b",
+      "provider": "ollama",
+      "inference_seconds": 8.1324,
+      "input_tokens": 478,
+      "output_tokens": 45,
+      "proposed_code": "        final Comparator<NewAttributeBands> comparator = Integer::compare;",
+      "diff": "--- a/src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java\n+++ b/src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java\n@@ -1 +1 @@\n-        final Comparator<NewAttributeBands> comparator = (arg0, arg1) -> arg0.getFlagIndex() - arg1.getFlagIndex();\n+        final Comparator<NewAttributeBands> comparator = Integer::compare;\n",
+      "patched_sha256": "ef177d00327c11d7648ae568d23b3d70cfb850d5d16cf8c6cee3810e5ff328c0",
+      "static_validation": "passed",
+      "compilation": "not_run",
+      "tests": "not_run",
+      "approved": false
+    }
+  ],
+  "rejections": [],
+  "compilation_executed": false,
+  "tests_executed": false,
+  "changes_applied": false,
+  "pr_mutated": false,
+  "deployment_authorized": false
+}

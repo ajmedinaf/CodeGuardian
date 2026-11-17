@@ -1,0 +1,21 @@
+{
+  "kind": "independent_live_patch_verification",
+  "apache_commit": "852d9c23b94127feafc1649d9c7f13d4df338845",
+  "source_results": "/source/examples/apache-commons-compress/evidence/live-ollama-replay.json",
+  "upstream_modified": false,
+  "proposals": [
+    {
+      "index": 1,
+      "sonar_key": "4bfd80cc-c062-4002-9f2f-5b5c14c33ad0",
+      "status": "COMPILE_FAILED",
+      "junit_executed": false,
+      "file": "src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java",
+      "sha256_before": "20a446070afe65d40f3c9e654fb953658e70d1a35716272005fb81bfd9d21619",
+      "sha256_patched": "ef177d00327c11d7648ae568d23b3d70cfb850d5d16cf8c6cee3810e5ff328c0",
+      "compile_log": "/out/live-proof/patch-001-compile.log",
+      "maven_exit_code": 1,
+      "source_restored_byte_for_byte": true
+    }
+  ],
+  "approved_for_automatic_merge": false
+}

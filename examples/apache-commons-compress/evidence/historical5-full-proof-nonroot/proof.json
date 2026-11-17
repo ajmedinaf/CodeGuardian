@@ -1,0 +1,27 @@
+{
+  "kind": "independent_live_patch_verification",
+  "apache_commit": "852d9c23b94127feafc1649d9c7f13d4df338845",
+  "source_results": "/source/examples/apache-commons-compress/evidence/build-5/codeguardian-results.json",
+  "upstream_modified": false,
+  "proposals": [
+    {
+      "index": 1,
+      "sonar_key": "4bfd80cc-c062-4002-9f2f-5b5c14c33ad0",
+      "status": "JUNIT_PASS",
+      "junit_executed": true,
+      "file": "src/main/java/org/apache/commons/compress/harmony/pack200/ClassBands.java",
+      "sha256_before": "20a446070afe65d40f3c9e654fb953658e70d1a35716272005fb81bfd9d21619",
+      "sha256_patched": "34c40390cb84d4b562650358e76a0149b2924de44815a08975df44bcfda41358",
+      "compile_log": "/out/historical5-full-proof-nonroot/patch-001-compile.log",
+      "maven_exit_code": 0,
+      "junit_scope": "full_suite",
+      "junit_log": "/out/historical5-full-proof-nonroot/patch-001-junit.log",
+      "junit_exit_code": 0,
+      "reported_junit_tests": 4132,
+      "reported_junit_failures": 0,
+      "reported_junit_errors": 0,
+      "source_restored_byte_for_byte": true
+    }
+  ],
+  "approved_for_automatic_merge": false
+}

@@ -1,13 +1,7 @@
-# Preserve technical showcase media byte-for-byte on Windows and Unix.
-# PDF may use an ASCII transport encoding and must still be treated as binary.
-*.pdf binary
-*.png binary
-*.jpg binary
-*.jpeg binary
-*.webp binary
-*.mp4 binary
-*.zip binary
-
-# Archived Jenkins/CE/API evidence is immutable: do not rewrite CRLF/LF on checkout.
-docs/realworld-demo/local-e2e/runs/** -text -whitespace
-# Raw API snapshots and CI logs may contain CRLF or trailing spaces by design.
+*.py text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.yml text eol=lf
+*.toml text eol=lf
+Dockerfile* text eol=lf
+examples/apache-commons-compress/evidence/** -text -whitespace

@@ -6,11 +6,11 @@
 docs
 scripts
 showcase
+examples
 codeguardian-infra
 codeguardian-core/tests
 **/__pycache__
 **/*.pyc
-**/*.pyo
 **/node_modules
 **/.env
 **/.env.*

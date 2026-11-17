@@ -1,6 +1,0 @@
-projectKey=codeguardian_commons_compress_local_e2e
-serverUrl=http://cg-real-sonarqube:9000
-serverVersion=26.11.0.134175
-dashboardUrl=http://cg-real-sonarqube:9000/dashboard?id=codeguardian_commons_compress_local_e2e
-ceTaskId=54cea7ba-4e4b-4452-9587-91c56db2a6fe
-ceTaskUrl=http://cg-real-sonarqube:9000/api/ce/task?id=54cea7ba-4e4b-4452-9587-91c56db2a6fe
