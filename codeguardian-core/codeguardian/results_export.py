@@ -2,12 +2,14 @@ import hashlib
 import json
 import os
 import subprocess
+import tempfile
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from codeguardian.logging_utils import logger
+from codeguardian.models import AgentExecutionError
 from codeguardian.models import Decision, Issue
 
 
@@ -125,7 +127,19 @@ def build_results_export(
 def write_results_export(path: str | os.PathLike[str], data: dict[str, Any]) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    if target.is_symlink():
+        raise OSError("Refusing to overwrite a symbolic link for CodeGuardian output")
+    fd, temporary = tempfile.mkstemp(prefix=".codeguardian-export-", suffix=".json", dir=str(target.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(data, stream, indent=2, ensure_ascii=False)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, target)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
 
 
 def export_results_if_enabled(
@@ -135,9 +149,12 @@ def export_results_if_enabled(
     workspace: str,
     pull_request: str,
     blocking_findings: bool = False,
+    required: bool = False,
 ) -> None:
     path = (os.getenv("CODEGUARDIAN_RESULTS_PATH") or "").strip()
     if not path:
+        if required:
+            raise AgentExecutionError("Production export requires CODEGUARDIAN_RESULTS_PATH")
         return
 
     try:
@@ -153,3 +170,5 @@ def export_results_if_enabled(
         logger.info("Exported CodeGuardian results to %s", path)
     except Exception as exc:
         logger.error("Failed to export CodeGuardian results to %s: %s", path, exc)
+        if required:
+            raise AgentExecutionError("Production review export failed; refusing to continue") from exc

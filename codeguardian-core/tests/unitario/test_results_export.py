@@ -1,6 +1,10 @@
 import json
 
+import pytest
+
 from codeguardian.models import Decision, Issue
+from codeguardian.models import AgentExecutionError
+from codeguardian import results_export
 from codeguardian.results_export import build_results_export, write_results_export
 
 
@@ -56,3 +60,25 @@ def test_build_results_export_prefers_codeguardian_head_commit(monkeypatch):
     data = build_results_export(decision, "project", "repo", "workspace", "7", True)
 
     assert data["head_commit"] == "pr-head"
+
+
+def test_export_is_atomic_and_does_not_leave_partial_files(tmp_path):
+    destination = tmp_path / "report.json"
+    write_results_export(destination, {"version": 1})
+    write_results_export(destination, {"version": 2})
+    assert json.loads(destination.read_text()) == {"version": 2}
+    assert not list(tmp_path.glob(".codeguardian-export-*"))
+
+
+def test_production_required_export_failure_aborts_execution(monkeypatch, tmp_path):
+    monkeypatch.setenv("CODEGUARDIAN_RESULTS_PATH", str(tmp_path / "report.json"))
+
+    def impossible(*args):
+        raise OSError("cannot write")
+
+    monkeypatch.setattr(results_export, "write_results_export", impossible)
+    with pytest.raises(AgentExecutionError, match="export failed"):
+        results_export.export_results_if_enabled(
+            Decision(issues=[]), "project", "repo", "workspace", "7", required=True,
+        )
+    assert not (tmp_path / "report.json").exists()

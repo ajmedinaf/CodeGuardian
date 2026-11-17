@@ -13,6 +13,7 @@ from codeguardian.comments import comment_content, extract_issue_key, is_agent_c
 from codeguardian.config import CODEGUARDIAN_AGENT_MARKER, CODEGUARDIAN_SUMMARY_TITLE
 from codeguardian.logging_utils import logger
 from codeguardian.models import AgentExecutionError, CommentSyncResult, Decision, Issue
+from codeguardian.production_policy import is_production, require_secure_endpoint
 from codeguardian.validation import group_key, issue_key
 
 
@@ -172,7 +173,15 @@ def ensure_bitbucket_rest_auth() -> None:
 
 
 def get_bitbucket_api_base_url() -> str:
-    return os.getenv("BITBUCKET_URL", "https://api.bitbucket.org/2.0").rstrip("/")
+    url = os.getenv("BITBUCKET_URL", "https://api.bitbucket.org/2.0").rstrip("/")
+    if is_production():
+        permitted = {
+            host.strip().lower()
+            for host in os.getenv("CODEGUARDIAN_ALLOWED_BITBUCKET_HOSTS", "api.bitbucket.org").split(",")
+            if host.strip()
+        }
+        require_secure_endpoint(url, "Bitbucket API", permitted_hosts=permitted)
+    return url
 
 
 def build_pullrequest_comment_url(

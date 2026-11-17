@@ -3,17 +3,23 @@ pipeline {
     agent any
 
     environment {
-        SONARQUBE_HOST_URL = 'http://sonarqube-server:9000'
+        // Set the trusted TLS endpoint; this example intentionally fails until configured.
+        SONARQUBE_HOST_URL = 'https://sonarqube.example.invalid'
+        CODEGUARDIAN_ALLOWED_SONAR_HOSTS = 'sonarqube.example.invalid'
         BITBUCKET_WORKSPACE = 'REPLACE_WORKSPACE'
         AGENT_REPO_URL = 'https://github.com/medinafdzz/CodeGuardian.git'
         AGENT_REPO_REF = 'feature'
-        // Select 'ollama' to avoid requiring an OpenAI API key.
-        CODEGUARDIAN_LLM_PROVIDER = 'openai'
+        AGENT_REPO_COMMIT = 'REPLACE_WITH_APPROVED_40_CHARACTER_SHA'
+        CODEGUARDIAN_DEPLOYMENT_MODE = 'production'
+        CODEGUARDIAN_PUBLISH_COMMENTS = 'false'
+        // Default to a local model; external code transfer requires approval.
+        CODEGUARDIAN_LLM_PROVIDER = 'ollama'
         OLLAMA_MODEL = 'qwen3.5:9b'
-        // Jenkins runs in Docker; the host must expose its Ollama server here.
-        OLLAMA_BASE_URL = 'http://host.docker.internal:11434'
-        CODEGUARDIAN_DEMO_FAST_MODE = 'true'
-        CODEGUARDIAN_ENABLE_OPTIMIZATION_REVIEW = 'true'
+        // Use a TLS proxy for Ollama and explicitly allowlist its host.
+        OLLAMA_BASE_URL = 'https://ollama.example.invalid'
+        CODEGUARDIAN_ALLOWED_MODEL_HOSTS = 'ollama.example.invalid'
+        CODEGUARDIAN_DEMO_FAST_MODE = 'false'
+        CODEGUARDIAN_ENABLE_OPTIMIZATION_REVIEW = 'false'
         CODEGUARDIAN_OPTIMIZATION_MAX_SCOPES = '3'
         CODEGUARDIAN_OPTIMIZATION_ONLY_CHANGED_FILES = 'true'
         CODEGUARDIAN_OPTIMIZATION_BATCH_SIZE = '2'
@@ -97,10 +103,7 @@ exit 1
                 script {
                     def provider = (env.CODEGUARDIAN_LLM_PROVIDER ?: '').trim().toLowerCase()
                     def requiredSecrets = [
-                        string(credentialsId: 'sonarqube-token', variable: 'SONARQUBE_AUTH_TOKEN'),
-                        string(credentialsId: 'bitbucket_email', variable: 'BITBUCKET_EMAIL'),
-                        string(credentialsId: 'bitbucket-token', variable: 'BITBUCKET_API_TOKEN'),
-                        string(credentialsId: 'atlassian-mcp-auth-header', variable: 'ATLASSIAN_MCP_AUTH_HEADER')
+                        string(credentialsId: 'sonarqube-token', variable: 'SONARQUBE_AUTH_TOKEN')
                     ]
                     if (provider == 'openai') {
                         requiredSecrets.add(string(credentialsId: 'openai-api-key', variable: 'OPENAI_API_KEY'))
@@ -110,6 +113,9 @@ exit 1
                     withCredentials(requiredSecrets) {
                         if (!env.AGENT_REPO_URL.startsWith('https://github.com/')) {
                             error('This example clones the unified public CodeGuardian repository from GitHub.')
+                        }
+                        if (!(env.AGENT_REPO_COMMIT ==~ /^[0-9a-f]{40}$/)) {
+                            error('Pin AGENT_REPO_COMMIT to an audited immutable 40-character Git SHA.')
                         }
                         def prHeadCommit = sh(script: 'git rev-parse HEAD', returnStdout: true).trim()
                         writeFile file: 'data.json', text: groovy.json.JsonOutput.prettyPrint(
@@ -121,15 +127,14 @@ exit 1
                             ])
                         )
                         withEnv([
-                            'ATLASSIAN_MCP_URL=https://mcp.atlassian.com/v1/mcp',
                             "CODEGUARDIAN_HEAD_COMMIT=${prHeadCommit}",
-                            "CODEGUARDIAN_RESULTS_PATH=${env.WORKSPACE}/codeguardian-results.json",
-                            'PUSHGATEWAY_URL=pushgateway:9091'
+                            "CODEGUARDIAN_RESULTS_PATH=${env.WORKSPACE}/codeguardian-results.json"
                         ]) {
                             sh '''#!/bin/bash
 set -euo pipefail
 set +x
 git clone --quiet --depth 1 --single-branch -b "$AGENT_REPO_REF" "$AGENT_REPO_URL" AIagent
+test "$(git -C AIagent rev-parse HEAD)" = "$AGENT_REPO_COMMIT"
 python3 -u AIagent/codeguardian-core/agent.py --file data.json
 '''
                         }

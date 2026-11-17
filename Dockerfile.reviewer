@@ -1,0 +1,31 @@
+# Restricted reviewer candidate with reproducible image base identity.
+# Update digest only through an explicit security review.
+FROM python:3.11-slim-bookworm@sha256:a83ba18aef0f865b1a4a611c2cf460fe446f2795673bbb9fe43be570439e3b39
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONNOUSERSITE=1 \
+    CODEGUARDIAN_DEPLOYMENT_MODE=production \
+    CODEGUARDIAN_PUBLISH_COMMENTS=false
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates git \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY codeguardian-core/requirements.runtime.txt /app/requirements.runtime.txt
+RUN python -m pip install --no-cache-dir -r /app/requirements.runtime.txt
+
+COPY codeguardian-core/codeguardian /app/codeguardian-core/codeguardian
+COPY codeguardian-core/agent.py /app/codeguardian-core/agent.py
+
+RUN useradd --uid 10001 --create-home --home-dir /home/reviewer reviewer \
+    && mkdir -p /workspace /out \
+    && chown -R reviewer:reviewer /home/reviewer /out
+
+USER 10001:10001
+WORKDIR /workspace
+
+# Use read-only source, writable /out only, drop all capabilities, set
+# no-new-privileges, and restrict egress. Never mount docker.sock or PR tokens.
+ENTRYPOINT ["python", "/app/codeguardian-core/agent.py"]
+CMD ["--help"]

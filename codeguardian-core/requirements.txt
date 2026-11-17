@@ -1,16 +1,6 @@
-# HTTP requests and API calls
-httpx
-
-# LLM providers
-openai>=2.0,<4
-
-# Model Context Protocol SDK (for MCP client communication)
-mcp
-
-# Data validation and metrics
-pydantic
-prometheus-client
+# Runtime dependencies for CodeGuardian
+-r requirements.runtime.txt
 
 # Tests
-pytest
-pytest-asyncio
+pytest==9.2.0
+pytest-asyncio==1.5.0

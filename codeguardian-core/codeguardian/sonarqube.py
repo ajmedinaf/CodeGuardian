@@ -1,5 +1,8 @@
 import json
 import os
+import re
+
+import httpx
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -7,6 +10,7 @@ from mcp.types import CallToolResult
 
 from codeguardian.logging_utils import logger
 from codeguardian.models import AgentExecutionError
+from codeguardian.production_policy import is_production, require_secure_endpoint
 from codeguardian.text import get_code_context, resolve_scope
 
 
@@ -41,6 +45,9 @@ def parse_sonar_issue_payload(issues_data: dict | list) -> list[dict]:
 
 
 async def fetch_sonar_issues(project_key: str) -> list[dict]:
+
+    if is_production():
+        return await fetch_sonar_issues_rest(project_key)
 
     sonar_token = os.getenv("SONARQUBE_AUTH_TOKEN", "").strip()
     if not sonar_token:
@@ -101,6 +108,63 @@ async def fetch_sonar_issues(project_key: str) -> list[dict]:
         raise AgentExecutionError("Failed to parse SonarQube results") from e
 
     return prepare_sonar_issues(all_issues)
+
+
+async def fetch_sonar_issues_rest(project_key: str, client: httpx.AsyncClient | None = None) -> list[dict]:
+    """Production SonarQube API reader without Docker or MCP subprocesses.
+
+    Requires an allowlisted TLS endpoint, refuses redirects and bounds page
+    count. Credentials are never passed as Docker arguments or logged.
+    """
+    if not isinstance(project_key, str) or not re.fullmatch(r"[\w.:-]{1,255}", project_key):
+        raise AgentExecutionError("Invalid SonarQube project key")
+    token = (os.getenv("SONARQUBE_AUTH_TOKEN") or "").strip()
+    if not token:
+        raise AgentExecutionError("SONARQUBE_AUTH_TOKEN is required")
+    base_url = (os.getenv("SONARQUBE_HOST_URL") or "").strip().rstrip("/")
+    hosts = {value.strip().lower()
+             for value in os.getenv("CODEGUARDIAN_ALLOWED_SONAR_HOSTS", "").split(",")
+             if value.strip()}
+    if not hosts:
+        raise AgentExecutionError("Production SonarQube requires CODEGUARDIAN_ALLOWED_SONAR_HOSTS")
+    require_secure_endpoint(base_url, "SonarQube", permitted_hosts=hosts)
+
+    async def collect(session: httpx.AsyncClient) -> list[dict]:
+        findings: list[dict] = []
+        for page in range(1, 22):
+            try:
+                response = await session.get(
+                    base_url + "/api/issues/search",
+                    params={"projects": project_key, "resolved": "false", "p": page, "ps": 500},
+                    auth=httpx.BasicAuth(token, ""), timeout=30.0,
+                )
+                response.raise_for_status()
+                payload = response.json()
+            except (httpx.HTTPError, ValueError) as exc:
+                raise AgentExecutionError("Production SonarQube API request failed") from exc
+            if not isinstance(payload, dict) or not isinstance(payload.get("issues"), list):
+                raise AgentExecutionError("Malformed SonarQube API response")
+            total = (payload.get("paging") or {}).get("total", payload.get("total"))
+            if type(total) is not int or total < 0 or total > 10_000:
+                raise AgentExecutionError("SonarQube total missing or exceeds production safety limit")
+            current = payload["issues"]
+            if len(current) > 500 or len(findings) + len(current) > total:
+                raise AgentExecutionError("SonarQube pagination returned inconsistent counts")
+            if any(not isinstance(item, dict)
+                   or not str(item.get("component", "")).startswith(project_key + ":")
+                   for item in current):
+                raise AgentExecutionError("SonarQube response contained issues from another project")
+            findings.extend(current)
+            if len(findings) == total:
+                return prepare_sonar_issues(parse_sonar_issue_payload({"issues": findings}))
+            if not current:
+                raise AgentExecutionError("Incomplete SonarQube issue pagination")
+        raise AgentExecutionError("SonarQube pagination exceeded its maximum page count")
+
+    if client is not None:
+        return await collect(client)
+    async with httpx.AsyncClient(follow_redirects=False, trust_env=False) as session:
+        return await collect(session)
 
 
 def prepare_sonar_issues(all_issues: list[dict]) -> list[dict]:

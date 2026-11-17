@@ -1,5 +1,13 @@
 # CodeGuardian
 
+**Production status:** CodeGuardian now offers a fail-closed **review-only**
+runtime mode, HTTPS/hostname allowlists, a Docker-independent SonarQube REST
+reader, atomic evidence export and an independent functional-verification
+gate. **Autonomous repair and public production rollout remain NO-GO** until
+worker isolation, authenticated review, functional validation and external
+staging are verified. See [production readiness](docs/production/README.md)
+for the current blockers and operating procedure.
+
 ## Real Jenkins + SonarQube execution on Apache Commons Compress
 
 **Update (17 November 2026):** The current pipeline no longer restricts AI

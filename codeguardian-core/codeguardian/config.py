@@ -9,6 +9,7 @@ import httpx
 
 from codeguardian.logging_utils import logger
 from codeguardian.models import AgentExecutionError
+from codeguardian.production_policy import is_production, require_secure_endpoint
 from codeguardian.review_rules import REVIEW_RULES
 
 
@@ -57,7 +58,15 @@ def save_batch_cache(data: dict) -> None:
 
 
 def get_atlassian_mcp_url() -> str:
-    return (os.getenv("ATLASSIAN_MCP_URL") or ATLASSIAN_ROVO_MCP_URL).strip()
+    url = (os.getenv("ATLASSIAN_MCP_URL") or ATLASSIAN_ROVO_MCP_URL).strip()
+    if is_production():
+        permitted = {
+            host.strip().lower()
+            for host in os.getenv("CODEGUARDIAN_ALLOWED_ATLASSIAN_HOSTS", "mcp.atlassian.com").split(",")
+            if host.strip()
+        }
+        require_secure_endpoint(url, "Atlassian MCP", permitted_hosts=permitted)
+    return url
 
 
 def get_atlassian_mcp_auth() -> httpx.Auth:

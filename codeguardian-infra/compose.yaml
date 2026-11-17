@@ -16,8 +16,7 @@ services:
       dockerfile: Dockerfile
     
     group_add:
-      - "999" # Add Jenkins user to the Docker group (group ID 999) to allow Docker socket access
-      - "0"   # Add Jenkins user to the root group to allow Docker socket access
+      - "999" # Local demo only. Docker socket is host-root equivalent: never use this in production.
 
     # Environment variables; the rest are defined in the Dockerfile
     environment:
@@ -32,8 +31,8 @@ services:
       - "host.docker.internal:host-gateway"
 
     ports:
-      - "50000:50000/tcp"
-      - "8080:8080/tcp"
+      - "127.0.0.1:50000:50000/tcp"
+      - "127.0.0.1:8080:8080/tcp"
 
     restart: "on-failure"
     
@@ -55,7 +54,7 @@ services:
       - "services-net"
 
     ports:
-      - "9000:9000/tcp"
+      - "127.0.0.1:9000:9000/tcp"
 
     volumes:
       - "sonarqube_logs:/opt/sonarqube/logs"
@@ -74,7 +73,7 @@ services:
     networks:
       - services-net
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
 
   # Pushgateway to receive metrics from the agent and expose them to Prometheus
   pushgateway:
@@ -88,7 +87,7 @@ services:
     networks:
       - services-net
     ports:
-      - "9091:9091"
+      - "127.0.0.1:9091:9091"
 
   # Grafana to visualize the metrics stored in Prometheus
   grafana:
@@ -101,9 +100,9 @@ services:
     networks:
       - services-net
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD before starting local Grafana}
 
 volumes:
   jenkins-data:

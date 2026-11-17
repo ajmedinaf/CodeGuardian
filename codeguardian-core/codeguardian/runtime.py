@@ -9,7 +9,8 @@ from codeguardian.diagnostics import print_diagnostics, print_model_diagnostics
 from codeguardian.input_contract import load_webhook_data
 from codeguardian.logging_utils import logger
 from codeguardian.metrics import push_execution_metrics
-from codeguardian.models import AgentExecutionError, AnalysisMetrics, Decision, ExecutionMetrics
+from codeguardian.models import AgentExecutionError, AnalysisMetrics, CommentSyncResult, Decision, ExecutionMetrics
+from codeguardian.production_policy import preflight, publication_permitted
 from codeguardian.performance import analyze_performance, performance_enabled
 from codeguardian.report_html import write_html_report
 from codeguardian.results_export import build_results_export, export_results_if_enabled, write_results_export
@@ -38,6 +39,10 @@ def run_local_preview(
     html_path: str = "codeguardian-report.html",
 ) -> dict:
     """Analyze an exported SonarQube response in the current checkout without publishing."""
+    if preflight() is True:
+        # Production reviews must be bound to an authenticated PR/commit;
+        # previews on arbitrary JSON could leak source to a model provider.
+        raise AgentExecutionError("Production mode prohibits untrusted --sonar-json previews")
     try:
         with open(sonar_json_path, encoding="utf-8") as stream:
             raw_issues = json.load(stream)
@@ -111,6 +116,8 @@ async def main() -> None:
     if not args.file:
         parser.error("One of --file, --sonar-json, --render-results, --check-llm or --doctor is required")
 
+    production_review_only = preflight()
+    review_only = production_review_only or not publication_permitted()
     project_key, pr_id, repo_slug, workspace = load_webhook_data(args.file)
     if not project_key or not pr_id or not repo_slug:
         logger.error("Project key, pull request ID or repo slug not found in the JSON file.")
@@ -146,7 +153,7 @@ async def main() -> None:
     else:
         logger.info("No relevant issues found by SonarQube.")
 
-    performance_review_enabled = performance_enabled()
+    performance_review_enabled = performance_enabled() and not production_review_only
     logger.info("Optimization review enabled: %s", performance_review_enabled)
 
     if performance_review_enabled:
@@ -169,7 +176,12 @@ async def main() -> None:
     else:
         logger.info("Optimization review disabled")
 
-    validate_maven_compile()
+    if not production_review_only:
+        validate_maven_compile()
+    else:
+        # Maven plugins can execute untrusted project code; run them only in a
+        # sandboxed worker without reviewer credentials.
+        logger.info("Production reviewer skipped Maven: use an isolated validation worker")
 
     logger.info(
         "Execution summary: sonar_findings=%s generated_issues=%s dropped_invalid=%s dropped_patch_validation=%s final_issues=%s blocking_findings=%s optimization_suggestions=%s total_agent_time=%.2fs",
@@ -183,25 +195,37 @@ async def main() -> None:
         time.time() - execution_start,
     )
 
-    comments = await report_to_bitbucket(pr_id, repo_slug, workspace, decision)
-    export_results_if_enabled(
-        decision=decision,
-        project_key=project_key,
-        repository=repo_slug,
-        workspace=workspace,
-        pull_request=pr_id,
-        blocking_findings=has_blocking_findings,
-    )
-    push_execution_metrics(
-        project_key,
-        analysis_metrics,
-        ExecutionMetrics(
-            sonar_findings=len(sonar_issues),
-            generated_issues=generated_static_count,
-            invalid_issues=invalid_count,
-            patch_invalid_issues=patch_invalid_count,
-            final_issues=len(decision.issues),
+    if review_only:
+        # Model proposals never trigger PR writes in this mode. An external
+        # authenticated reviewer must examine independently gated evidence.
+        export_results_if_enabled(
+            decision=decision, project_key=project_key,
+            repository=repo_slug, workspace=workspace, pull_request=pr_id,
             blocking_findings=has_blocking_findings,
-        ),
-        comments,
-    )
+            required=True,
+        )
+        comments = CommentSyncResult(mode="review-only")
+        logger.info("Review-only: output exported; Bitbucket publication disabled")
+    else:
+        comments = await report_to_bitbucket(pr_id, repo_slug, workspace, decision)
+        export_results_if_enabled(
+            decision=decision, project_key=project_key,
+            repository=repo_slug, workspace=workspace, pull_request=pr_id,
+            blocking_findings=has_blocking_findings,
+        )
+    if not production_review_only:
+        push_execution_metrics(
+            project_key,
+            analysis_metrics,
+            ExecutionMetrics(
+                sonar_findings=len(sonar_issues),
+                generated_issues=generated_static_count,
+                invalid_issues=invalid_count,
+                patch_invalid_issues=patch_invalid_count,
+                final_issues=len(decision.issues),
+                blocking_findings=has_blocking_findings,
+            ),
+            comments,
+        )
+    else:
+        logger.info("Production reviewer skipped unauthenticated Pushgateway egress")
