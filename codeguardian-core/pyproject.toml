@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "codeguardian-review"
-version = "1.0.0rc1"
+version = "1.0.0rc2"
 description = "Controlled, read-only SonarQube + AI code review"
 requires-python = ">=3.11"
 dependencies = ["httpx==0.28.1"]

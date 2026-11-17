@@ -13,7 +13,8 @@ import sys
 
 from .model import generate
 from .service import (
-    GuardianError, atomic_json, fetch_sonar, git_commit, read_sonar_json,
+    MAX_FUNCTION_CHARS, MAX_FUNCTION_LINES, GuardianError, atomic_json,
+    fetch_sonar, git_commit, read_sonar_json,
     safe_source, sha256, validate_change,
 )
 
@@ -68,6 +69,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ollama-url", default=os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434"))
     parser.add_argument("--model-hosts", default=os.getenv("CODEGUARDIAN_ALLOWED_MODEL_HOSTS", ""))
     parser.add_argument("--allow-external-code", action="store_true", help="Confirm approved source transfer to OpenAI")
+    parser.add_argument("--scope", choices=("auto", "line", "function"), default="auto",
+                        help="auto: enclosing function when safely identifiable, otherwise line; function: require whole method")
     parser.add_argument("--max-issues", type=int, default=3, help="Max AI requests (1-20); default 3")
     parser.add_argument("--timeout", type=float, default=120.0, help="Per-model timeout (1-180 seconds)")
     return parser
@@ -110,7 +113,9 @@ def run(args: argparse.Namespace) -> dict:
         "repository": repo.name, "commit": commit, "project": args.project,
         "source": origin, "source_snapshot_sha256": snapshot_sha,
         "provider": args.provider, "model": args.model,
-        "limits": {"max_issues": args.max_issues, "one_source_line_per_proposal": True},
+        "limits": {"max_issues": args.max_issues, "scope": args.scope,
+                   "max_function_lines": MAX_FUNCTION_LINES,
+                   "max_function_chars": MAX_FUNCTION_CHARS},
         "summary": {"sonar_findings": len(issues), "attempted": 0, "suggestions": 0,
                     "rejected": 0, "not_attempted": max(0, len(issues) - args.max_issues)},
         "suggestions": [], "rejections": [],
@@ -121,7 +126,7 @@ def run(args: argparse.Namespace) -> dict:
         report["summary"]["attempted"] += 1
         source = None
         try:
-            source = safe_source(repo, issue["file"], issue["line"])
+            source = safe_source(repo, issue["file"], issue["line"], scope=args.scope)
             generated = generate(
                 provider=args.provider, model=args.model, issue=issue, source=source,
                 ollama_url=args.ollama_url, allowed_model_hosts=args.model_hosts,
@@ -129,13 +134,15 @@ def run(args: argparse.Namespace) -> dict:
             )
             # No model-provided file paths, line numbers or original_code are trusted.
             change = validate_change(source, generated["proposed_code"])
-            if safe_source(repo, source["file"], source["line"])["sha256"] != source["sha256"]:
+            if safe_source(repo, source["file"], source["line"], scope=args.scope)["sha256"] != source["sha256"]:
                 raise GuardianError("Source changed during review")
             report["suggestions"].append({
                 "id": sha256((issue["sonar_key"] + commit + change["patched_sha256"]).encode())[:16],
                 "sonar_key": issue["sonar_key"], "rule": issue["rule"],
                 "severity": issue["severity"], "message": issue["message"],
                 "file": issue["file"], "line": issue["line"],
+                "scope_kind": source["scope_kind"], "start_line": source["start_line"],
+                "end_line": source["end_line"],
                 "original_code": source["original"], "source_sha256": source["sha256"],
                 "rationale": generated["rationale"],
                 "model": generated["model"], "provider": generated["provider"],

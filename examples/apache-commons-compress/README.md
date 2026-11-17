@@ -29,6 +29,17 @@ historical ones. You may pass **--ollama-url** and **--model** to select the
 running model. This replay uses an archived Sonar API finding. It does not
 claim a new Jenkins build or a fresh SonarQube scan.
 
+As of CodeGuardian **1.0.0rc2**, `scan` uses `--scope auto`: when the
+Sonar finding is inside a recognizable, bounded Java method, the model receives
+and must replace the **whole method** (not just line 845). For this pinned Apache
+source, the new reviewer identifies method lines **708–884**. The report
+retains the exact original Sonar line, method bounds, Git SHA, original code,
+replacement code and a unified diff. `prove` applies new-format proposals
+by their verified line interval and patched SHA; historical one-line reports
+remain readable. The archived Jenkins/Ollama evidence below predates this
+multiline capability and **must not** be described as its model-generated
+validation. Compilation and JUnit are still external to the reviewer.
+
 For **real Maven and JUnit verification** of the generated proposals, or of
 the historical proposals, provide Java, Maven, Git and resolved dependencies:
 

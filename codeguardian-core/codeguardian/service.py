@@ -25,6 +25,134 @@ class GuardianError(RuntimeError):
     """A safe, operator-facing failure without credential disclosure."""
 
 
+# Keep function-sized prompts bounded; this is not a whole-file rewrite tool.
+MAX_FUNCTION_LINES = 180
+MAX_FUNCTION_CHARS = 16_000
+
+
+def _python_function(content: str, line: int):
+    """Find the smallest Python function containing the Sonar line."""
+    try:
+        tree = ast.parse(content)
+    except SyntaxError:
+        return None
+    candidates = [
+        node for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.lineno <= line <= node.end_lineno
+    ]
+    return min(candidates, key=lambda node: node.end_lineno - node.lineno) if candidates else None
+
+
+def _mask_java(content: str) -> str:
+    """Mask comments and string/char/text-block literals before matching braces."""
+    result = list(content)
+    state = "code"
+    i = 0
+    while i < len(content):
+        if state == "code":
+            if content.startswith("//", i):
+                state, count = "line", 2
+            elif content.startswith("/*", i):
+                state, count = "block", 2
+            elif content.startswith('"""', i):
+                state, count = "text", 3
+            elif content[i] in ("'", '"'):
+                state, count = content[i], 1
+            else:
+                i += 1
+                continue
+            for j in range(i, min(i + count, len(content))):
+                if content[j] != "\n":
+                    result[j] = " "
+            i += count
+        elif state == "line":
+            if content[i] == "\n":
+                state = "code"
+            else:
+                result[i] = " "
+            i += 1
+        elif state == "block" and content.startswith("*/", i):
+            result[i:i + 2] = [" ", " "]
+            i += 2
+            state = "code"
+        elif state == "text" and content.startswith('"""', i) and (i == 0 or content[i - 1] != "\\"):
+            result[i:i + 3] = [" ", " ", " "]
+            i += 3
+            state = "code"
+        elif state in ("'", '"') and content[i] == "\\":
+            result[i] = " "
+            if i + 1 < len(content):
+                result[i + 1] = " "
+            i += 2
+        elif state in ("'", '"') and content[i] == state:
+            result[i] = " "
+            i += 1
+            state = "code"
+        else:
+            if content[i] != "\n":
+                result[i] = " "
+            i += 1
+    return "".join(result)
+
+
+def _java_function(content: str, line: int) -> tuple[int, int, str] | None:
+    """Recognize a Java method/constructor conservatively; never guess file ranges."""
+    masked = _mask_java(content)
+    openings = []
+    blocks = []
+    for i, char in enumerate(masked):
+        if char == "{":
+            openings.append(i)
+        elif char == "}":
+            if not openings:
+                return None
+            blocks.append((openings.pop(), i))
+    if openings:
+        return None
+    candidate_spans = []
+    for opening, closing in blocks:
+        preceding = max(masked.rfind(token, 0, opening) for token in (";", "{", "}"))
+        fragment = masked[preceding + 1:opening]
+        if len(fragment) > 800:
+            continue
+        declaration = fragment.strip()
+        match = re.search(
+            r"([A-Za-z_$][\w$]*)\s*\([^()]*\)\s*(?:throws\s+[\w.$,<>?\s]+)?\s*$",
+            declaration,
+        )
+        if not match:
+            continue
+        name = match.group(1)
+        prefix = declaration[:match.start(1)]
+        if (name in {"if", "for", "while", "switch", "catch", "try", "synchronized", "new"}
+                or re.search(r"\b(class|interface|enum|record|new|return)\b", prefix)
+                or "=" in prefix or "->" in prefix
+                or (not prefix.strip() and not name[:1].isupper())):
+            continue
+        indent_offset = len(fragment) - len(fragment.lstrip())
+        start_offset = preceding + 1 + indent_offset
+        start_line = masked.count("\n", 0, start_offset) + 1
+        end_line = masked.count("\n", 0, closing) + 1
+        if not start_line <= line <= end_line:
+            continue
+        start_of_line = masked.rfind("\n", 0, start_offset) + 1
+        end_of_line = masked.find("\n", closing)
+        if end_of_line < 0:
+            end_of_line = len(masked)
+        if masked[start_of_line:start_offset].strip() or masked[closing + 1:end_of_line].strip():
+            continue
+        candidate_spans.append((start_line, end_line, content[start_of_line:opening + 1]))
+    return min(candidate_spans, key=lambda span: span[1] - span[0]) if candidate_spans else None
+
+
+def _function_scope(content: str, path: str, line: int) -> tuple[int, int, str | None] | None:
+    if path.endswith(".py"):
+        node = _python_function(content, line)
+        return (node.lineno, node.end_lineno, None) if node else None
+    return _java_function(content, line)
+
+
 def sha256(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
@@ -132,8 +260,10 @@ def fetch_sonar(project: str, endpoint: str, token: str, allowed_hosts: str) -> 
     raise GuardianError("SonarQube pagination exceeded 21 pages")
 
 
-def safe_source(repo: Path, relative: str, line: int) -> dict:
-    """Read only a regular tracked file under the requested Git checkout."""
+def safe_source(repo: Path, relative: str, line: int, scope: str = "auto") -> dict:
+    """Read a tracked source line or its enclosing function, never an arbitrary model range."""
+    if scope not in {"auto", "line", "function"}:
+        raise GuardianError("Unsupported review scope")
     if not isinstance(relative, str) or len(relative) > 300 or not relative:
         raise GuardianError("Unsafe source path")
     path = Path(relative)
@@ -172,37 +302,96 @@ def safe_source(repo: Path, relative: str, line: int) -> dict:
     original_line = lines[line - 1].rstrip("\r\n")
     if not original_line.strip() or len(original_line) > 2000:
         raise GuardianError("Cannot propose a safe, bounded single-line replacement")
-    snippet = "".join(f"{index + 1:5d}: {lines[index]}" for index in range(max(0, line - 5), min(len(lines), line + 4)))
-    return {"file": relative, "line": line, "original": original_line, "sha256": sha256(raw),
-            "context": snippet, "raw": raw, "lines": lines}
+    chosen = _function_scope(content, relative, line) if scope != "line" else None
+    if scope == "function" and chosen is None:
+        raise GuardianError("Cannot locate a safely bounded function for this finding")
+    start, end, signature = (line, line, None)
+    kind = "line"
+    if chosen is not None and (chosen[1] > chosen[0] or scope == "function"):
+        start, end, signature = chosen
+        original_text = "\n".join(part.rstrip("\r\n") for part in lines[start - 1:end])
+        if (end - start + 1 > MAX_FUNCTION_LINES or len(original_text) > MAX_FUNCTION_CHARS):
+            if scope == "function":
+                raise GuardianError("Enclosing function exceeds the bounded review budget")
+        else:
+            kind = "function"
+    if kind == "line":
+        start, end, signature = line, line, None
+    original = "\n".join(part.rstrip("\r\n") for part in lines[start - 1:end])
+    context_start, context_end = (
+        (start - 1, end) if kind == "function" else
+        (max(0, line - 5), min(len(lines), line + 4))
+    )
+    context = "".join(f"{index + 1:5d}: {lines[index]}"
+                      for index in range(context_start, context_end))
+    return {"file": relative, "line": line, "start_line": start, "end_line": end,
+            "scope_kind": kind, "signature_prefix": signature, "original": original,
+            "sha256": sha256(raw), "context": context, "raw": raw, "lines": lines}
 
 
 def validate_change(source: dict, proposed: str) -> dict:
     original = source["original"]
-    if (not isinstance(proposed, str) or not proposed.strip()
-            or "\n" in proposed or "\r" in proposed or "\x00" in proposed
-            or len(proposed) > 2500 or original.strip() == proposed.strip()
-            or len(proposed) - len(proposed.lstrip()) != len(original) - len(original.lstrip())):
-        raise GuardianError("Model output is unchanged, multiline, oversized or shifts indentation")
-    # Reject importing new symbols and obvious instruction-contamination.
-    if re.search(r"\b(TODO|FIXME|PLACEHOLDER)\b|^\s*(?:import|from|package)\b", proposed):
+    kind = source.get("scope_kind", "line")
+    if not isinstance(proposed, str) or not proposed.strip() or "\x00" in proposed:
+        raise GuardianError("Invalid or empty model replacement")
+    replacement = proposed.replace("\r\n", "\n").rstrip("\n")
+    if ("\r" in replacement or original.strip() == replacement.strip()
+            or len(replacement) > (MAX_FUNCTION_CHARS + 4000 if kind == "function" else 2500)
+            or replacement.count("\n") + 1 > (MAX_FUNCTION_LINES + 40 if kind == "function" else 1)
+            or len(replacement) - len(replacement.lstrip()) != len(original) - len(original.lstrip())):
+        raise GuardianError("Model output is unchanged, oversized, out of scope or shifts indentation")
+    if kind not in {"line", "function"}:
+        raise GuardianError("Invalid source scope")
+    # Reject imports and obvious placeholder contamination on every replacement line.
+    if re.search(r"\b(TODO|FIXME|PLACEHOLDER)\b|^\s*(?:import|from|package)\b",
+                 replacement, re.MULTILINE):
         raise GuardianError("Model output contains placeholders or unsafe imports")
     lines = source["lines"].copy()
-    target = source["line"] - 1
-    old = lines[target]
-    ending = "\r\n" if old.endswith("\r\n") else "\n" if old.endswith("\n") else ""
-    lines[target] = proposed + ending
+    start = source.get("start_line", source["line"]) - 1
+    end = source.get("end_line", source["line"])
+    previous = lines[start:end]
+    if not previous or original != "\n".join(part.rstrip("\r\n") for part in previous):
+        raise GuardianError("Source scope no longer matches the reviewed text")
+    endings = {"\r\n" if part.endswith("\r\n") else "\n" for part in previous if part.endswith("\n")}
+    if len(endings) > 1:
+        raise GuardianError("Mixed line endings inside a function are unsupported")
+    newline = next(iter(endings), "\n")
+    ending = "\r\n" if previous[-1].endswith("\r\n") else "\n" if previous[-1].endswith("\n") else ""
+    parts = replacement.split("\n")
+    lines[start:end] = [part + (ending if i == len(parts) - 1 else newline)
+                        for i, part in enumerate(parts)]
     patched = "".join(lines)
     if source["file"].endswith(".py"):
         try:
             ast.parse(patched)
         except SyntaxError as exc:
             raise GuardianError("Proposed Python code fails AST validation") from exc
+    if kind == "function":
+        expected_end = source["start_line"] + len(parts) - 1
+        if source["file"].endswith(".py"):
+            before = _python_function(source["raw"].decode("utf-8"), source["line"])
+            after = _python_function(patched, source["start_line"])
+            if (before is None or after is None or type(before) is not type(after)
+                    or after.lineno != source["start_line"] or after.end_lineno != expected_end
+                    or before.name != after.name
+                    or ast.dump(before.args) != ast.dump(after.args)
+                    or (ast.dump(before.returns) if before.returns is not None else None)
+                    != (ast.dump(after.returns) if after.returns is not None else None)
+                    or ast.dump(ast.Tuple(elts=before.decorator_list, ctx=ast.Load()))
+                    != ast.dump(ast.Tuple(elts=after.decorator_list, ctx=ast.Load()))):
+                raise GuardianError("Proposed Python replacement escapes or changes the function declaration")
+        else:
+            after = _java_function(patched, source["start_line"])
+            signature = (source["signature_prefix"] or "\x00").replace("\r\n", "\n")
+            if (not replacement.startswith(signature)
+                    or after is None or after[0] != source["start_line"]
+                    or after[1] != expected_end):
+                raise GuardianError("Proposed Java replacement changes the method boundary or signature")
     diff = "".join(difflib.unified_diff(
-        [original + "\n"], [proposed + "\n"],
-        fromfile="a/" + source["file"], tofile="b/" + source["file"],
+        source["lines"], lines, fromfile="a/" + source["file"],
+        tofile="b/" + source["file"],
     ))
-    return {"proposed_code": proposed, "diff": diff,
+    return {"proposed_code": replacement, "diff": diff,
             "patched_sha256": sha256(patched.encode("utf-8")), "static_validation": "passed",
             "compilation": "not_run", "tests": "not_run", "approved": False}
 

@@ -429,15 +429,50 @@ def prove(args):
             if item.get("source_sha256") and item["source_sha256"] != hash_bytes(before):
                 result["reason"] = "Source SHA-256 differs from the reviewed commit contents"
                 continue
-            old_bytes = old.encode("utf-8")
-            new_bytes = new.encode("utf-8")
-            if old_bytes == new_bytes or before.count(old_bytes) != 1:
-                result["reason"] = "Original fragment missing, duplicated, or unchanged"
-                continue
+            # New reports include a Git-anchored source interval; do not locate
+            # function-sized replacements by an ambiguous text search.
+            first, last = item.get("start_line"), item.get("end_line")
+            if first is not None or last is not None:
+                try:
+                    lines = before.decode("utf-8").splitlines(keepends=True)
+                    require(type(first) is int and type(last) is int and
+                            1 <= first <= last <= len(lines), "Invalid source interval")
+                    actual = "\n".join(part.rstrip("\r\n") for part in lines[first - 1:last])
+                    require(old == actual, "Original interval differs from reviewed source")
+                    normalized = new.replace("\r\n", "\n").rstrip("\n")
+                    require("\r" not in normalized and old != normalized,
+                            "Invalid or unchanged replacement")
+                    original_span = lines[first - 1:last]
+                    endings = {"\r\n" if s.endswith("\r\n") else "\n"
+                               for s in original_span if s.endswith("\n")}
+                    require(len(endings) <= 1, "Mixed source line endings")
+                    newline = next(iter(endings), "\n")
+                    final_ending = ("\r\n" if original_span[-1].endswith("\r\n") else
+                                    "\n" if original_span[-1].endswith("\n") else "")
+                    chunks = normalized.split("\n")
+                    lines[first - 1:last] = [
+                        part + (final_ending if i == len(chunks) - 1 else newline)
+                        for i, part in enumerate(chunks)
+                    ]
+                    patched_bytes = "".join(lines).encode("utf-8")
+                    require(not item.get("patched_sha256") or
+                            hash_bytes(patched_bytes) == item["patched_sha256"],
+                            "Proposed patch hash mismatch")
+                except (ValueError, UnicodeError) as exc:
+                    result["reason"] = str(exc)
+                    continue
+            else:
+                # Read-only historical Jenkins reports lacked source intervals.
+                old_bytes = old.encode("utf-8")
+                new_bytes = new.encode("utf-8")
+                if old_bytes == new_bytes or before.count(old_bytes) != 1:
+                    result["reason"] = "Original fragment missing, duplicated, or unchanged"
+                    continue
+                patched_bytes = before.replace(old_bytes, new_bytes, 1)
             result["file"] = path
             result["sha256_before"] = hash_bytes(before)
             try:
-                target.write_bytes(before.replace(old_bytes, new_bytes, 1))
+                target.write_bytes(patched_bytes)
                 result["sha256_patched"] = sha256(target)
                 log = output / "patch-{:03d}-compile.log".format(index)
                 result["compile_log"] = str(log)

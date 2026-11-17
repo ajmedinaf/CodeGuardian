@@ -1,7 +1,7 @@
 # CodeGuardian — Commercial review-only CLI
 
-CodeGuardian v1.0.0rc1 connects **SonarQube → clean Git checkout → AI →
-verified one-line proposal → auditable JSON**. It never modifies source,
+CodeGuardian v1.0.0rc2 connects **SonarQube → clean Git checkout → AI →
+bounded line/function proposal → auditable JSON**. It never modifies source,
 executes project code, publishes comments or authorizes deployment.
 
 ## Install
@@ -19,6 +19,25 @@ On Windows set `$env:SONAR_TOKEN`. Exit codes: 0=review complete without
 rejections, 2=some candidates rejected, 3=fail-closed error. Exit 0 does not
 mean tested or approved. OpenAI needs explicit `--allow-external-code` plus
 `OPENAI_API_KEY` after authorizing proprietary source transfer.
+
+### Multiline and whole-function review (rc2)
+
+`--scope auto` (default) sends the smallest enclosing Python function or
+recognizable Java method/constructor to the model, **including its complete
+body**, when it fits the bounded budget (up to 180 lines / 16,000 characters).
+For ambiguous or oversized functions, `auto` falls back to a single-line
+proposal. Choose `--scope function` to **reject** those cases instead, or
+`--scope line` for the original fast, one-line behavior.
+
+The source file, Git commit, original Sonar line, and function interval are
+determined by CodeGuardian, never the model. The JSON includes `scope_kind`,
+`start_line`, `end_line`, complete original/replacement code, and a unified
+diff. For Python, the patched file must parse and keep the function's name,
+arguments and return annotation. For Java, method signature and boundaries
+are preserved by conservative lexical checks; **Java compilation and all
+functional tests remain external responsibilities**. Proposals can still be
+semantically wrong despite passing static validation. No source files are
+changed, and no automatic PR/merge/deployment is authorized.
 
 ## Architecture
 

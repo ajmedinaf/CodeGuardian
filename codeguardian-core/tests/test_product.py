@@ -208,3 +208,178 @@ def test_replay_explicitly_rejects_unmatched_issue_id(repo, tmp_path):
     ])
     with pytest.raises(service.GuardianError, match="absent"):
         cli.run(args)
+
+
+@pytest.fixture
+def function_repo(tmp_path):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "user.email", "test@example.test"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "user.name", "Tests"], check=True)
+    root = tmp_path / "src"
+    root.mkdir()
+    (root / "Calculator.java").write_text(
+        "class Calculator {\n"
+        "    int calculate(int value) {\n"
+        "        String braces = \"{not a block}\";\n"
+        "        if (value > 0) {\n"
+        "            return value + 1;\n"
+        "        }\n"
+        "        return value - 1;\n"
+        "    }\n"
+        "    int other() { return 42; }\n"
+        "}\n", encoding="utf-8",
+    )
+    (root / "calculate.py").write_text(
+        "def calculate(value):\n"
+        "    result = value + 1\n"
+        "    if result > 0:\n"
+        "        return result\n"
+        "    return 0\n"
+        "\n"
+        "def unrelated():\n"
+        "    return 42\n", encoding="utf-8",
+    )
+    subprocess.run(["git", "-C", str(tmp_path), "add", "src"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "commit", "-q", "-m", "functions"], check=True)
+    return tmp_path
+
+
+def test_java_multiline_function_is_bounded_and_read_only(function_repo):
+    source = service.safe_source(function_repo, "src/Calculator.java", 5)
+    assert source["scope_kind"] == "function"
+    assert (source["start_line"], source["end_line"]) == (2, 8)
+    assert "other()" not in source["original"]
+    assert source["signature_prefix"].endswith("int calculate(int value) {")
+    proposed = source["original"].replace("return value + 1;", "return value + 2;")
+    data = service.validate_change(source, proposed)
+    assert data["static_validation"] == "passed"
+    assert "return value + 2;" in data["diff"]
+    assert "other()" not in data["diff"]
+    assert data["approved"] is False and data["compilation"] == "not_run"
+    assert (function_repo / "src/Calculator.java").read_bytes() == source["raw"]
+    with pytest.raises(service.GuardianError, match="boundary or signature"):
+        service.validate_change(source, proposed.replace("int calculate", "long calculate"))
+    with pytest.raises(service.GuardianError, match="boundary or signature"):
+        service.validate_change(source, proposed + "\n    int injected() { return 1; }")
+    with pytest.raises(service.GuardianError, match="unsafe imports"):
+        service.validate_change(source, proposed.replace("return value - 1;", "import java.io.*;\n        return value - 1;"))
+
+
+def test_python_multiline_function_preserves_signature_and_ast(function_repo):
+    source = service.safe_source(function_repo, "src/calculate.py", 3)
+    assert source["scope_kind"] == "function"
+    assert (source["start_line"], source["end_line"]) == (1, 5)
+    replacement = source["original"].replace(
+        "    result = value + 1", "    result = value + 2\n    result *= 2"
+    )
+    data = service.validate_change(source, replacement)
+    assert "result *= 2" in data["diff"]
+    assert data["static_validation"] == "passed"
+    assert (function_repo / "src/calculate.py").read_bytes() == source["raw"]
+    with pytest.raises(service.GuardianError, match="declaration"):
+        service.validate_change(source, replacement.replace("calculate(value)", "calculate(value, extra)"))
+    with pytest.raises(service.GuardianError, match="declaration"):
+        service.validate_change(source, replacement + "\n\ndef malicious():\n    pass")
+    with pytest.raises(service.GuardianError, match="AST"):
+        service.validate_change(source, replacement.replace("return result", "return ("))
+
+
+def test_explicit_line_scope_and_function_scope_fail_closed(function_repo):
+    line = service.safe_source(function_repo, "src/Calculator.java", 5, scope="line")
+    assert line["scope_kind"] == "line"
+    with pytest.raises(service.GuardianError, match="out of scope"):
+        service.validate_change(line, "            return 2;\n            return 3;")
+    with pytest.raises(service.GuardianError, match="safely bounded function"):
+        service.safe_source(function_repo, "src/Calculator.java", 1, scope="function")
+    with pytest.raises(service.GuardianError, match="Unsupported review scope"):
+        service.safe_source(function_repo, "src/Calculator.java", 1, scope="file")
+
+
+def test_multiline_cli_report_records_exact_range_without_application(function_repo, tmp_path, monkeypatch):
+    snapshot = tmp_path / "issues.json"
+    snapshot.write_text(json.dumps({"issues": [{
+        "key": "MULTI-1", "rule": "java:S123", "severity": "MAJOR",
+        "message": "Fix calculation", "line": 5,
+        "component": "sample:src/Calculator.java",
+    }]}), encoding="utf-8")
+    output = tmp_path / "review.json"
+    observed = []
+
+    def fake_model(**kwargs):
+        observed.append(kwargs["source"])
+        return {
+            "proposed_code": kwargs["source"]["original"].replace("return value + 1;", "return value + 2;"),
+            "rationale": "Fix a synthetic numeric problem",
+            "provider": "ollama", "model": "test-model",
+            "inference_seconds": 0, "input_tokens": 0, "output_tokens": 0,
+        }
+
+    monkeypatch.setattr(cli, "generate", fake_model)
+    args = cli.build_parser().parse_args([
+        "--repository", str(function_repo), "--project", "sample",
+        "--issues-file", str(snapshot), "--output", str(output),
+    ])
+    original = (function_repo / "src/Calculator.java").read_bytes()
+    report = cli.run(args)
+    suggestion = report["suggestions"][0]
+    assert observed[0]["scope_kind"] == "function"
+    assert (suggestion["start_line"], suggestion["end_line"]) == (2, 8)
+    assert suggestion["line"] == 5
+    assert suggestion["scope_kind"] == "function"
+    assert suggestion["patched_sha256"] != suggestion["source_sha256"]
+    assert report["changes_applied"] is False and report["tests_executed"] is False
+    assert (function_repo / "src/Calculator.java").read_bytes() == original
+
+
+def test_java_multiline_crlf_and_unbalanced_closing_brace_fail_closed(function_repo):
+    path = function_repo / "src/Calculator.java"
+    path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    source = service.safe_source(function_repo, "src/Calculator.java", 5)
+    proposed = source["original"].replace("return value + 1;", "return value + 2;")
+    validated = service.validate_change(source, proposed)
+    assert validated["static_validation"] == "passed"
+    assert path.read_bytes() == source["raw"]
+    with pytest.raises(service.GuardianError, match="boundary or signature"):
+        service.validate_change(source, proposed + "\n}")
+
+
+def test_oversized_function_explicitly_rejects_and_auto_falls_back(function_repo):
+    path = function_repo / "src/calculate.py"
+    path.write_text("def oversized(value):\n" + "    value += 1\n" * 181 +
+                    "    return value\n", encoding="utf-8")
+    selected = service.safe_source(function_repo, "src/calculate.py", 20)
+    assert selected["scope_kind"] == "line"
+    with pytest.raises(service.GuardianError, match="budget"):
+        service.safe_source(function_repo, "src/calculate.py", 20, scope="function")
+
+
+def test_ollama_multiline_contract_uses_bounded_function_not_whole_file(function_repo, monkeypatch):
+    source = service.safe_source(function_repo, "src/Calculator.java", 5, scope="function")
+
+    def respond(request):
+        payload = json.loads(request.content)
+        prompt = json.loads(payload["messages"][1]["content"])
+        assert prompt["scope"] == "function"
+        assert (prompt["start_line"], prompt["end_line"]) == (2, 8)
+        assert "return value + 1;" in prompt["original_code"]
+        assert "other()" not in prompt["original_code"]
+        assert payload["options"]["num_predict"] > 512
+        proposed = prompt["original_code"].replace("return value + 1;", "return value + 2;")
+        return httpx.Response(200, json={
+            "done": True, "done_reason": "stop",
+            "message": {"content": json.dumps({
+                "proposed_code": proposed, "rationale": "Synthetic full-method correction"
+            })},
+            "prompt_eval_count": 180, "eval_count": 70,
+        })
+
+    session = httpx.Client(transport=httpx.MockTransport(respond))
+    monkeypatch.setattr(model.httpx, "Client", lambda **kwargs: session)
+    generated = model.generate(
+        provider="ollama", model="qwen2.5-coder:3b",
+        issue={"sonar_key": "MULTI-1", "rule": "java:S123",
+               "message": "Synthetic method issue", "severity": "MAJOR"},
+        source=source,
+    )
+    assert generated["input_tokens"] == 180
+    assert service.validate_change(source, generated["proposed_code"])["static_validation"] == "passed"
