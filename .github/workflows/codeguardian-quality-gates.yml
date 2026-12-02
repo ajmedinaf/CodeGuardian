@@ -65,10 +65,6 @@ jobs:
           "$RUNNER_TEMP/codeguardian-smoke/bin/python" -m codeguardian.local_app --help
           "$RUNNER_TEMP/codeguardian-smoke/bin/python" -m codeguardian.verify --help
       - run: node --check codeguardian-core/codeguardian/ui/app.js
-      - name: Verify showcase archived evidence and log digests
-        run: python showcase/check_evidence.py
-      - name: Validate interactive showcase JavaScript
-        run: node --check showcase/app.js
 
   dependencies:
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
 # CodeGuardian: developer quickstart
 
-The local app runs a real code scan and offers bounded fixes with evidence. The separate [showcase](../showcase/) displays archived examples.
+The local app runs a real code scan and proposes bounded fixes backed by executable verification.
 
 ## Start
 

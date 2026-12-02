@@ -1,13 +1,9 @@
 .git
 .venv
-.showcase_tmp
 .pytest_cache
 .github
 docs
-scripts
-showcase
 examples
-codeguardian-infra
 codeguardian-core/tests
 **/__pycache__
 **/*.pyc
