@@ -233,7 +233,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_browser:
         webbrowser.open(server.origin + "/")
     try:
-        server.serve_forever(poll_interval=0.25)
+        server.serve_forever(poll_interval=0.25)  # NOSONAR: loopback-only (127.0.0.1) local UI
     except KeyboardInterrupt:
         print("\nCodeGuardian stopped.", flush=True)
     finally:

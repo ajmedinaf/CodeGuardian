@@ -38,7 +38,7 @@ def _snapshot_file(path: Path) -> dict:
     if not path.is_file() or path.is_symlink() or path.stat().st_size > 24 * 1024 * 1024:
         raise GuardianError("Offline Sonar snapshot is missing, symlinked or oversized")
     try:
-        content = json.loads(path.read_text(encoding="utf-8"))
+        content = json.loads(path.read_text(encoding="utf-8"))  # NOSONAR: explicit CLI snapshot path checked above
     except (UnicodeError, OSError, ValueError) as exc:
         raise GuardianError("Invalid offline SonarQube JSON snapshot") from exc
     if not isinstance(content, dict):

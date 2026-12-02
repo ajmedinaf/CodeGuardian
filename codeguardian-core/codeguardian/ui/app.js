@@ -66,7 +66,7 @@ async function refreshTools({ prefill = false } = {}) {
   const config = await api("/api/config");
   if (prefill) {
     for (const id of ["repository", "project", "sonar-url", "model"]) {
-      const key = id.replace(/-/g, "_");
+      const key = id.replaceAll("-", "_");
       if (typeof config[key] === "string" && config[key]) get(id).value = config[key];
     }
     get("scanner").value = config.scanner || "opengrep";
@@ -317,4 +317,4 @@ async function initialize() {
   await refreshStatus();
 }
 
-initialize();
+void initialize();

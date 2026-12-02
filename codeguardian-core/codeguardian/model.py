@@ -116,7 +116,7 @@ def generate(
     start = time.perf_counter()
     try:
         with httpx.Client(timeout=timeout, trust_env=False, follow_redirects=False) as client:
-            response = client.post(endpoint, json=body, headers=headers)
+            response = client.post(endpoint, json=body, headers=headers)  # NOSONAR: endpoint allowlisted by secure_endpoint
             response.raise_for_status()
             answer = response.json()
     except (httpx.HTTPError, ValueError, OSError) as exc:

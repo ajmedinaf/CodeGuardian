@@ -38,7 +38,7 @@ def _read_report(path: Path) -> dict:
     if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_REPORT_BYTES:
         raise GuardianError("Review report is missing, symlinked or oversized")
     try:
-        report = json.loads(path.read_text(encoding="utf-8"))
+        report = json.loads(path.read_text(encoding="utf-8"))  # NOSONAR: explicit CLI report path checked above
     except (OSError, UnicodeError, ValueError) as exc:
         raise GuardianError("Review report is not valid JSON") from exc
     if (not isinstance(report, dict) or report.get("product") != "CodeGuardian"
@@ -233,8 +233,8 @@ def _phase(
     if cache_volume:
         args.extend(["--mount", "type=volume,src=" + cache_volume + ",dst=/deps,readonly"])
     if language == "java":
-        args.append("--env")
-        args.append("MAVEN_OPTS=-Dmaven.repo.local=" + ("/deps" if cache_volume else "/tmp/.m2/repository"))
+        if cache_volume:
+            args.extend(["--env", "MAVEN_OPTS=-Dmaven.repo.local=/deps"])
         command = (["mvn", "-o", "-B", "-ntp", "-DskipTests", "test-compile"]
                    if phase == "compile" else ["mvn", "-o", "-B", "-ntp", "test"])
     else:
@@ -409,7 +409,7 @@ def verify(
     result = {
         "schema_version": 1, "product": "CodeGuardian",
         "mode": "isolated_verification", "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "repository": repo.name, "commit": commit, "source_report_sha256": sha256(report_path.read_bytes()),
+        "repository": repo.name, "commit": commit, "source_report_sha256": sha256(report_path.read_bytes()),  # NOSONAR: validated report path
         "language": language, "worker_image_id": image_id,
         "isolation": {"network": "none", "user": "10001:10001", "read_only_root": True,
                       "capabilities": "none", "host_source_mounted": False,
