@@ -11,14 +11,7 @@
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    A["Static Scanner\nOpenGrep (offline) or SonarQube"] --> B["Pinned Git HEAD\nIsolated checkout"]
-    B --> C["Bounded Reviewer\nDeterministic fixes / Ollama / OpenAI"]
-    C --> D["Auditable JSON\nDiffs & SHA-256"]
-    D --> E["Credential-free Verifier\nOffline Docker baseline + tests"]
-    E --> F["JSON Proof\nHuman approval"]
-```
+<img width="3200" height="2120" alt="codeguardian-architecture" src="https://github.com/user-attachments/assets/1c3cbab4-dde5-4bca-abc3-97e987c716ea" />
 
 The reviewer never executes target code, never modifies your working tree, and never opens PRs or merges changes automatically. Verification runs in a separate, credential-free process.
 
