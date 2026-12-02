@@ -1,23 +1,68 @@
-# CodeGuardian — Commercial review and isolated verification
+# CodeGuardian — AI code review with executable evidence
 
-CodeGuardian v1.0.0rc3 connects **SonarQube → pinned Git checkout → AI →
+[![CI](https://github.com/medinafdzz/CodeGuardian/actions/workflows/codeguardian-quality-gates.yml/badge.svg)](https://github.com/medinafdzz/CodeGuardian/actions/workflows/codeguardian-quality-gates.yml)
+[![1st Prize Cátedra INDRA](https://img.shields.io/badge/1st_Prize-C%C3%A1tedra_INDRA_UniOvi_2025--2026-b63723)](https://www.funiovi.org/empresas/noticias/-/asset_publisher/wBPvnuGZI84p/content/catedra-ind-8)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-17292d)
+[![License: MIT](https://img.shields.io/badge/license-MIT-45544d)](LICENSE)
+
+**Local-first review with executable evidence.** CodeGuardian scans a Git revision using bundled offline OpenGrep rules, proposes bounded corrections and checks candidates against a clean baseline in isolated Docker workers where tests are supported. OpenGrep is the default; an existing SonarQube server is optional. No CodeGuardian account or SonarQube token is required for a local review. Passing available tests does not prove semantic correctness.
+
+![CodeGuardian showcase — evidence-first AI code review](showcase/hero.svg)
+
+> **Recognition:** Originated as a BSc Thesis in Computer Engineering at the University of Oviedo and awarded **1st Prize in the Cátedra INDRA Awards (2025–2026)** with a score of **9.82 / 10** (highest among 22 BSc & MSc submissions) — [official resolution](https://www.funiovi.org/empresas/noticias/-/asset_publisher/wBPvnuGZI84p/content/catedra-ind-8).
+
+- **Local-first & fail-closed:** Runs offline OpenGrep rules and local Ollama models by default; never edits your working tree, never creates PRs or merges automatically, and requires explicit consent before any external transfer or download.
+- **Credential-free Docker proof:** A separate verifier (`codeguardian-verify`) compiles and tests each candidate against a clean baseline in a non-root, read-only, network-disabled container.
+- **Audited on Apache Commons Compress 1.28.0:** Independently verified a real model patch across **4,132 JUnit tests (0 failures, 0 errors)** alongside recorded negative cases where invalid AI edits were explicitly rejected.
+
+## Get started: one application, one review button
+
+Install with Python 3.11+ and launch the local developer app:
+
+```bash
+python -m pip install ./codeguardian-core
+codeguardian-app
+```
+
+The app opens automatically at **127.0.0.1**. Select your Git repository and press **Run review**. It reviews the committed **HEAD** in a separate local checkout. **Staged edits, unstaged edits, untracked files and ignored files are excluded**; none is overwritten. Commit changes you want reviewed before launching a run. OpenGrep is the default scanner; an existing SonarQube server can be selected under Advanced settings.
+
+**Prerequisites:** Python 3.11+, Git and a repository with at least one commit. OpenGrep's **rules** ship with the package; its **executable** must already be installed or explicitly approved for a one-time official-release download with SHA-256 verification. No scanner or model download occurs silently. For AI proposals, install/start [Ollama](https://ollama.com/download); CodeGuardian recommends a local coding model based on available RAM/NVIDIA VRAM and asks for consent before downloading it. Built-in safe formatting fixes can work without a model, but the local scan still needs OpenGrep. OpenAI is an optional external provider requiring explicit source-transfer consent. Automatic test verification additionally needs Docker, a trusted local image and offline dependencies; without them it reports **NOT_RUN**. See [developer quickstart](docs/developer-quickstart.md).
+
+**Language scope:** local findings and bounded source proposals currently target **Python (`.py`) and Java (`.java`)**. Python changes receive syntax/signature checks; Java method checks are conservative and do not replace compilation. Automated proof supports Maven projects with a root `pom.xml` and Python projects with tracked `tests/` discoverable by standard-library `unittest`. `pytest`-only suites, other build systems and other languages are not automatically verified. Docker evidence is conditional on a successful baseline; **NOT_RUN** or **NOT_VERIFIED** must not be treated as a passing test result.
+
+Reports are saved locally to `~/.codeguardian/runs/`; original code is unchanged and automatic merging/deployment is disabled.
+
+The original CodeGuardian software is available under the [MIT License](LICENSE); third-party example source and archived evidence retain their respective upstream rights and terms.
+
+### Interactive product showcase
+
+The separate [CodeGuardian showcase](showcase/) is a public-facing, read-only evidence explorer for recruiters and developers with genuine archived Apache Commons Compress runs. **Use `codeguardian-app` to review your own repositories.**
+
+Serve the repository root explicitly, from any working directory:
+
+```bash
+python -m http.server 8000 --bind 127.0.0.1 --directory /path/to/CodeGuardian
+```
+
+On Windows, `scripts/serve-showcase.ps1` resolves the repository path automatically. Open **http://127.0.0.1:8000/showcase/**. No frontend dependencies or API keys are required for the viewer. The showcase displays archived results; it does not run models, builds or tests. See [showcase setup and limitations](showcase/README.md) and [the full Apache evidence](examples/apache-commons-compress/README.md).
+
+CodeGuardian connects **OpenGrep (or optional SonarQube) → pinned Git checkout → deterministic fix / AI →
 bounded line/function proposal → auditable JSON → isolated compilation/tests**.
 The reviewer never executes target code; its separately invoked verifier uses
 temporary tracked-file copies in restricted Docker workers. Neither component
 edits the original checkout, creates PRs, merges or authorizes deployment.
 
-## Install
+## Scripted review (local, no token)
 
 ```bash
 python -m pip install ./codeguardian-core
-export SONAR_TOKEN='...scoped token...'
-codeguardian --repository /repo/project --project sonar-key \
-  --sonar-url https://sonar.example.org --sonar-hosts sonar.example.org \
-  --output /secure/review.json --provider ollama --model qwen2.5-coder:3b \
-  --ollama-url http://127.0.0.1:11434 --max-issues 3
+codeguardian --repository /repo/project --output /secure/review.json \
+  --scanner opengrep --max-issues 3
 ```
 
-On Windows set `$env:SONAR_TOKEN`. Exit codes: 0=review complete without
+First-time optional downloads are explicit: `--install-scanner` and `--install-model` (with Ollama already running). For an existing SonarQube deployment, use `--scanner sonar --project your-key --sonar-url https://sonar.example.org --sonar-hosts sonar.example.org`, and set `SONAR_TOKEN` when needed. SonarQube is never needed with `--scanner opengrep`. Direct CLI review rejects **tracked-file modifications**; for reproducibility, start from a completely clean checkout. `codeguardian-app` snapshots committed HEAD even when the original working tree is dirty.
+
+Exit codes: 0=review complete without
 rejections, 2=some candidates rejected, 3=fail-closed error. Exit 0 does not
 mean tested or approved. OpenAI needs explicit `--allow-external-code` plus
 `OPENAI_API_KEY` after authorizing proprietary source transfer.
@@ -97,21 +142,24 @@ changed, and no automatic PR/merge/deployment is authorized.
 ## Architecture
 
 ```text
-SonarQube REST + clean Git → CodeGuardian review (service.py, model.py, cli.py)
-                                         ↓
-                               JSON report + diff
-                                         ↓
-                  credential-free verifier supervisor
-                                          ↓
-                  isolated Docker baseline + candidate
-                                          ↓
-                         JSON proof + human approval
+OpenGrep rules (default) or optional SonarQube + committed Git HEAD
+                             |
+                   isolated review checkout
+                             |
+                 bounded proposal + JSON diff
+                             |
+                 credential-free verifier
+                             |
+                 offline Docker baseline + tests
+                             |
+                   JSON proof + human approval
 ```
 
-Only three review modules, one isolated verification module and two separate
-commands; one non-root review image, essential tests and a real E2E example.
-No embedded Jenkins/Bitbucket/MCP, database or observability server. The
-reviewer does not require Docker access.
+The local application orchestrates separate review and verifier processes,
+with no database, remote account or embedded Jenkins/Bitbucket/MCP service.
+The reviewer does not require Docker access; Docker is only used for optional
+isolated test verification. The separate public showcase displays archived
+evidence and does not run user code.
 
 ## End-to-end on a real project
 
