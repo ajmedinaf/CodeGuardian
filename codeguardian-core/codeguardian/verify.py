@@ -38,7 +38,7 @@ def _read_report(path: Path) -> dict:
     if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_REPORT_BYTES:
         raise GuardianError("Review report is missing, symlinked or oversized")
     try:
-        report = json.loads(path.read_text(encoding="utf-8"))  # NOSONAR: explicit CLI report path checked above
+        report = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, ValueError) as exc:
         raise GuardianError("Review report is not valid JSON") from exc
     if (not isinstance(report, dict) or report.get("product") != "CodeGuardian"
@@ -409,7 +409,7 @@ def verify(
     result = {
         "schema_version": 1, "product": "CodeGuardian",
         "mode": "isolated_verification", "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "repository": repo.name, "commit": commit, "source_report_sha256": sha256(report_path.read_bytes()),  # NOSONAR: validated report path
+        "repository": repo.name, "commit": commit, "source_report_sha256": sha256(report_path.read_bytes()),
         "language": language, "worker_image_id": image_id,
         "isolation": {"network": "none", "user": "10001:10001", "read_only_root": True,
                       "capabilities": "none", "host_source_mounted": False,

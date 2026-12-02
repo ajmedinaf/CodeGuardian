@@ -118,7 +118,7 @@ def _java_function(content: str, line: int) -> tuple[int, int, str] | None:
             continue
         declaration = fragment.strip()
         match = re.search(
-            r"([A-Za-z_$][\w$]*)\s*\([^()]*\)\s*(?:throws\s+[\w.$,<>?]+(?:\s+[\w.$,<>?]+)*)?\s*$",
+            r"([A-Za-z_$][\w$]*)\s*\([^()]*\)(?:\s+throws\s+[\w.$,<>?]+(?:\s+[\w.$,<>?]+)*)?$",
             declaration,
         )
         if not match:
@@ -237,7 +237,7 @@ def fetch_sonar(project: str, endpoint: str, token: str, allowed_hosts: str) -> 
     with httpx.Client(timeout=30, follow_redirects=False, trust_env=False) as client:
         for page in range(1, 22):
             try:
-                response = client.get(  # NOSONAR: endpoint allowlisted by secure_endpoint
+                response = client.get(
                     base + "/api/issues/search", auth=httpx.BasicAuth(token, ""),
                     params={"projects": project, "resolved": "false", "p": page, "ps": 500},
                 )
@@ -407,7 +407,7 @@ def atomic_json(target: Path, report: dict) -> None:
             out.write("\n")
             out.flush()
             os.fsync(out.fileno())
-        os.replace(path, target)  # NOSONAR: atomic write to validated CLI output path
+        os.replace(path, target)
     finally:
         if os.path.exists(path):
             os.unlink(path)
