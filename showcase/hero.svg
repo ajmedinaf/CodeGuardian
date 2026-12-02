@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">CodeGuardian — A paper trail for every patch</title>
+  <desc id="desc">Editorial cover of the CodeGuardian engineering evidence report. On the left, the project mission. On the right, the archived Apache Commons Compress verification that recorded 4,132 tests, zero failures and 30 skipped.</desc>
+
+  <rect width="1200" height="630" fill="#f3f0e8"/>
+  <path d="M0 0H1200M0 629H1200" fill="none" stroke="#1c2929" stroke-width="2"/>
+  <path d="M48 124H1152" fill="none" stroke="#aaa79a" stroke-width="1"/>
+
+  <g transform="translate(50 38) rotate(-6 22 23)">
+    <rect x="1.5" y="1.5" width="48" height="46" fill="none" stroke="#1c2929" stroke-width="3"/>
+    <text x="7" y="32" font-size="21" font-weight="bold" font-family="Consolas, monospace" fill="#1c2929" letter-spacing="-3">cg<tspan fill="#b63723">.</tspan></text>
+  </g>
+  <text x="115" y="75" fill="#1c2929" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="bold" letter-spacing="-1.4">CodeGuardian</text>
+  <path d="M300 48V90" stroke="#aaa79a"/>
+  <text x="321" y="68" fill="#495851" font-family="Consolas, monospace" font-size="12" letter-spacing=".6">INDEPENDENT VERIFICATION</text>
+  <text x="321" y="85" fill="#495851" font-family="Consolas, monospace" font-size="11" letter-spacing=".6">FIELD NOTES / RC3</text>
+  <text x="1041" y="75" fill="#b63723" font-family="Consolas, monospace" font-size="12" letter-spacing=".8">NOV 2026 / 001</text>
+
+  <g fill="#b63723">
+    <rect x="52" y="165" width="9" height="9" transform="rotate(45 56.5 169.5)"/>
+    <text x="78" y="173" fill="#b63723" font-family="Consolas, monospace" font-size="13" letter-spacing=".8">THE CODE REVIEW EVIDENCE PROJECT</text>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="80" fill="#1c2929" letter-spacing="-5">
+    <text x="48" y="277">A paper trail</text>
+    <text x="48" y="368">for <tspan font-style="italic" fill="#b63723">every</tspan></text>
+    <text x="48" y="459">patch<tspan fill="#b63723">.</tspan></text>
+  </g>
+  <text x="52" y="512" font-family="Arial, Helvetica, sans-serif" fill="#45544d" font-size="18">AI can propose the change.</text>
+  <text x="52" y="539" font-family="Arial, Helvetica, sans-serif" fill="#1c2929" font-size="18" font-weight="bold">CodeGuardian collects the evidence.</text>
+  <path d="M52 577H104" stroke="#b63723" stroke-width="2"/>
+  <text x="119" y="582" font-family="Consolas, monospace" font-size="11" fill="#59665e">PINNED SOURCE · BOUNDED PATCH · VERIFIED EXECUTION</text>
+
+  <rect x="690" y="162" width="453" height="395" fill="#dedace"/>
+  <rect x="679" y="151" width="453" height="395" fill="#17292d" stroke="#17292d"/>
+  <path d="M679 194H1132" stroke="#536369"/>
+  <g font-family="Consolas, monospace" font-size="11" fill="#c4d2c9">
+    <text x="701" y="178">EXHIBIT / A</text>
+    <text x="897" y="178">APACHE COMMONS COMPRESS</text>
+  </g>
+  <text x="702" y="235" font-family="Consolas, monospace" fill="#bdcfca" font-size="11" letter-spacing=".7">SOURCE-PRESERVING CHECK</text>
+  <circle cx="721" cy="280" r="19" fill="none" stroke="#9fdcb8" stroke-width="2"/>
+  <path d="M711 280l7 8 14-17" fill="none" stroke="#9fdcb8" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+  <text x="755" y="292" font-family="Arial, Helvetica, sans-serif" fill="#faf8f1" font-size="29" font-weight="bold" letter-spacing="-1">Tests passed.</text>
+  <text x="701" y="321" font-family="Arial, Helvetica, sans-serif" fill="#c3cec6" font-size="13">Historical model proposal · Maven / JUnit</text>
+
+  <rect x="700" y="341" width="409" height="89" fill="#101f23" stroke="#465c62"/>
+  <path d="M700 365H1109" stroke="#465c62"/>
+  <text x="711" y="357" font-family="Consolas, monospace" fill="#d3ddd5" font-size="10">CLASSBANDS.JAVA / PATCH EXCERPT</text>
+  <rect x="701" y="366" width="407" height="31" fill="#372b2b"/>
+  <rect x="701" y="398" width="407" height="31" fill="#1c382e"/>
+  <text x="711" y="387" font-family="Consolas, monospace" fill="#ffd0bd" font-size="12">−  arg0.getFlagIndex() - arg1.getFlagIndex()</text>
+  <text x="711" y="419" font-family="Consolas, monospace" fill="#b6eed0" font-size="12">+  Integer.compare(arg0.getFlagIndex(), ...)</text>
+
+  <path d="M700 455H1110" stroke="#8d9c96"/>
+  <path d="M845 456V524M967 456V524" stroke="#536369"/>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="35" fill="#faf8f1">
+    <text x="704" y="499">4,132</text>
+    <text x="872" y="499">0</text>
+    <text x="990" y="499">30</text>
+  </g>
+  <g font-family="Consolas, monospace" font-size="10" fill="#bed1c4">
+    <text x="705" y="518">TESTS EXECUTED</text>
+    <text x="869" y="518">FAILURES</text>
+    <text x="991" y="518">SKIPPED</text>
+  </g>
+  <rect x="701" y="535" width="5" height="5" fill="#a7e3be"/>
+  <text x="716" y="540" font-family="Consolas, monospace" font-size="10" fill="#c2d1c8">ORIGINAL CHECKOUT UNCHANGED</text>
+  <path d="M50 601H1150" stroke="#aaa79a"/>
+  <text x="51" y="616" font-family="Consolas, monospace" font-size="9" fill="#5a675f" letter-spacing=".9">A PAPER TRAIL FOR EVERY PATCH</text>
+  <text x="935" y="616" font-family="Consolas, monospace" font-size="9" fill="#5a675f">CODEGUARDIAN / 1.0.0rc3</text>
+</svg>

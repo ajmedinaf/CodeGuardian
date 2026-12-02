@@ -1,0 +1,36 @@
+rules:
+  - id: cg.python.eval
+    languages: [python]
+    severity: WARNING
+    message: Avoid eval on untrusted data; inspect and replace with a safe parser.
+    pattern: eval(...)
+  - id: cg.python.shell
+    languages: [python]
+    severity: WARNING
+    message: Avoid os.system; use explicit subprocess arguments without shell expansion.
+    pattern: os.system(...)
+  - id: cg.python.pickle-loads
+    languages: [python]
+    severity: WARNING
+    message: Deserializing untrusted pickle bytes can execute arbitrary code.
+    pattern: pickle.loads(...)
+  - id: cg.python.shell-true
+    languages: [python]
+    severity: WARNING
+    message: Shell command execution requires explicit input validation and argument separation.
+    pattern: subprocess.run(..., shell=True, ...)
+  - id: cg.python.tls-disabled
+    languages: [python]
+    severity: WARNING
+    message: Disabling TLS certificate checks weakens the security of network requests.
+    pattern: requests.get(..., verify=False, ...)
+  - id: cg.java.exec
+    languages: [java]
+    severity: WARNING
+    message: Direct process execution requires explicit validation of the command and its arguments.
+    pattern: Runtime.getRuntime().exec(...)
+  - id: cg.java.md5
+    languages: [java]
+    severity: WARNING
+    message: MD5 is unsuitable for collision-resistant cryptographic uses.
+    pattern: MessageDigest.getInstance("MD5")

@@ -1,4 +1,4 @@
-"""Single command-line surface for safe SonarQube + AI source reviews."""
+"""Local-first source review with optional SonarQube support."""
 
 from __future__ import annotations
 
@@ -12,6 +12,9 @@ import subprocess
 import sys
 
 from .model import generate
+from .local_model import suggest_model, ensure_model
+from .local_scan import ensure_opengrep, scan_opengrep
+from .local_fixes import fix as deterministic_fix, RULE as DETERMINISTIC_RULE
 from .service import (
     MAX_FUNCTION_CHARS, MAX_FUNCTION_LINES, GuardianError, atomic_json,
     fetch_sonar, git_commit, read_sonar_json,
@@ -55,17 +58,21 @@ def _summarize(report: dict) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="codeguardian", description="Commercial read-only SonarQube + AI code-review CLI"
+        prog="codeguardian", description="Local-first source review with verifiable evidence"
     )
-    parser.add_argument("--repository", type=Path, required=True, help="Clean target Git checkout")
-    parser.add_argument("--project", required=True, help="SonarQube project key")
+    parser.add_argument("--repository", type=Path, required=True, help="Clean Git checkout for direct CLI reviews")
+    parser.add_argument("--project", default="", help="Project key for optional SonarQube")
+    parser.add_argument("--scanner", choices=("opengrep", "sonar"), default="opengrep")
+    parser.add_argument("--install-scanner", action="store_true",
+                        help="Authorize downloading a SHA-256 checked OpenGrep binary")
     parser.add_argument("--output", type=Path, required=True, help="Audit JSON output path")
     parser.add_argument("--sonar-url", default=os.getenv("SONARQUBE_HOST_URL", ""))
     parser.add_argument("--sonar-hosts", default=os.getenv("CODEGUARDIAN_ALLOWED_SONAR_HOSTS", ""))
     parser.add_argument("--issues-file", type=Path, help="EXPLICIT OFFLINE REPLAY of archived SonarQube JSON; not a live scan")
     parser.add_argument("--issue-key", help="Review only the exact SonarQube issue key (useful for bounded CI verification)")
     parser.add_argument("--provider", choices=("ollama", "openai"), default="ollama")
-    parser.add_argument("--model", default=os.getenv("CODEGUARDIAN_MODEL", "qwen2.5-coder:3b"))
+    parser.add_argument("--model", default=os.getenv("CODEGUARDIAN_MODEL"))
+    parser.add_argument("--install-model", action="store_true", help="Explicitly authorize a local model download")
     parser.add_argument("--ollama-url", default=os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434"))
     parser.add_argument("--model-hosts", default=os.getenv("CODEGUARDIAN_ALLOWED_MODEL_HOSTS", ""))
     parser.add_argument("--allow-external-code", action="store_true", help="Confirm approved source transfer to OpenAI")
@@ -79,8 +86,12 @@ def build_parser() -> argparse.ArgumentParser:
 def run(args: argparse.Namespace) -> dict:
     if not 1 <= args.max_issues <= 20:
         raise GuardianError("--max-issues must be between 1 and 20")
-    if not isinstance(args.project, str) or not re.fullmatch(r"[\w.:-]{1,255}", args.project):
-        raise GuardianError("Unsafe or empty SonarQube project key")
+    scanner = getattr(args, "scanner", "sonar" if getattr(args, "project", "") else "opengrep")
+    if scanner not in {"opengrep", "sonar"}:
+        raise GuardianError("Unsupported scanner")
+    if (scanner == "sonar" or getattr(args, "issues_file", None)) and (
+            not isinstance(args.project, str) or not re.fullmatch(r"[\w.:-]{1,255}", args.project)):
+        raise GuardianError("SonarQube project key is required for Sonar scans and replays")
     repo = args.repository.resolve(strict=True)
     if not repo.is_dir() or args.repository.is_symlink():
         raise GuardianError("Repository must be a regular directory")
@@ -89,11 +100,13 @@ def run(args: argparse.Namespace) -> dict:
     destination = args.output.absolute()
     if destination.suffix.lower() != ".json" or destination.is_symlink():
         raise GuardianError("Report destination must be a regular .json path")
+    rules_sha = None
+    project = args.project or repo.name
     if args.issues_file:
         issues = read_sonar_json(_snapshot_file(args.issues_file), args.project)
         origin = "offline_archived_sonar_snapshot"
         snapshot_sha = sha256(args.issues_file.read_bytes())
-    else:
+    elif scanner == "sonar":
         issues = fetch_sonar(
             args.project, args.sonar_url,
             os.getenv("SONAR_TOKEN") or os.getenv("SONARQUBE_AUTH_TOKEN") or "",
@@ -101,37 +114,59 @@ def run(args: argparse.Namespace) -> dict:
         )
         origin = "live_sonarqube_api"
         snapshot_sha = None
+    else:
+        binary = ensure_opengrep(allow_download=getattr(args, "install_scanner", False))
+        issues, rules_sha = scan_opengrep(repo, binary=binary)
+        origin = "local_opengrep_rules"
+        snapshot_sha = None
 
     if args.issue_key:
         issues = [issue for issue in issues if issue["sonar_key"] == args.issue_key]
         if not issues:
-            raise GuardianError("Requested --issue-key is absent from the SonarQube source")
+            raise GuardianError("Requested --issue-key is absent from the findings source")
 
+    selected_model = args.model or ("auto" if scanner == "opengrep" and not args.issues_file
+                                    else "qwen2.5-coder:3b")
     report = {
         "schema_version": 1, "product": "CodeGuardian", "mode": "review_only",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "repository": repo.name, "commit": commit, "project": args.project,
+        "repository": repo.name, "commit": commit, "project": project,
         "source": origin, "source_snapshot_sha256": snapshot_sha,
-        "provider": args.provider, "model": args.model,
+        "rules_sha256": rules_sha,
+        "provider": args.provider, "model": selected_model,
         "limits": {"max_issues": args.max_issues, "scope": args.scope,
                    "max_function_lines": MAX_FUNCTION_LINES,
                    "max_function_chars": MAX_FUNCTION_CHARS},
-        "summary": {"sonar_findings": len(issues), "attempted": 0, "suggestions": 0,
+        "summary": {"sonar_findings": len(issues), "findings": len(issues),
+                    "attempted": 0, "suggestions": 0,
                     "rejected": 0, "not_attempted": max(0, len(issues) - args.max_issues)},
         "suggestions": [], "rejections": [],
         "compilation_executed": False, "tests_executed": False,
         "changes_applied": False, "pr_mutated": False, "deployment_authorized": False,
     }
+    model_error = None
+    needs_model = any(issue["rule"] != DETERMINISTIC_RULE for issue in issues[:args.max_issues])
+    if needs_model and args.provider == "ollama" and selected_model == "auto":
+        selected_model = suggest_model()["model"]
+        try:
+            ensure_model(selected_model, allow_download=getattr(args, "install_model", False))
+        except GuardianError as exc:
+            model_error = exc
+        report["model"] = selected_model
     for issue in issues[:args.max_issues]:
         report["summary"]["attempted"] += 1
         source = None
         try:
             source = safe_source(repo, issue["file"], issue["line"], scope=args.scope)
-            generated = generate(
-                provider=args.provider, model=args.model, issue=issue, source=source,
-                ollama_url=args.ollama_url, allowed_model_hosts=args.model_hosts,
-                allow_external=args.allow_external_code, timeout=args.timeout,
-            )
+            generated = deterministic_fix(issue, source)
+            if generated is None:
+                if model_error is not None:
+                    raise model_error
+                generated = generate(
+                    provider=args.provider, model=selected_model, issue=issue, source=source,
+                    ollama_url=args.ollama_url, allowed_model_hosts=args.model_hosts,
+                    allow_external=args.allow_external_code, timeout=args.timeout,
+                )
             # No model-provided file paths, line numbers or original_code are trusted.
             change = validate_change(source, generated["proposed_code"])
             if safe_source(repo, source["file"], source["line"], scope=args.scope)["sha256"] != source["sha256"]:
@@ -155,7 +190,8 @@ def run(args: argparse.Namespace) -> dict:
         except GuardianError as exc:
             report["rejections"].append({
                 "sonar_key": issue["sonar_key"], "file": issue["file"],
-                "line": issue["line"], "reason": str(exc),
+                "line": issue["line"], "rule": issue["rule"],
+                "message": issue["message"], "reason": str(exc),
             })
             report["summary"]["rejected"] += 1
     if git_commit(repo) != commit:

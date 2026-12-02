@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="cg-session" content="__CG_SESSION_TOKEN__">
+  <title>CodeGuardian · Local workspace</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to workspace</a>
+  <header class="masthead"><a class="identity" href="/"><span class="symbol" aria-hidden="true">cg<span>.</span></span><span>CodeGuardian</span></a><span class="masthead-index">ENGINEERING FIELD NOTES / LOCAL WORKSPACE</span><span class="local-only">PRIVATE · 127.0.0.1</span></header>
+  <main id="workspace">
+    <section class="introduction"><div><p class="eyebrow">◆ THE REVIEW WORKBENCH / 001</p><h1>Review one change.<br><em>Keep the proof.</em></h1><p>Choose a Git repository. CodeGuardian scans locally, prepares a coding model when needed, and verifies proposed corrections in an isolated worker. Your working files remain untouched.</p></div><aside class="index-stamp" aria-hidden="true">01 <span>REVIEW / VERIFY / DOCUMENT</span></aside></section>
+    <div class="workspace-grid">
+      <section class="work-form" aria-labelledby="review-heading">
+        <header class="section-header"><span class="section-index">01 / INPUT</span><h2 id="review-heading">Start a review</h2><p>One repository. One run. No account or token required.</p></header>
+        <form id="run-form" novalidate>
+          <div class="form-field"><label for="repository">Git repository *</label><input id="repository" required type="text" autocomplete="off" spellcheck="false" placeholder="C:\Projects\my-repository"><small>Reviews committed HEAD only. Staged, unstaged, and untracked edits are excluded; your working files stay untouched.</small></div>
+          <p class="tool-status" id="tool-status" role="status" aria-live="polite">Checking local tools…</p>
+          <a id="ollama-download-help" class="tool-help hidden" href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">Install Ollama for local AI proposals ↗</a>
+          <label class="check-row hidden" id="scanner-download-label"><input id="allow-scanner-download" type="checkbox"><span>Download OpenGrep from its official release, with SHA-256 verification.</span></label>
+          <label class="check-row hidden" id="model-download-label"><input id="allow-model-download" type="checkbox"><span id="model-download-copy">Download the recommended local coding model.</span></label>
+          <details class="advanced" id="advanced">
+            <summary>Advanced settings <span>SCANNER · MODEL · DOCKER ↗</span></summary>
+            <div class="advanced-content">
+              <div class="form-field"><label for="scanner">Scanner</label><select id="scanner"><option value="opengrep" selected>OpenGrep — local, no account</option><option value="sonar">SonarQube — existing server</option></select></div>
+              <div id="sonar-settings" class="hidden">
+                <div class="form-field"><label for="project">SonarQube project key *</label><input id="project" type="text" autocomplete="off" spellcheck="false" placeholder="my-project"></div>
+                <div class="form-field"><label for="sonar-token">SonarQube token <span class="optional">OPTIONAL IF SET IN ENVIRONMENT</span></label><input id="sonar-token" type="password" autocomplete="off" spellcheck="false" placeholder="Never saved"></div>
+                <div class="form-field"><label for="sonar-url">SonarQube URL</label><input id="sonar-url" type="url" value="http://127.0.0.1:9000"></div>
+              </div>
+              <div class="field-row">
+                <div class="form-field"><label for="provider">Model provider</label><select id="provider"><option value="ollama">Ollama (local)</option><option value="openai">OpenAI (external)</option></select></div>
+                <div class="form-field"><label for="model">Model <span class="optional">AUTO SELECTS FOR YOUR HARDWARE</span></label><input id="model" value="auto" required spellcheck="false"></div>
+              </div>
+              <div class="form-field"><label for="max-issues">Maximum findings</label><select id="max-issues"><option value="1" selected>1 — first run</option><option value="2">2</option><option value="3">3</option></select></div>
+              <label class="check-row"><input id="verify" type="checkbox" checked><span>Verify accepted proposals in isolated Docker when supported.</span></label>
+              <div class="field-row">
+                <div class="form-field"><label for="image">Trusted Docker image</label><input id="image" placeholder="Language default" spellcheck="false"></div>
+                <div class="form-field"><label for="maven-cache">Maven cache volume</label><input id="maven-cache" placeholder="Optional offline cache" spellcheck="false"></div>
+              </div>
+              <label class="check-row"><input id="allow-external" type="checkbox"><span>I authorize sending the selected source code to OpenAI.</span></label>
+            </div>
+          </details>
+          <button id="run-button" class="run-button" type="submit"><span>Run review</span><span aria-hidden="true">↗</span></button>
+          <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+      <aside class="run-ledger" aria-labelledby="ledger-heading">
+        <div class="ledger-head"><span class="section-index">02 / EXECUTION</span><span>CG-LOCAL / 001</span></div>
+        <h2 id="ledger-heading">The audit trail.</h2>
+        <div class="live-state" role="status" aria-live="polite"><span class="state-mark" id="state-mark" aria-hidden="true"></span><div><strong id="live-state">Ready</strong><p id="live-detail">Choose a repository to begin.</p></div></div>
+        <ol class="stages"><li data-stage="reviewing"><span>01</span><div><strong>Review</strong><small>Git → local scanner → model</small></div><b aria-hidden="true">—</b></li><li data-stage="verifying"><span>02</span><div><strong>Verify</strong><small>Baseline → isolated candidate</small></div><b aria-hidden="true">—</b></li><li data-stage="done"><span>03</span><div><strong>Evidence</strong><small>Diff → tests → JSON</small></div><b aria-hidden="true">—</b></li></ol>
+        <div class="ledger-footer"><strong>SOURCE CHECKOUT / UNCHANGED</strong><p>Available tests supply evidence, not proof of semantic correctness. Human approval remains required.</p></div>
+      </aside>
+    </div>
+    <section id="results" class="results hidden" aria-labelledby="results-heading">
+      <div class="results-header"><div><span class="section-index">03 / EVIDENCE</span><h2 id="results-heading">Review record</h2><p id="run-id"></p></div><strong id="result-verdict">AWAITING RESULT</strong></div>
+      <div class="results-body"><p id="summary-line" aria-live="polite"></p><div class="report-actions"><button id="download-review" type="button">Download review JSON ↗</button><button id="download-proof" type="button">Download proof JSON ↗</button></div><div id="candidates" class="candidates"></div></div>
+    </section>
+  </main>
+  <footer class="site-footer"><strong>CodeGuardian<span>.</span></strong><small>LOCAL EXECUTION / NO AUTOMATIC MERGE</small><a href="https://github.com/medinafdzz/CodeGuardian" target="_blank" rel="noopener noreferrer">Documentation ↗</a></footer>
+</body>
+</html>

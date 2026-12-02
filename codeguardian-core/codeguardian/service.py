@@ -229,7 +229,8 @@ def read_sonar_json(raw: dict, project: str) -> list[dict]:
 
 
 def fetch_sonar(project: str, endpoint: str, token: str, allowed_hosts: str) -> list[dict]:
-    base = secure_endpoint(endpoint, allow_hosts=allowed_hosts)
+    # Local SonarQube often uses HTTP port 9000. Never permit remote cleartext.
+    base = secure_endpoint(endpoint, allow_hosts=allowed_hosts, loopback=True)
     if not token:
         raise GuardianError("SONAR_TOKEN is required for live SonarQube access")
     found = []

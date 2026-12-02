@@ -176,6 +176,8 @@ def _resolve_image(image: str) -> str:
     explicit_host = os.getenv("DOCKER_HOST", "").strip()
     if explicit_host and not explicit_host.startswith(("unix://", "npipe://")):
         raise GuardianError("Remote Docker engines are disabled for source privacy")
+    if shutil.which("docker") is None:
+        raise GuardianError("Docker CLI missing. Install Docker Desktop/Engine and restart CodeGuardian")
     try:
         context = subprocess.run(
             ["docker", "context", "show"], capture_output=True, text=True,
@@ -191,15 +193,22 @@ def _resolve_image(image: str) -> str:
         if (endpoint.returncode or
                 not endpoint.stdout.strip().startswith(("unix://", "npipe://"))):
             raise GuardianError("Docker must use a local Unix/npipe engine")
+        daemon = subprocess.run(
+            ["docker", "info", "--format", "{{.ServerVersion}}"],
+            capture_output=True, text=True, timeout=20, env=_docker_environment(),
+        )
+        if daemon.returncode or not daemon.stdout.strip():
+            raise GuardianError("Docker daemon is unavailable. Start Docker Desktop/Engine and retry")
         result = subprocess.run(
             ["docker", "image", "inspect", image, "--format", "{{.Id}}"],
             capture_output=True, text=True, timeout=20, env=_docker_environment(),
         )
     except (OSError, subprocess.SubprocessError) as exc:
-        raise GuardianError("Docker is unavailable to the verifier supervisor") from exc
+        raise GuardianError("Docker preflight failed or timed out. Check Docker Desktop/Engine") from exc
     digest = result.stdout.strip()
     if result.returncode or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
-        raise GuardianError("Verifier image must already exist locally (no implicit pulls)")
+        raise GuardianError("Verifier image missing locally: " + image +
+                            ". Install it manually with `docker pull " + image + "`")
     return digest
 
 
