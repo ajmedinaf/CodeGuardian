@@ -6,13 +6,13 @@ build-backend = "setuptools.build_meta"
 name = "codeguardian-review"
 version = "1.0.0rc3"
 description = "Local-first code review with bounded, independently verifiable evidence"
-readme = {text = "CodeGuardian is a local-first code review application. OpenGrep runs offline by default, SonarQube is optional, and supported Python/Java proposals can be checked using isolated Docker tests. See https://github.com/medinafdzz/CodeGuardian for installation and usage.", content-type = "text/markdown"}
+readme = {text = "CodeGuardian is a local-first code review application. OpenGrep runs offline by default, SonarQube is optional, and supported Python/Java proposals can be checked using isolated Docker tests. See https://github.com/ajmedinaf/CodeGuardian for installation and usage.", content-type = "text/markdown"}
 requires-python = ">=3.11"
 dependencies = ["httpx==0.28.1"]
 
 [project.urls]
-Source = "https://github.com/medinafdzz/CodeGuardian"
-Documentation = "https://github.com/medinafdzz/CodeGuardian/blob/main/docs/developer-quickstart.md"
+Source = "https://github.com/ajmedinaf/CodeGuardian"
+Documentation = "https://github.com/ajmedinaf/CodeGuardian/blob/main/docs/developer-quickstart.md"
 
 [project.scripts]
 codeguardian = "codeguardian.cli:main"
