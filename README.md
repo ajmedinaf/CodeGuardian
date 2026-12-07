@@ -1,6 +1,6 @@
 # CodeGuardian
 
-[![CI](https://github.com/medinafdzz/CodeGuardian/actions/workflows/codeguardian-quality-gates.yml/badge.svg)](https://github.com/medinafdzz/CodeGuardian/actions/workflows/codeguardian-quality-gates.yml)
+[![CI](https://github.com/ajmedinaf/CodeGuardian/actions/workflows/codeguardian-quality-gates.yml/badge.svg)](https://github.com/ajmedinaf/CodeGuardian/actions/workflows/codeguardian-quality-gates.yml)
 [![1st Prize Cátedra INDRA](https://img.shields.io/badge/1st_Prize-C%C3%A1tedra_INDRA_UniOvi_2025--2026-b63723)](https://www.funiovi.org/empresas/noticias/-/asset_publisher/wBPvnuGZI84p/content/catedra-ind-8)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-17292d)
 [![License: MIT](https://img.shields.io/badge/license-MIT-45544d)](LICENSE)
