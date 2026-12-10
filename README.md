@@ -9,6 +9,8 @@
 
 > **Recognition:** Originated as a BSc Thesis in Computer Engineering at the University of Oviedo and awarded **1st Prize in the Cátedra INDRA Awards (2025–2026)** with a score of **9.82 / 10** (highest among 22 BSc & MSc submissions) — [official resolution](https://www.funiovi.org/empresas/noticias/-/asset_publisher/wBPvnuGZI84p/content/catedra-ind-8).
 
+[Download CodeGuardian v1.0.0](https://github.com/ajmedinaf/CodeGuardian/releases/tag/v1.0.0)
+
 ## Recorded evidence: Apache Commons Compress 1.28.0
 
 In the bundled Apache Commons Compress case, 3 of 4 compiling candidate patches failed existing tests. In the isolated replay, baseline and candidate completed the suite with 4,132 tests reported, 0 failures.
