@@ -252,6 +252,12 @@ def test_review_failure_fails_closed_without_verification(
 def test_verifier_failure_preserves_review_without_claiming_success(
     repository: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ):
+    resolved_images = []
+
+    def resolve_image(image: str) -> str:
+        resolved_images.append(image)
+        raise GuardianError("Docker daemon is unavailable")
+
     def worker(argv, environment, timeout, cwd):
         if argv[2] == "codeguardian.cli":
             Path(argv[argv.index("--output") + 1]).write_text(
@@ -261,10 +267,13 @@ def test_verifier_failure_preserves_review_without_claiming_success(
         return 1
 
     monkeypatch.setattr(run_session, "_run_process", worker)
+    monkeypatch.setattr(run_session, "_resolve_image", resolve_image)
     session = RunSession(runs_root=tmp_path / "runs")
     session.start(_request(repository))
     state = _complete(session)
+    assert resolved_images == [run_session.IMAGE_DEFAULTS["python"]]
     assert state["state"] == "finished"
+    assert "Docker daemon is unavailable" in state["detail"]
     assert state["report_ready"] is True and state["proof_ready"] is False
     assert state["verification"] == {
         "status": "NOT_RUN", "reason": "Verifier environment unavailable",
