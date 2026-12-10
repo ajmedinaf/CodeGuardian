@@ -11,9 +11,20 @@
 
 ## Architecture
 
-<img width="3200" height="2120" alt="codeguardian-architecture" src="https://github.com/user-attachments/assets/1c3cbab4-dde5-4bca-abc3-97e987c716ea" />
+```mermaid
+flowchart TD
+    git["Pinned Git revision"]
+    scan["Static analysis: offline OpenGrep or optional SonarQube"]
+    propose["Bounded LLM fix proposals: Ollama or opt-in OpenAI"]
+    baseline["Isolated Docker: verify the baseline without credentials"]
+    candidate["Isolated Docker: verify the candidate separately without credentials"]
+    verdict["Developer reviews the verification verdict"]
+    git --> scan --> propose --> baseline
+    baseline -->|Passing baseline| candidate --> verdict
+    baseline -->|Failed baseline| verdict
+```
 
-The reviewer never executes target code, never modifies your working tree, and never opens PRs or merges changes automatically. Verification runs in a separate, credential-free process.
+The reviewer does not execute target code or change your working tree. Verification runs in a separate, credential-free process. CodeGuardian does not open pull requests or merge changes automatically.
 
 ## Quickstart
 
