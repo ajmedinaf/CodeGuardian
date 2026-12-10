@@ -9,6 +9,28 @@
 
 > **Recognition:** Originated as a BSc Thesis in Computer Engineering at the University of Oviedo and awarded **1st Prize in the Cátedra INDRA Awards (2025–2026)** with a score of **9.82 / 10** (highest among 22 BSc & MSc submissions) — [official resolution](https://www.funiovi.org/empresas/noticias/-/asset_publisher/wBPvnuGZI84p/content/catedra-ind-8).
 
+## Recorded evidence: Apache Commons Compress 1.28.0
+
+In the bundled Apache Commons Compress case, 3 of 4 compiling candidate patches failed existing tests. In the isolated replay, baseline and candidate completed the suite with 4,132 tests reported, 0 failures.
+
+CodeGuardian was evaluated on real SonarQube findings from **Apache Commons Compress 1.28.0** (pinned commit `852d9c23b94127feafc1649d9c7f13d4df338845`), including both positive full-suite passes and explicit rejection of invalid generated patches:
+
+| Recorded run | Outcome | Takeaway |
+| --- | --- | --- |
+| Isolated Docker verifier (`java:S9354` patch in `ClassBands.java`) | Baseline & candidate compiled and passed **4,132 JUnit tests (0 failures, 0 errors, 30 skipped)** offline | End-to-end credential-free proof with unchanged original checkout |
+| Jenkins #7 batch audit (35 attempts, 6 accepted, 4 compiled) | 3 of 4 compiling patches failed JUnit; 1 had no matching test | Compilation alone is not enough — test execution catches regressions |
+| Fresh Ollama replay on `java:S9354` (`Integer::compare`) | Rejected at Maven compile (`COMPILE_FAILED`), source restored byte-for-byte | Static formatting checks do not replace real compilation |
+
+### Check recorded evidence (no Docker or model needed)
+
+This command checks the archived evidence. It does not rerun Maven, Docker, or a model.
+
+```bash
+python examples/apache-commons-compress/demo.py verify
+```
+
+Full artifacts, logs, and provenance are documented in [examples/apache-commons-compress/README.md](examples/apache-commons-compress/README.md).
+
 ## Architecture
 
 ```mermaid
@@ -26,7 +48,7 @@ flowchart TD
 
 The reviewer does not execute target code or change your working tree. Verification runs in a separate, credential-free process. CodeGuardian does not open pull requests or merge changes automatically.
 
-## Quickstart
+## Run a fresh review (setup required)
 
 Requires **Python 3.11+**, **Git**, and a repository with at least one commit.
 
@@ -75,24 +97,6 @@ Exit codes: `0` all candidates passed real tests against a passing baseline, `2`
 - **Hardened worker container:** Non-root (`UID 10001`), `--read-only` root filesystem, `--network none`, `--cap-drop ALL`, `--security-opt no-new-privileges`, and strict PID/CPU/memory/time limits. Neither the original `.git` tree nor the Docker socket is mounted.
 - **Baseline-gated proof:** Runs a real baseline compile + test pass before any candidate. Zero executed tests, reduced test counts, or increased skipped tests fail verification.
 - **Bounded scope (`--scope auto|function|line`):** CodeGuardian (not the model) controls file path, commit SHA, and function interval (up to 180 lines / 16,000 chars), validating Python AST/signatures and Java method boundaries before any container run.
-
-## Real-world validation: Apache Commons Compress 1.28.0
-
-CodeGuardian was evaluated on real SonarQube findings from **Apache Commons Compress 1.28.0** (pinned commit `852d9c23b94127feafc1649d9c7f13d4df338845`), including both positive full-suite passes and explicit rejection of invalid generated patches:
-
-| Recorded run | Outcome | Takeaway |
-| --- | --- | --- |
-| Isolated Docker verifier (`java:S9354` patch in `ClassBands.java`) | Baseline & candidate compiled and passed **4,132 JUnit tests (0 failures, 0 errors, 30 skipped)** offline | End-to-end credential-free proof with unchanged original checkout |
-| Jenkins #7 batch audit (35 attempts, 6 accepted, 4 compiled) | 3 of 4 compiling patches failed JUnit; 1 had no matching test | Compilation alone is not enough — test execution catches regressions |
-| Fresh Ollama replay on `java:S9354` (`Integer::compare`) | Rejected at Maven compile (`COMPILE_FAILED`), source restored byte-for-byte | Static formatting checks do not replace real compilation |
-
-Reproduce the offline evidence check without Docker, tokens, or network:
-
-```bash
-python examples/apache-commons-compress/demo.py verify
-```
-
-Full artifacts, logs, and provenance are documented in [examples/apache-commons-compress/README.md](examples/apache-commons-compress/README.md).
 
 ## Repository layout
 
