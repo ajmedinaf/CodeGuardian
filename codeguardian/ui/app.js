@@ -45,70 +45,146 @@ function toast(message) {
 
 const finding = () => state.findings.find((f) => f.id === selected);
 
-function renderList() {
-  const rows = state.findings.map((f) => {
-    const item = button("", `row ${f.status}`, () => select(f.id));
-    item.dataset.id = f.id;
-    if (f.id === selected) item.setAttribute("aria-current", "true");
-    const mark = el("span", `dot ${f.severity}`);
-    mark.title = `${f.severity} severity`;
-    if (f.status !== "open") {
-      mark.className = `mark ${f.status}`;
-      mark.textContent = f.status === "accepted" ? "✓" : "✕";
-      mark.title = f.status;
-    }
-    const text = el("span", "row-text");
-    text.append(el("span", "row-title", f.title), el("span", "row-where", `${f.path}:${f.line}`));
-    item.append(mark, text);
-    const li = el("li");
-    li.append(item);
-    return li;
-  });
-  $("list").replaceChildren(...rows);
-  const done = state.findings.filter((f) => f.status !== "open").length;
-  $("progress").textContent = state.findings.length
-    ? `${done} of ${state.findings.length} reviewed` : "";
-  $("project").textContent = `${state.project} · ${state.files} files`;
-  $("ai").textContent = state.ai.label +
-    (state.ai.external ? " · code around each finding is sent to this service" : "");
+const SEVERITIES = { high: "High", medium: "Medium", low: "Low" };
+
+function row(f) {
+  const item = button("", `row ${f.status} ${f.severity}`, () => select(f.id));
+  item.dataset.id = f.id;
+  if (f.id === selected) item.setAttribute("aria-current", "true");
+  const mark = el("span", "mark");
+  mark.setAttribute("aria-hidden", "true");
+  mark.textContent = { accepted: "✓", rejected: "✕" }[f.status] || "";
+  const text = el("span", "row-text");
+  text.append(el("span", "row-title", f.title), el("span", "row-where", `${f.path}:${f.line}`));
+  item.append(mark, text);
+  if (f.status !== "open") item.append(el("span", "row-status", f.status));
+  const li = el("li");
+  li.append(item);
+  return li;
 }
 
-function diffView(diff) {
-  const table = el("div", "diff");
+function renderList() {
+  const groups = [];
+  for (const [severity, name] of Object.entries(SEVERITIES)) {
+    const members = state.findings.filter((f) => f.severity === severity);
+    if (!members.length) continue;
+    const title = el("h2", `group ${severity}`);
+    title.append(el("span", "", `${name} severity`), el("span", "count", String(members.length)));
+    const list = el("ol");
+    list.append(...members.map(row));
+    groups.push(title, list);
+  }
+  $("list").replaceChildren(...groups);
+  const total = state.findings.length;
+  const done = state.findings.filter((f) => f.status !== "open").length;
+  $("progress").textContent = total ? `${done} of ${total} reviewed` : "";
+  $("bar").value = total ? done / total : 1;
+  $("project").textContent = `${state.project} (${state.files} files)`;
+  $("ai").textContent = state.ai.label +
+    (state.ai.external ? ". Code around each finding is sent to this service." : "");
+}
+
+// The part of a changed line that differs from its counterpart: [start, end).
+function changedSpan(line, other) {
+  let start = 0;
+  while (start < line.length && line[start] === other[start]) start += 1;
+  let tail = 0;
+  while (tail < line.length - start && tail < other.length - start &&
+         line[line.length - 1 - tail] === other[other.length - 1 - tail]) tail += 1;
+  return [start, line.length - tail];
+}
+
+function codeCell(text, other) {
+  const code = el("code");
+  const [start, end] = other === undefined ? [0, 0] : changedSpan(text, other);
+  // Highlighting a whole line adds nothing to the line colour.
+  if (end <= start || end - start === text.length) {
+    code.textContent = text;
+    return code;
+  }
+  code.append(text.slice(0, start), el("mark", "", text.slice(start, end)), text.slice(end));
+  return code;
+}
+
+// Pair each removed line with the added line at the same position in its block.
+function counterparts(lines) {
+  const pairs = new Map();
+  let i = 0;
+  while (i < lines.length) {
+    let removed = i;
+    while (lines[removed]?.startsWith("-")) removed += 1;
+    let added = removed;
+    while (removed > i && lines[added]?.startsWith("+")) added += 1;
+    for (let n = 0; n < Math.min(removed - i, added - removed); n += 1) {
+      pairs.set(i + n, lines[removed + n].slice(1));
+      pairs.set(removed + n, lines[i + n].slice(1));
+    }
+    i = Math.max(added, i + 1);
+  }
+  return pairs;
+}
+
+function diffView(diff, path) {
+  const lines = diff.replace(/\n$/, "").split("\n").slice(2);
+  const pairs = counterparts(lines);
+  const body = el("div", "diff-body");
+  body.tabIndex = 0;
+  body.setAttribute("role", "region");
+  body.setAttribute("aria-label", `Proposed change in ${path}`);
   let oldLine = 0;
   let newLine = 0;
-  for (const line of diff.replace(/\n$/, "").split("\n").slice(2)) {
-    const hunk = line.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)/);
+  const totals = { add: 0, del: 0 };
+  lines.forEach((line, index) => {
+    const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
     if (hunk) {
       oldLine = Number(hunk[1]);
       newLine = Number(hunk[2]);
-      table.append(el("div", "hunk", "⋯"));
-      continue;
+      body.append(el("div", "hunk", line));
+      return;
     }
     const sign = line[0] || " ";
     const kind = { "+": "add", "-": "del" }[sign] || "ctx";
-    const row = el("div", `line ${kind}`);
-    row.append(
+    if (kind !== "ctx") totals[kind] += 1;
+    const node = el("div", `line ${kind}`);
+    node.append(
       el("span", "num", kind === "add" ? "" : String(oldLine++)),
       el("span", "num", kind === "del" ? "" : String(newLine++)),
       el("span", "sign", sign),
-      el("code", "", line.slice(1)),
+      codeCell(line.slice(1), pairs.get(index)),
     );
-    table.append(row);
-  }
-  return table;
+    body.append(node);
+  });
+  const head = el("div", "diff-head");
+  head.append(el("span", "file", path), el("span", "spacer"),
+    el("span", "added", `+${totals.add}`), el("span", "removed", `−${totals.del}`));
+  const box = el("div", "diff");
+  box.append(head, body);
+  return box;
 }
 
 function heading(f) {
   const box = el("div", "heading");
-  box.append(
-    el("span", `badge ${f.severity}`, `${f.severity} severity`),
-    el("h1", "", f.title),
-    el("p", "where", `${f.path} · line ${f.line} · ${f.rule}`),
-    el("p", "why", f.message),
-  );
+  const meta = el("p", "meta");
+  meta.append(el("span", `badge ${f.severity}`, `${SEVERITIES[f.severity]} severity`),
+    el("span", "where", `${f.path}, line ${f.line}`), el("code", "rule-id", f.rule));
+  box.append(el("h1", "", f.title), meta, el("p", "why", f.message));
   return box;
 }
+
+// Icon and shortcut are decoration: the accessible name stays the label.
+function decisionButton(label, className, icon, key, onClick) {
+  const node = button("", className, onClick);
+  const symbol = el("span", "icon", icon);
+  const shortcut = el("kbd", "", key);
+  symbol.setAttribute("aria-hidden", "true");
+  shortcut.setAttribute("aria-hidden", "true");
+  node.append(symbol, el("span", "", label), shortcut);
+  node.setAttribute("aria-keyshortcuts", key.toLowerCase());
+  return node;
+}
+
+const rejectButton = () =>
+  decisionButton("Reject", "reject", "✕", "R", () => void decide("reject"));
 
 function checkList(checks) {
   const list = el("ul", "checks");
@@ -121,6 +197,7 @@ function checkList(checks) {
 
 function renderDetail(error) {
   const root = $("detail");
+  if (proposal === null) root.scrollTop = 0;
   const f = finding();
   if (!f) {
     const box = el("div", "empty");
@@ -139,7 +216,7 @@ function renderDetail(error) {
   if (f.status !== "open") {
     parts.push(el("p", `decision ${f.status}`,
       f.status === "accepted" ? "Applied to your file." : "Rejected. Your file was not changed."));
-    if (f.diff) parts.push(diffView(f.diff));
+    if (f.diff) parts.push(diffView(f.diff, f.path));
     const actions = el("div", "actions");
     actions.append(button("Undo", "secondary", () => void decide("undo")));
     parts.push(actions);
@@ -149,7 +226,7 @@ function renderDetail(error) {
     const actions = el("div", "actions");
     actions.append(
       button("Try again", "secondary", () => void load()),
-      button("Reject", "secondary", () => void decide("reject")),
+      rejectButton(),
     );
     parts.push(actions);
   } else if (!proposal) {
@@ -160,16 +237,21 @@ function renderDetail(error) {
     explain.append(el("span", `origin ${proposal.source}`, origin[proposal.source]),
       el("p", "", proposal.explanation));
     const actions = el("div", "actions");
-    const accept = button("Accept fix", "primary", () => void decide("accept"));
-    actions.append(accept, button("Reject", "secondary", () => void decide("reject")));
+    actions.append(
+      decisionButton("Accept fix", "accept", "✓", "A", () => void decide("accept")),
+      rejectButton(),
+    );
     actions.append(el("span", "spacer"));
     if (proposal.source === "rule" && state.ai.available && !state.ai.label.startsWith("Sample")) {
       actions.append(button("Ask the AI instead", "quiet", () => void load("ai")));
     }
     if (state.tests) actions.append(button("Run tests first", "quiet", runTests));
-    parts.push(explain, diffView(proposal.diff), checkList(proposal.checks), actions);
+    parts.push(explain, diffView(proposal.diff, f.path), checkList(proposal.checks), actions);
   }
-  root.replaceChildren(...parts);
+  const content = el("div", "content");
+  content.append(...parts.filter((part) => !part.classList.contains("actions")));
+  const bar = parts.find((part) => part.classList.contains("actions"));
+  root.replaceChildren(content, ...(bar ? [bar] : []));
 }
 
 async function load(engine = "auto") {

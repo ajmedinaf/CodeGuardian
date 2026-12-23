@@ -10,22 +10,29 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <header>
-    <strong class="brand">CodeGuardian</strong>
-    <span id="project"></span>
+  <header class="topbar">
+    <span class="brand">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="shield" d="M12 2 4 5v6c0 5.2 3.4 9.2 8 11 4.6-1.8 8-5.8 8-11V5z"/>
+        <path class="tick" d="m8.5 12 2.5 2.5 4.5-5"/>
+      </svg>
+      CodeGuardian
+    </span>
+    <span id="project" class="project"></span>
     <span class="spacer"></span>
-    <span id="progress" aria-live="polite"></span>
+    <span id="progress"></span>
+    <progress id="bar" max="1" value="0" aria-label="Review progress"></progress>
     <button id="rescan" type="button" class="quiet">Scan again</button>
   </header>
   <main>
-    <nav aria-label="Findings"><ol id="list"></ol></nav>
-    <section id="detail" aria-live="polite"><p class="empty">Scanning…</p></section>
+    <nav id="list" aria-label="Findings"></nav>
+    <section id="detail" aria-label="Selected finding"><p class="empty">Scanning…</p></section>
   </main>
   <footer>
     <span id="ai"></span>
     <span class="spacer"></span>
     <span class="keys"><kbd>J</kbd><kbd>K</kbd> move <kbd>A</kbd> accept <kbd>R</kbd> reject</span>
   </footer>
-  <p id="toast" role="status" hidden></p>
+  <output id="toast" hidden></output>
 </body>
 </html>

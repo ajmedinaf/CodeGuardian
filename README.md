@@ -1,5 +1,7 @@
 # CodeGuardian
 
+![CodeGuardian: security fixes you approve one diff at a time](docs/images/banner.svg)
+
 [![CI](https://github.com/ajmedinaf/CodeGuardian/actions/workflows/codeguardian-quality-gates.yml/badge.svg)](https://github.com/ajmedinaf/CodeGuardian/actions/workflows/codeguardian-quality-gates.yml)
 [![1st Prize Cátedra INDRA](https://img.shields.io/badge/1st_Prize-C%C3%A1tedra_INDRA_UniOvi_2025--2026-b63723)](https://www.funiovi.org/empresas/noticias/-/asset_publisher/wBPvnuGZI84p/content/catedra-ind-8)
 [![License: MIT](https://img.shields.io/badge/license-MIT-45544d)](LICENSE)

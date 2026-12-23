@@ -73,6 +73,7 @@ const images = path.join(root, "docs", "images");
       await page.waitForTimeout(150);
     }
     await page.getByRole("heading", { name: "All reviewed" }).waitFor();
+    await page.locator("#list").evaluate((list) => { list.scrollTop = 0; });
     await page.screenshot({ path: path.join(images, "done.png") });
     await shot();
     execFileSync("python3", ["-c", // NOSONAR: developer script using the developer's own tools
