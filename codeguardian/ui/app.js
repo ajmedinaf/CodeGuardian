@@ -109,19 +109,37 @@ function codeCell(text, other) {
 // Pair each removed line with the added line at the same position in its block.
 function counterparts(lines) {
   const pairs = new Map();
-  let i = 0;
-  while (i < lines.length) {
-    let removed = i;
-    while (lines[removed]?.startsWith("-")) removed += 1;
-    let added = removed;
-    while (removed > i && lines[added]?.startsWith("+")) added += 1;
-    for (let n = 0; n < Math.min(removed - i, added - removed); n += 1) {
-      pairs.set(i + n, lines[removed + n].slice(1));
-      pairs.set(removed + n, lines[i + n].slice(1));
+  let removed = [];
+  let added = 0;
+  lines.forEach((line, index) => {
+    if (line.startsWith("-")) {
+      if (added) removed = [];
+      added = 0;
+      removed.push(index);
+    } else if (line.startsWith("+")) {
+      const other = removed[added];
+      added += 1;
+      if (other === undefined) return;
+      pairs.set(other, line.slice(1));
+      pairs.set(index, lines[other].slice(1));
+    } else {
+      removed = [];
+      added = 0;
     }
-    i = Math.max(added, i + 1);
-  }
+  });
   return pairs;
+}
+
+// Builds one row and advances the old and new line numbers in `at`.
+function diffLine(line, other, at) {
+  const sign = line[0] || " ";
+  const kind = { "+": "add", "-": "del" }[sign] || "ctx";
+  const oldNumber = kind === "add" ? "" : String(at.old++);
+  const newNumber = kind === "del" ? "" : String(at.new++);
+  const node = el("div", `line ${kind}`);
+  node.append(el("span", "num", oldNumber), el("span", "num", newNumber),
+    el("span", "sign", sign), codeCell(line.slice(1), other));
+  return node;
 }
 
 function diffView(diff, path) {
@@ -131,32 +149,21 @@ function diffView(diff, path) {
   body.tabIndex = 0;
   body.setAttribute("role", "region");
   body.setAttribute("aria-label", `Proposed change in ${path}`);
-  let oldLine = 0;
-  let newLine = 0;
-  const totals = { add: 0, del: 0 };
+  const at = { old: 0, new: 0 };
   lines.forEach((line, index) => {
     const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
     if (hunk) {
-      oldLine = Number(hunk[1]);
-      newLine = Number(hunk[2]);
+      at.old = Number(hunk[1]);
+      at.new = Number(hunk[2]);
       body.append(el("div", "hunk", line));
-      return;
+    } else {
+      body.append(diffLine(line, pairs.get(index), at));
     }
-    const sign = line[0] || " ";
-    const kind = { "+": "add", "-": "del" }[sign] || "ctx";
-    if (kind !== "ctx") totals[kind] += 1;
-    const node = el("div", `line ${kind}`);
-    node.append(
-      el("span", "num", kind === "add" ? "" : String(oldLine++)),
-      el("span", "num", kind === "del" ? "" : String(newLine++)),
-      el("span", "sign", sign),
-      codeCell(line.slice(1), pairs.get(index)),
-    );
-    body.append(node);
   });
+  const count = (sign) => lines.filter((line) => line.startsWith(sign)).length;
   const head = el("div", "diff-head");
   head.append(el("span", "file", path), el("span", "spacer"),
-    el("span", "added", `+${totals.add}`), el("span", "removed", `−${totals.del}`));
+    el("span", "added", `+${count("+")}`), el("span", "removed", `−${count("-")}`));
   const box = el("div", "diff");
   box.append(head, body);
   return box;
