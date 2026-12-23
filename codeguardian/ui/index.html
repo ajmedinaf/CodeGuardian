@@ -10,6 +10,7 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
+  <a class="skip" href="#detail">Skip to the selected finding</a>
   <header class="topbar">
     <span class="brand">
       <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
@@ -20,13 +21,13 @@
     </span>
     <span id="project" class="project"></span>
     <span class="spacer"></span>
-    <span id="progress"></span>
+    <span id="progress" role="status"></span>
     <progress id="bar" max="1" value="0" aria-label="Review progress"></progress>
     <button id="rescan" type="button" class="quiet">Scan again</button>
   </header>
   <main>
     <nav id="list" aria-label="Findings"></nav>
-    <section id="detail" aria-label="Selected finding"><p class="empty">Scanning…</p></section>
+    <section id="detail" aria-label="Selected finding" tabindex="-1"><p class="empty">Scanning…</p></section>
   </main>
   <footer>
     <span id="ai"></span>

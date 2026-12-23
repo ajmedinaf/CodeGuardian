@@ -290,6 +290,9 @@ async function decide(action) {
   if (busy || (action === "accept" && !proposal)) return;
   busy = true;
   const id = selected;
+  // The clicked button is about to be replaced: keep keyboard focus on the panel,
+  // never on the next Accept button, so a second Enter cannot approve unseen code.
+  const fromPanel = $("detail").contains(document.activeElement);
   try {
     state = await api(`/api/${action}`, { id, digest: proposal?.digest });
     select(action === "undo" ? id : nextOpen());
@@ -298,6 +301,7 @@ async function decide(action) {
     state = await api("/api/state");
     select(state.findings.some((f) => f.id === id) ? id : nextOpen());
   } finally {
+    if (fromPanel) $("detail").focus({ preventScroll: true });
     busy = false;
   }
 }
