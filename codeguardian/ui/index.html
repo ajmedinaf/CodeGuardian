@@ -11,29 +11,30 @@
 </head>
 <body>
   <a class="skip" href="#detail">Skip to the selected finding</a>
-  <header class="topbar">
-    <span class="brand">
+  <aside id="sidebar" aria-label="Filters">
+    <div class="brand">
       <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
         <path class="shield" d="M12 2 4 5v6c0 5.2 3.4 9.2 8 11 4.6-1.8 8-5.8 8-11V5z"/>
         <path class="tick" d="m8.5 12 2.5 2.5 4.5-5"/>
       </svg>
-      CodeGuardian
-    </span>
-    <span id="project" class="project"></span>
-    <span class="spacer"></span>
-    <span id="progress" role="status"></span>
-    <progress id="bar" max="1" value="0" aria-label="Review progress"></progress>
-    <button id="rescan" type="button" class="quiet">Scan again</button>
-  </header>
-  <main>
-    <nav id="list" aria-label="Findings"></nav>
-    <section id="detail" aria-label="Selected finding" tabindex="-1"><p class="empty">Scanning…</p></section>
-  </main>
-  <footer>
-    <span id="ai"></span>
-    <span class="spacer"></span>
-    <span class="keys"><kbd>J</kbd><kbd>K</kbd> move <kbd>A</kbd> accept <kbd>R</kbd> reject</span>
-  </footer>
+      <span>CodeGuardian</span>
+    </div>
+    <p id="project" class="project"></p>
+    <input id="search" type="search" placeholder="Search file or rule  /" aria-label="Search by file, rule or title">
+    <nav id="filters" aria-label="Findings by status, severity and rule"></nav>
+    <div class="side-foot">
+      <span id="progress" role="status"></span>
+      <progress id="bar" max="1" value="0" aria-label="Review progress"></progress>
+      <span id="ai"></span>
+      <button id="rescan" type="button" class="quiet">Scan again</button>
+    </div>
+  </aside>
+  <section id="inbox" aria-label="Findings">
+    <header class="bar"><h2 id="view-title">All findings</h2><span id="view-count" class="muted"></span></header>
+    <div id="list"></div>
+  </section>
+  <main id="detail" aria-label="Selected finding" tabindex="-1"><p class="empty">Scanning…</p></main>
+  <aside id="props" aria-label="Properties"></aside>
   <output id="toast" hidden></output>
 </body>
 </html>

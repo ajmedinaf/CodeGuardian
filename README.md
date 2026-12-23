@@ -52,7 +52,29 @@ codeguardian /path/to/project
 
 Without any AI you still get every rule-based fix.
 
-Keyboard: <kbd>J</kbd>/<kbd>K</kbd> move, <kbd>A</kbd> accept, <kbd>R</kbd> reject.
+Keyboard: <kbd>J</kbd>/<kbd>K</kbd> move, <kbd>A</kbd> accept, <kbd>R</kbd> reject, <kbd>/</kbd> search.
+
+## On a large codebase
+
+Measured on [Django](https://github.com/django/django) (commit `bb4be85`, 3,054 source files) in a
+4-core Linux container:
+
+| | |
+| --- | --- |
+| First scan | about 9 s, 63 MB of memory |
+| Accept a fix afterwards | 0.6 s (only the changed file is analysed again) |
+| Findings | 235, of which 65 are outside tests and docs |
+| Rule-based fixes offered for those 65 | 2; the rest need an AI proposal or a person |
+| Django's test suite (20,152 tests) with those 2 fixes | no new failures |
+
+The review screen opens on source code (tests and docs are one click away), filters by status,
+severity, rule and path, and can dismiss every finding of one rule in the current view at once.
+Rejecting never writes to a file.
+
+Expect to triage. The rules read one file at a time and do not follow data between functions, so
+many SQL findings in a database layer are intentional, and `pickle` in a cache backend is a risk you
+may well accept. An earlier version also offered a SHA-256 "fix" inside Django's `MD5PasswordHasher`;
+the test suite failed, and fixes like that are no longer offered.
 
 ## What it detects
 

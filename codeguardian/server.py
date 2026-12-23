@@ -87,19 +87,21 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(403, {"error": "Reload the page"})
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 <= length <= 4096 or self.headers.get_content_type() != "application/json":
+            kind = self.headers.get_content_type()
+            if not 0 <= length <= 256 * 1024 or kind != "application/json":
                 raise ValueError
             body = json.loads(self.rfile.read(length) or b"{}")
             fid, shown = str(body.get("id", "")), str(body.get("digest", ""))
+            many = [str(item) for item in body.get("ids", [])][:5000]
             engine = "ai" if body.get("engine") == "ai" else "auto"
-        except (ValueError, AttributeError):
+        except (ValueError, AttributeError, TypeError):
             return self._json(400, {"error": "Invalid request"})
         project = self.server.project
         actions = {
             "/api/propose": lambda: project.propose(fid, engine),
             "/api/test": lambda: project.run_tests(fid, shown),
             "/api/accept": lambda: project.accept(fid, shown),
-            "/api/reject": lambda: project.reject(fid),
+            "/api/reject": lambda: project.reject(*(many or [fid])),
             "/api/undo": lambda: project.undo(fid),
             "/api/scan": project.scan,
         }

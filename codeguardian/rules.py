@@ -72,6 +72,8 @@ class _Source:
         # ast column offsets on the first line do not count a byte-order mark.
         first = len(codecs.BOM_UTF8) if data.startswith(codecs.BOM_UTF8) else 0
         self.starts = [first] + [m.end() for m in re.finditer(b"\n", data)]
+        self.used_as_object: set[int] = set()  # calls whose result is called or dotted
+        self.implements_weak_hash: set[int] = set()  # calls inside e.g. class MD5Hasher
 
     def offset(self, line: int, column: int) -> int:
         return self.starts[line - 1] + column
@@ -128,7 +130,9 @@ def _eval(src: _Source, call: ast.Call, name: str, statements: set[int]) -> Iter
         return
 
     def fix():
-        if len(call.args) != 1 or call.keywords:
+        # A literal cannot be run, called or dotted, so those uses need a rewrite by hand.
+        if (len(call.args) != 1 or call.keywords or id(call) in statements
+                or id(call) in src.used_as_object):
             return None
         return Fix([src.replace(call.func, "ast.literal_eval")],
                    "ast.literal_eval only reads plain values (numbers, strings, lists, "
@@ -188,6 +192,9 @@ def _pickle(src: _Source, call: ast.Call, name: str, statements: set[int]) -> It
         yield Hit("py/pickle", call.lineno)
 
 
+_WEAK_NAME = re.compile(r"(?i)md5|sha_?1(?!\d)")
+
+
 def _weak_hash(src: _Source, call: ast.Call, name: str, statements: set[int]) -> Iterator[Hit]:
     opt_out = _keyword(call, "usedforsecurity")
     if name not in {"hashlib.md5", "hashlib.sha1"}:
@@ -196,21 +203,51 @@ def _weak_hash(src: _Source, call: ast.Call, name: str, statements: set[int]) ->
         return
 
     def fix():
+        if id(call) in src.implements_weak_hash:
+            return None  # the code is named after the algorithm: swapping it breaks it
         return Fix([src.replace(call.func, "hashlib.sha256")],
                    "SHA-256 is collision resistant. Digests change, so migrate any "
                    "stored values. For passwords prefer hashlib.scrypt.")
     yield Hit("py/weak-hash", call.lineno, fix)
 
 
-def _built_from_values(query: ast.expr) -> bool:
-    """True for f-strings, concatenation, %-formatting and str.format."""
+# Calls that quote an SQL identifier or value, as database layers provide them.
+_QUOTERS = {"quote_name", "quote_value", "quote_table", "quote_identifier", "Identifier"}
+
+
+def _interpolated(query: ast.expr) -> list[ast.expr]:
+    """The values put into an f-string, concatenation, %-format or str.format."""
     if isinstance(query, ast.JoinedStr):
-        return any(isinstance(v, ast.FormattedValue) for v in query.values)
-    if isinstance(query, ast.BinOp):
-        return isinstance(query.op, (ast.Add, ast.Mod)) and not isinstance(
-            query.right, ast.Constant)
-    return (isinstance(query, ast.Call) and isinstance(query.func, ast.Attribute)
-            and query.func.attr == "format")
+        return [v.value for v in query.values if isinstance(v, ast.FormattedValue)]
+    if isinstance(query, ast.BinOp) and isinstance(query.op, ast.Mod):
+        if isinstance(query.right, ast.Constant):
+            return []
+        return query.right.elts if isinstance(query.right, ast.Tuple) else [query.right]
+    if isinstance(query, ast.BinOp) and isinstance(query.op, ast.Add):
+        return _joined(query.left) + _joined(query.right)
+    if (isinstance(query, ast.Call) and isinstance(query.func, ast.Attribute)
+            and query.func.attr == "format"):
+        return list(query.args) + [keyword.value for keyword in query.keywords]
+    return []
+
+
+def _joined(part: ast.expr) -> list[ast.expr]:
+    """The values contributed by one operand of a string concatenation."""
+    if isinstance(part, ast.Constant):
+        return []
+    if isinstance(part, (ast.JoinedStr, ast.BinOp)) or (
+            isinstance(part, ast.Call) and isinstance(part.func, ast.Attribute)
+            and part.func.attr == "format"):
+        return _interpolated(part)
+    return [part]
+
+
+def _built_from_values(query: ast.expr) -> bool:
+    """True when something that is not visibly quoted ends up inside the query."""
+    return any(
+        not (isinstance(value, ast.Call)
+             and _dotted(value.func).rsplit(".", 1)[-1] in _QUOTERS)
+        for value in _interpolated(query))
 
 
 def _sql(src: _Source, call: ast.Call, name: str, statements: set[int]) -> Iterator[Hit]:
@@ -250,7 +287,10 @@ _CALL_RULES = (_eval, _os_system, _shell_true, _yaml_load, _pickle, _weak_hash, 
 
 
 _SECRET_NAME = re.compile(r"(?i)(password|passwd|secret|token|api_?key|private_?key)")
-_NOT_SECRET_NAME = re.compile(r"(?i)(url|path|file|name|field|header|env|regex|pattern|prompt)$")
+_NOT_SECRET_NAME = re.compile(r"(?i)(url|path|file|name|field|header|env|regex|pattern|prompt"
+                              r"|prefix|suffix)$")
+# "set-password" or "_password_reset_token" names a route or a key; it is not a secret.
+_SLUG = re.compile(r"_?[a-z]+(?:[_-][a-z]+)+")
 
 
 def _secret_hits(src: _Source, node: ast.Assign) -> Iterator[Hit]:
@@ -261,7 +301,8 @@ def _secret_hits(src: _Source, node: ast.Assign) -> Iterator[Hit]:
         return
     text = value.value
     if (not _SECRET_NAME.search(target.id) or _NOT_SECRET_NAME.search(target.id)
-            or len(text) < 6 or " " in text or text.startswith(("<", "${", "{"))):
+            or len(text) < 6 or " " in text or text.startswith(("<", "${", "{"))
+            or (_SLUG.fullmatch(text) and _SECRET_NAME.search(text))):
         return
 
     def fix_secret():
@@ -302,6 +343,19 @@ def _default_hits(src: _Source, function: ast.FunctionDef) -> Iterator[Hit]:
         yield Hit("py/mutable-default", default.lineno, fix_default)
 
 
+def _mark_uses(src: _Source, tree: ast.Module) -> None:
+    """Note the calls where a mechanical fix would break the surrounding code."""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Call):
+            src.used_as_object.add(id(node.func))
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Call):
+            src.used_as_object.add(id(node.value))
+        elif (isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                and _WEAK_NAME.search(node.name)):
+            src.implements_weak_hash.update(
+                id(inner) for inner in ast.walk(node) if isinstance(inner, ast.Call))
+
+
 def _python_hits(data: bytes) -> Iterator[Hit]:
     try:
         tree = ast.parse(data)
@@ -309,6 +363,7 @@ def _python_hits(data: bytes) -> Iterator[Hit]:
         return
     src = _Source(data)
     statement_calls = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr)}
+    _mark_uses(src, tree)
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             name = _dotted(node.func)
