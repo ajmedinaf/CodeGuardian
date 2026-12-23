@@ -1,0 +1,18 @@
+"""Back-office helpers."""
+
+import subprocess
+
+
+def parse_discount(text):
+    return eval(text)
+
+
+def export_orders(filename):
+    subprocess.run("tar czf " + filename + " orders/", shell=True, check=True)
+
+
+def clean_cache(folder):
+    try:
+        folder.rmdir()
+    except:
+        pass

@@ -1,0 +1,18 @@
+[
+  {
+    "rule": "py/sql-injection",
+    "path": "users.py",
+    "original": "    cursor.execute(f\"SELECT id, email FROM users WHERE email = '{email}'\")",
+    "replacement": "    cursor.execute(\"SELECT id, email FROM users WHERE email = ?\", (email,))",
+    "imports": [],
+    "explanation": "The email is now sent separately from the query, so it is always treated as text and can never change what the query does. The ? placeholder is the SQLite style; some database drivers use %s."
+  },
+  {
+    "rule": "py/shell-true",
+    "path": "reports.py",
+    "original": "    subprocess.run(\"tar czf \" + filename + \" orders/\", shell=True, check=True)",
+    "replacement": "    subprocess.run([\"tar\", \"czf\", filename, \"orders/\"], check=True)",
+    "imports": [],
+    "explanation": "The file name is passed to tar as one argument, so a name like 'x; rm -rf /' can no longer run a second command."
+  }
+]

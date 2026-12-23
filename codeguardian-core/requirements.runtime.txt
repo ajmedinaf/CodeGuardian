@@ -1,2 +1,0 @@
-# Minimal commercial runtime dependency; verify full transitive lock on release.
-httpx==0.28.1
