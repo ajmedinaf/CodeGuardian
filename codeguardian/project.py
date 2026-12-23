@@ -19,6 +19,16 @@ from .rules import RULES, analyze
 from .sandbox import Sandbox
 
 _ORDER = {"high": 0, "medium": 1, "low": 2}
+_TEST_FOLDERS = {"test", "tests", "testing", "__tests__", "docs", "examples"}
+
+
+def area_of(path: str) -> str:
+    """"tests" for tests, docs and examples; "source" for the code that ships."""
+    *folders, name = path.split("/")
+    stem = name.rsplit(".", 1)[0]
+    testing = (_TEST_FOLDERS & set(folders) or stem in {"tests", "conftest"}
+               or stem.startswith("test_") or stem.endswith("_test"))
+    return "tests" if testing else "source"
 
 
 class Project:
@@ -38,6 +48,7 @@ class Project:
         self._anchors: list[tuple[dict, str]] = []
         self._places: dict[str, tuple[str, int]] = {}  # id -> (identity, last line)
         self._serial = itertools.count()
+        self._cache: dict[str, tuple[tuple, list[dict]]] = {}  # path -> (file stamp, rows)
         for item in self._imported:
             try:
                 lines = read_source(self.root, item["path"]).decode("utf-8").split("\n")
@@ -48,29 +59,43 @@ class Project:
 
     # -- findings -----------------------------------------------------------
 
+    @staticmethod
+    def _row(path, line, text, sha, rule, severity, title, message, fixer) -> dict:
+        return {
+            "key": f"{rule}\0{path}\0{text.strip()}", "rule": rule, "severity": severity,
+            "title": title, "message": message, "path": path, "line": line,
+            "snippet": redact(text.strip())[:200], "sha": sha, "fixer": fixer,
+        }
+
+    def _file_rows(self, path: str) -> list[dict]:
+        """Rule findings for one file, re-analysed only when the file changed."""
+        try:
+            info = (self.root / path).stat()
+        except OSError:
+            return []
+        stamp = (info.st_mtime_ns, info.st_size, info.st_ino)
+        cached = self._cache.get(path)
+        if cached and cached[0] == stamp:
+            return cached[1]
+        rows = []
+        try:
+            data = read_source(self.root, path)
+        except GuardianError:
+            data = None
+        if data is not None:
+            lines = data.decode("utf-8").split("\n")
+            sha = digest(data)
+            for hit in analyze(path, data):
+                rows.append(self._row(path, hit.line, lines[hit.line - 1], sha, hit.rule,
+                                      *RULES[hit.rule], hit.fixer))
+        self._cache[path] = (stamp, rows)
+        return rows
+
     def _collect(self) -> list[dict]:
         """Run the rules and relocate imported findings on the current files."""
-        found = []
-
-        def add(path, line, text, sha, rule, severity, title, message, fixer):
-            found.append({
-                "key": f"{rule}\0{path}\0{text.strip()}", "rule": rule, "severity": severity,
-                "title": title, "message": message, "path": path, "line": line,
-                "snippet": redact(text.strip())[:200], "sha": sha, "fixer": fixer,
-            })
-
         names = source_files(self.root)
         self.files_scanned = len(names)
-        for path in names:
-            try:
-                data = read_source(self.root, path)
-            except GuardianError:
-                continue
-            lines = data.decode("utf-8").split("\n")
-            for hit in analyze(path, data):
-                severity, title, why = RULES[hit.rule]
-                add(path, hit.line, lines[hit.line - 1], digest(data), hit.rule, severity,
-                    title, why, hit.fixer)
+        found = [dict(row) for path in names for row in self._file_rows(path)]
         for item, anchor in self._anchors:
             try:
                 data = read_source(self.root, item["path"])
@@ -80,8 +105,9 @@ class Project:
             matches = [n for n, text in enumerate(lines, 1) if text == anchor]
             if matches:  # edits move lines; follow the one the report pointed at
                 line = min(matches, key=lambda n: abs(n - item["line"]))
-                add(item["path"], line, anchor, digest(data), item["rule"], item["severity"],
-                    item["message"][:90] or item["rule"], item["message"], None)
+                found.append(self._row(
+                    item["path"], line, anchor, digest(data), item["rule"], item["severity"],
+                    item["message"][:90] or item["rule"], item["message"], None))
         return found
 
     def scan(self) -> None:
@@ -90,11 +116,14 @@ class Project:
             found = self._collect()
             accepted = {i for i, f in self._decided.items() if f["status"] == "accepted"}
             # Identical lines share an identity, so pair them up by closeness.
+            known: dict[str, list[tuple[str, int]]] = {}
+            for fid, (key, line) in self._places.items():
+                if fid not in accepted:
+                    known.setdefault(key, []).append((fid, line))
             pairs = sorted(
                 (abs(line - f["line"]), n, fid)
                 for n, f in enumerate(found)
-                for fid, (key, line) in self._places.items()
-                if key == f["key"] and fid not in accepted)
+                for fid, line in known.get(f["key"], ()))
             ids: dict[int, str] = {}
             used: set[str] = set()
             for _, n, fid in pairs:
@@ -132,14 +161,16 @@ class Project:
     @staticmethod
     def _public(finding: dict, status: str) -> dict:
         return {k: v for k, v in finding.items() if k not in {"fixer", "sha"}} | {
-            "status": status, "has_rule_fix": finding.get("fixer") is not None}
+            "status": status, "area": area_of(finding["path"]),
+            "has_rule_fix": finding.get("fixer") is not None}
 
     def state(self) -> dict:
         with self._lock:
             rows = [self._public(f, "open") for i, f in self._findings.items()
                     if i not in self._decided]
             rows += [self._public(f, f["status"]) for f in self._decided.values()]
-            rows.sort(key=lambda f: (_ORDER[f["severity"]], f["path"], f["line"]))
+            rows.sort(key=lambda f: (_ORDER[f["severity"]], f["area"] != "source",
+                                     f["path"], f["line"]))
             return {
                 "project": self.root.name, "files": self.files_scanned, "findings": rows,
                 "ai": {"label": self.assistant.label, "external": self.assistant.external,
@@ -204,9 +235,12 @@ class Project:
                 "diff": proposal["public"]["diff"]}
             self.scan()
 
-    def reject(self, fid: str) -> None:
+    def reject(self, *fids: str) -> None:
+        """Dismiss findings. No file is written, so several can be dismissed at once."""
         with self._lock:
-            self._decided[fid] = self._public(self._finding(fid), "rejected")
+            chosen = [(fid, self._finding(fid)) for fid in fids if fid not in self._decided]
+            for fid, finding in chosen:
+                self._decided[fid] = self._public(finding, "rejected")
 
     def undo(self, fid: str) -> None:
         with self._lock:
@@ -223,7 +257,8 @@ class Project:
                 self._moved(change["path"], change["after"], change["before"])
                 self._history.pop()
             del self._decided[fid]
-            self.scan()
+            if decided["status"] == "accepted":
+                self.scan()
 
     def run_tests(self, fid: str, shown: str) -> dict:
         if self.sandbox is None:
