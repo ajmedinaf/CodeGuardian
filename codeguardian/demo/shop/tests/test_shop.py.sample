@@ -1,0 +1,26 @@
+import sys
+import types
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+for name in ("requests", "yaml"):
+    sys.modules.setdefault(name, types.ModuleType(name))
+
+import reports  # noqa: E402
+import users  # noqa: E402
+
+
+class ShopTests(unittest.TestCase):
+    def test_discount_reads_numbers(self):
+        self.assertEqual(reports.parse_discount("15"), 15)
+
+    def test_cart_keeps_items(self):
+        self.assertEqual(users.add_to_cart("tea", []), ["tea"])
+
+    def test_avatar_is_an_image(self):
+        self.assertTrue(users.avatar_name("a@example.com").endswith(".png"))
+
+
+if __name__ == "__main__":
+    unittest.main()

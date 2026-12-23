@@ -1,0 +1,18 @@
+"""Customer accounts."""
+
+import hashlib
+
+
+def find_user(database, email):
+    cursor = database.cursor()
+    cursor.execute(f"SELECT id, email FROM users WHERE email = '{email}'")
+    return cursor.fetchone()
+
+
+def avatar_name(email):
+    return hashlib.md5(email.encode()).hexdigest() + ".png"
+
+
+def add_to_cart(item, cart=[]):
+    cart.append(item)
+    return cart

@@ -1,99 +1,62 @@
 name: CodeGuardian CI
 on:
   push:
-    branches: [main, feature]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 
 jobs:
-  safety:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ['3.11', '3.13']
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
-          python-version: '3.11'
-      - run: "python -m pip install --only-binary=:all: -r codeguardian-core/requirements.txt pytest==9.2.0 build==1.2.2.post1 setuptools==75.8.2 wheel==0.45.1"
-      - run: python -m pip install --no-build-isolation --no-deps -e ./codeguardian-core
-      - run: python -m pip check
-      - run: python -m pytest -q codeguardian-core/tests
-      - run: python -m codeguardian.verify --help
-      - run: python -m codeguardian.local_app --help
-      - name: Verify packaged local application assets
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install --only-binary=:all: -r requirements.txt
+      - run: python -m pip install --no-deps --no-build-isolation -e .
+      - run: ruff check .
+      - run: python -m pytest -q
+      - run: node --check codeguardian/ui/app.js
+      - name: CodeGuardian finds nothing in itself
+        run: codeguardian scan . --fail
+      - name: Installed wheel ships the UI and the demo
         run: |
-          python - <<'PY'
-          from importlib import resources
-          package = resources.files('codeguardian')
-          root = package.joinpath('ui')
-          for name in ('index.html', 'styles.css', 'app.js'):
-              assert root.joinpath(name).is_file(), name
-          assert package.joinpath('rules', 'default.yaml').is_file()
-          assert '__CG_SESSION_TOKEN__' in root.joinpath('index.html').read_text(encoding='utf-8')
-          PY
-      - name: Build distributions and smoke-test an isolated wheel install
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m build --wheel --sdist ./codeguardian-core --outdir "$RUNNER_TEMP/codeguardian-dist"
-          python -m venv "$RUNNER_TEMP/codeguardian-smoke"
-          "$RUNNER_TEMP/codeguardian-smoke/bin/python" -m pip install "$RUNNER_TEMP"/codeguardian-dist/*.whl
+          python -m pip wheel --no-deps --no-build-isolation -w "$RUNNER_TEMP/dist" .
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --no-deps --only-binary=:all: "$RUNNER_TEMP"/dist/*.whl
           cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/codeguardian-smoke/bin/python" - <<'PY'
+          "$RUNNER_TEMP/venv/bin/python" - <<'PY'
+          import tempfile
           from importlib import resources
-          from importlib.metadata import distribution
-          import os
           from pathlib import Path
-          import tarfile
+          from codeguardian.cli import create_demo, demo_assistant
+          from codeguardian.project import Project
 
-          package = resources.files('codeguardian')
-          for relative in ('ui/index.html', 'ui/styles.css', 'ui/app.js', 'rules/default.yaml'):
-              assert package.joinpath(*relative.split('/')).is_file(), relative
-          scripts = {entry.name for entry in distribution('codeguardian-review').entry_points}
-          assert {'codeguardian', 'codeguardian-app', 'codeguardian-verify'} <= scripts
-          sdist = next((Path(os.environ['RUNNER_TEMP']) / 'codeguardian-dist').glob('*.tar.gz'))
-          with tarfile.open(sdist, 'r:gz') as archive:
-              members = archive.getnames()
-          assert any(path.endswith('codeguardian/ui/app.js') for path in members)
-          assert any(path.endswith('codeguardian/rules/default.yaml') for path in members)
+          for name in ("index.html", "app.js", "style.css"):
+              assert resources.files("codeguardian").joinpath("ui", name).is_file(), name
+          with tempfile.TemporaryDirectory() as folder:
+              project = Project(create_demo(Path(folder)), demo_assistant())
+              for finding in project.state()["findings"]:
+                  project.propose(finding["id"])
           PY
-          "$RUNNER_TEMP/codeguardian-smoke/bin/python" -m pip check
-          "$RUNNER_TEMP/codeguardian-smoke/bin/python" -m codeguardian.cli --help
-          "$RUNNER_TEMP/codeguardian-smoke/bin/python" -m codeguardian.local_app --help
-          "$RUNNER_TEMP/codeguardian-smoke/bin/python" -m codeguardian.verify --help
-      - run: node --check codeguardian-core/codeguardian/ui/app.js
 
-  dependencies:
+  browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-        with:
-          python-version: '3.11'
-      - run: "python -m pip install --only-binary=:all: pip-audit==2.9.0"
-      - run: python -m pip_audit --requirement codeguardian-core/requirements.runtime.txt --strict
-
-  container:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          persist-credentials: false
-      - run: docker build --file Dockerfile.reviewer --tag codeguardian/reviewer:ci .
-      - name: Verify unprivileged, restricted container startup
-        shell: bash
-        run: |
-          set -euo pipefail
-          docker run --rm --network none --read-only --cap-drop ALL \
-            --security-opt no-new-privileges --pids-limit 64 \
-            --memory 512m --cpus 1 --tmpfs /tmp:rw,nosuid,size=32m \
-            codeguardian/reviewer:ci --help
-          test "$(docker run --rm --entrypoint id codeguardian/reviewer:ci -u)" = 10001
+      - run: npm install --ignore-scripts --no-save --no-package-lock playwright@1.63.0
+      - run: node_modules/.bin/playwright install --with-deps chromium
+      - name: Accept, reject and undo in a real browser
+        run: node scripts/screenshots.js

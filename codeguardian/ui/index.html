@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="session" content="__TOKEN__">
+  <title>CodeGuardian</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <strong class="brand">CodeGuardian</strong>
+    <span id="project"></span>
+    <span class="spacer"></span>
+    <span id="progress" aria-live="polite"></span>
+    <button id="rescan" type="button" class="quiet">Scan again</button>
+  </header>
+  <main>
+    <nav aria-label="Findings"><ol id="list"></ol></nav>
+    <section id="detail" aria-live="polite"><p class="empty">Scanning…</p></section>
+  </main>
+  <footer>
+    <span id="ai"></span>
+    <span class="spacer"></span>
+    <span class="keys"><kbd>J</kbd><kbd>K</kbd> move <kbd>A</kbd> accept <kbd>R</kbd> reject</span>
+  </footer>
+  <p id="toast" role="status" hidden></p>
+</body>
+</html>

@@ -1,0 +1,23 @@
+"""A tiny online shop with a few classic mistakes, used by the demo."""
+
+import requests
+import yaml
+
+PAYMENT_API_KEY = "example-key-not-real"
+
+
+def load_settings(text):
+    return yaml.load(text, Loader=yaml.Loader)
+
+
+def charge(amount):
+    return requests.post(
+        "https://payments.example.com/charge",
+        json={"amount": amount, "key": PAYMENT_API_KEY},
+        verify=False,
+        timeout=10,
+    )
+
+
+def start(web_app):
+    web_app.run(host="0.0.0.0", debug=True)
