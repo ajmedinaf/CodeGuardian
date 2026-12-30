@@ -44,13 +44,52 @@ codeguardian /path/to/project
 
 | You want | Command |
 | --- | --- |
-| Local AI proposals (code stays on your machine) | run [Ollama](https://ollama.com/download) with a coding model; it is picked up automatically |
-| Claude proposals | `codeguardian . --ai anthropic` with `ANTHROPIC_API_KEY` set |
-| OpenAI proposals | `codeguardian . --ai openai` with `OPENAI_API_KEY` set |
 | Review findings from Semgrep, CodeQL, SonarQube… | `codeguardian . --findings report.sarif` (or a Sonar `/api/issues/search` JSON) |
+| Review a public repository by URL | `codeguardian https://github.com/owner/repo` (shallow clone to a temp folder; `--keep-clone` to keep it) |
 | Fail a CI job on findings | `codeguardian scan . --fail` (`--json` for machine output) |
+| Fail CI only on **new** findings | `codeguardian scan . --write-baseline` once, commit `.codeguardian-baseline.json`, then `codeguardian scan . --baseline --fail` |
+| SARIF for GitHub Security | `codeguardian scan . --sarif codeguardian.sarif` |
+| HTML report for a client or manager | `codeguardian scan . --report report.html`, or the download button in the browser |
+| Update CodeGuardian | `codeguardian update` (checksum-verified; `--check` to only look) |
+| Claude proposals (opt-in, code leaves the machine) | `codeguardian . --ai anthropic` with `ANTHROPIC_API_KEY` set |
 
 Without any AI you still get every rule-based fix.
+
+## Local AI, in tiers
+
+Some findings need judgement, not just a rule. Those use a **local** coding
+model: your code never leaves the machine. CodeGuardian detects your RAM and
+GPU, recommends a tier, and downloads the model once (SHA-256 verified,
+resumable) when you click **Activate local AI** in the browser — or run
+`codeguardian models activate`. The security specialisation is in the prompt
+(CWE and the safe pattern for each rule) and in the checks that follow every
+proposal, not in a separate "cybersecurity model".
+
+| Tier | For | Model | One-time download |
+| --- | --- | --- | --- |
+| Lite | 8 GB RAM, no GPU | Qwen2.5-Coder 3B (Q4_K_M) | 2.1 GB |
+| Standard | 16 GB RAM (default) | Qwen2.5-Coder 7B (Q4_K_M) | 4.7 GB |
+| Pro | 24 GB VRAM, or 32 GB Mac | Qwen3-Coder 30B-A3B (Q4_K_M) | 18.6 GB |
+| Enterprise | company server on the LAN | served by your IT team | none |
+
+```bash
+codeguardian models                                   # tiers for this machine
+codeguardian models activate                          # recommended tier, once
+codeguardian . --model-tier pro                       # force a tier
+codeguardian . --ai-endpoint http://ai-server:11434   # Enterprise: LAN server
+```
+
+Nothing else to install: CodeGuardian downloads the official
+[llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` binary for
+your machine (pinned build, SHA-256 verified, 16–33 MB) together with the
+model, caches both per user, and runs the model itself on loopback
+(127.0.0.1, ephemeral port, per-launch API key). No Ollama, no account, no
+key. Supported: Windows x64/ARM64, Linux x64/ARM64 and Apple Silicon Macs
+(Pro uses the Vulkan build on Windows/Linux with a GPU, Metal on Macs); on
+other platforms the rule-based fixes still work and AI proposals need the
+Enterprise endpoint or an explicit cloud provider. If you already run
+Ollama, CodeGuardian can still use it (`--ai ollama`), and Enterprise points
+at the same API on a server inside your company.
 
 Keyboard: <kbd>J</kbd>/<kbd>K</kbd> move, <kbd>A</kbd> accept, <kbd>R</kbd> reject, <kbd>/</kbd> search.
 
@@ -89,9 +128,55 @@ the test suite failed, and fixes like that are no longer offered.
 | `debug=True` | `debug=False` |
 | bare `except`, mutable default argument | rewritten |
 | SQL built from strings, `pickle.loads` | AI proposal |
+| `marshal`/`dill`/`shelve` loading | AI proposal |
+| JWT signature verification off | turned back on |
+| lxml resolving external entities (XXE) | safe parser |
+| request to a user-controlled URL (SSRF) | AI proposal |
+| file path built from user input | AI proposal |
+| `random` used for a token or password | `secrets.choice` |
+| CORS `*` with credentials | credentials off |
+| `tempfile.mktemp`, world-writable `chmod` | AI proposal / owner-only |
 
 Java: weak hashes (fixed by rule) and `Runtime.exec`. Any text source: leaked provider keys.
 Where a mechanical fix could change behaviour, CodeGuardian does not guess and asks the AI instead.
+
+Beyond Python, 139 rules in total cover:
+
+- **JS/TS, Go, PHP, Ruby, C/C++, C# and Java**: DOM and framework XSS,
+  SSTI, NoSQL/LDAP/XPath injection, SSRF, zip slip, unsafe deserialization,
+  JWT misuse, broken crypto and TLS verification off, prototype pollution,
+  open redirect, postMessage without an origin check, C's banned APIs and
+  format strings. Taint is tracked inside each file; comments and string
+  contents are masked first, so examples in comments do not fire.
+- **Supply chain, CI and IaC**: GitHub Actions script injection,
+  `pull_request_target` checking out the PR, unpinned actions, broad token
+  permissions, secrets echoed in logs, `curl | sh`, install scripts that
+  download and run code, dependency confusion (`--extra-index-url`),
+  typosquatting against a curated offline list, Dockerfile and Compose
+  escapes, privileged Kubernetes, Terraform security groups open to the
+  world on sensitive ports, public buckets and databases, wildcard IAM,
+  `.env` and service-account keys in the tree. GitLab CI included.
+- **The agent dome**: invisible Unicode (with the hidden payload decoded),
+  executable or auto-approving agent configuration, provider/credential
+  redirection, dangerous MCP servers, dangerous instructions in
+  `AGENTS.md`/`CLAUDE.md`/skills, combinatorial prompt-injection detection,
+  hidden HTML/Markdown, encoded payloads, instruction-shaped filenames,
+  Markdown image exfiltration gadgets and symlinks escaping the repository.
+  Every accept/reject/undo is written to a hash-chained decision log
+  (`.codeguardian/audit.jsonl`); `codeguardian audit verify .` proves it
+  was not rewritten. Reviewed exceptions can be suppressed per rule on the
+  line itself: `codeguardian:ignore=<rule-id>`.
+
+Imports and shadowing are resolved: a renamed `import subprocess as sp` is still
+checked, while your own `def eval(...)` is not flagged. A small intra-file taint
+analysis follows data from `input()`, `request`, sockets (high confidence) and
+`argv`/`environ`/argparse (medium) into sinks such as `eval`, SQL, `pickle` and
+shell commands. Sinks fed only by literals or internal constants are not
+flagged; sinks fed by values of unknown origin are reported at medium severity
+and confidence instead of high. It does not follow data between functions or
+files, so treat medium-confidence findings as "probably intentional, check
+once" and import SARIF for breadth. Precision and recall on the labelled
+corpus in `benchmarks/` are measured by `python benchmarks/run.py`.
 
 ## How it works
 
@@ -110,7 +195,8 @@ flowchart LR
 codeguardian/
   rules.py     detection and mechanical fixes      patches.py   diff and checks
   reports.py   SARIF / Sonar import                project.py   findings and decisions
-  ai.py        Ollama, Anthropic, OpenAI           server.py    local web app (ui/)
+  ai.py        local tiers, Ollama, Anthropic, OpenAI
+  runtime.py   embedded llama.cpp download and process           server.py    local web app (ui/)
   files.py     safe file access, redaction         sandbox.py   optional Docker tests
 ```
 
@@ -142,7 +228,13 @@ The default command is `python -m unittest discover -s tests`. For anything else
 
 ## Limits
 
-- Built-in rules are a small, precise set, not a replacement for a full SAST. Import SARIF for breadth.
+- Built-in rules are precise rather than exhaustive, not a replacement for a
+  full SAST. Import SARIF for breadth. Taint does not cross functions or
+  files; authorization/IDOR, business-logic races, memory safety beyond
+  banned C APIs, dependency CVEs (needs a live database) and anything that
+  needs execution or the cloud are out of scope by design.
+- Files over 512 KiB, non-UTF-8 files and symlinks are skipped, and the skip is reported
+  in the terminal and the browser instead of passing as a clean scan.
 - A passing re-scan or test run is evidence, not proof that behaviour is unchanged.
 - Undo lasts while the app is running; commit your work before large reviews.
 
@@ -162,6 +254,17 @@ ruff check . && python -m pytest
 
 `node scripts/screenshots.js` drives the demo in a real browser and regenerates the images
 (needs Playwright, and ffmpeg for the GIF).
+
+## Code signing policy
+
+Linux release artifacts are signed keylessly with Sigstore/Cosign in GitHub
+Actions; verification commands are in [docs/signing.md](docs/signing.md).
+Windows signing through SignPath Foundation is prepared in the release
+workflow and activates once the project is approved and configured.
+
+Free code signing provided by SignPath.io, certificate by SignPath Foundation.
+
+macOS builds are not yet signed or notarized.
 
 ## Background
 

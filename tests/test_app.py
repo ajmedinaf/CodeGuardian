@@ -127,3 +127,47 @@ def test_sandbox_verdicts(tmp_path, monkeypatch, results, ok):
     monkeypatch.setattr(sandbox, "_run", lambda workspace: queue.pop(0))
     assert sandbox.check(tmp_path, "a.py", b"x = 2\n")["ok"] is ok
     assert (tmp_path / "a.py").read_text() == "x = 1\n"
+
+
+def test_sarif_skips_malformed_results_and_uses_rule_level(make_project, tmp_path):
+    sarif = tmp_path / "r.sarif"
+    sarif.write_text(json.dumps({"runs": [{"tool": {"driver": {"name": "X", "rules": [
+        {"id": "r", "defaultConfiguration": {"level": "error"}}]}}, "results": [
+        {"ruleId": "broken"},
+        {"ruleId": "r", "message": {"text": "Bad"}, "locations": [
+            {"physicalLocation": {"artifactLocation": {"uri": "a.py"},
+                                  "region": {"startLine": 1}}}]},
+    ]}]}))
+    project = make_project({"a.py": "x = 1\n"}, report=sarif)
+    [finding] = open_findings(project)
+    assert finding["severity"] == "high"
+
+
+def test_sonar_impacts_severity_is_used(make_project, tmp_path):
+    sonar = tmp_path / "sonar.json"
+    sonar.write_text(json.dumps({"issues": [{"component": "key:a.py", "rule": "py:S1",
+                                             "message": "m", "line": 1,
+                                             "impacts": [{"severity": "HIGH"}]}]}))
+    project = make_project({"a.py": "x = 1\n"}, report=sonar)
+    assert open_findings(project)[0]["severity"] == "high"
+
+
+def test_unreadable_files_are_reported_as_skipped(make_project, tmp_path, capsys):
+    project = make_project({"a.py": "x = 1\n"})
+    (project.root / "b.py").write_bytes(b"\xff\xfe eval")
+    project.scan()
+    assert [s["path"] for s in project.state()["skipped"]] == ["b.py"]
+    assert main(["scan", str(project.root)]) == 0
+    assert "skipped" in capsys.readouterr().err
+
+
+def test_cli_rejects_bad_port_and_suggests_command(capsys):
+    with pytest.raises(SystemExit):
+        main(["demo", "--port", "70000"])
+    assert main(["scna"]) == 2
+    assert "Did you mean 'scan'" in capsys.readouterr().err
+
+
+def test_server_assets_tolerate_query_and_ids_must_be_a_list(server):
+    assert call(server, "GET", "/?x=1")[0] == 200
+    assert call(server, "POST", "/api/reject", {"ids": "abc"})[0] == 400

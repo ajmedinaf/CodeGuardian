@@ -7,8 +7,10 @@ import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 
+from . import audit
 from .errors import GuardianError
 from .project import Project
+from .report_html import load_audit_entries, render_state_html_report
 
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -69,16 +71,24 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         if not self._local():
             return self._json(400, {"error": "Invalid host"})
-        if self.path in ASSETS:
-            name, content_type = ASSETS[self.path]
+        path = self.path.split("?", 1)[0]
+        if path in ASSETS:
+            name, content_type = ASSETS[path]
             body = resources.files("codeguardian").joinpath("ui", name).read_bytes()
             if name == "index.html":
                 body = body.replace(b"__TOKEN__", self.server.token.encode())
             return self._send(200, body, content_type)
         if not self._authorized():
             return self._json(403, {"error": "Reload the page"})
-        if self.path == "/api/state":
+        if path == "/api/state":
             return self._json(200, self.server.project.state())
+        if path == "/api/report.html":
+            project = self.server.project
+            body = render_state_html_report(
+                project.state(),
+                audit_entries=load_audit_entries(project.root),
+                audit_verification=audit.verify(project.root)).encode()
+            return self._send(200, body, "text/html; charset=utf-8")
         self._json(404, {"error": "Not found"})
 
     def do_POST(self) -> None:  # noqa: N802
@@ -91,6 +101,8 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 <= length <= 256 * 1024 or kind != "application/json":
                 raise ValueError
             body = json.loads(self.rfile.read(length) or b"{}")
+            if not isinstance(body, dict) or not isinstance(body.get("ids", []), list):
+                raise ValueError
             fid, shown = str(body.get("id", "")), str(body.get("digest", ""))
             many = [str(item) for item in body.get("ids", [])][:5000]
             engine = "ai" if body.get("engine") == "ai" else "auto"
@@ -104,6 +116,7 @@ class Handler(BaseHTTPRequestHandler):
             "/api/reject": lambda: project.reject(*(many or [fid])),
             "/api/undo": lambda: project.undo(fid),
             "/api/scan": project.scan,
+            "/api/ai/activate": lambda: project.activate_ai(str(body.get("tier", ""))),
         }
         if self.path not in actions:
             return self._json(404, {"error": "Not found"})

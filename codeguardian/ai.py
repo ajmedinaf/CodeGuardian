@@ -1,7 +1,10 @@
 """AI patch proposals. The model only ever returns a snippet replacement.
 
-Providers: a local Ollama (default, nothing leaves the machine), or Anthropic /
-OpenAI when the user picks one explicitly. The demo replays bundled samples.
+Providers: a local model tier (default, nothing leaves the machine), a company
+endpoint on the LAN (Enterprise tier), or Anthropic / OpenAI when the user
+picks one explicitly. The demo replays bundled samples. Local tiers are
+defined in models.py; the security specialisation lives in the prompt (CWE,
+safe pattern) and in the verification that follows every proposal.
 """
 
 from __future__ import annotations
@@ -14,9 +17,27 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from . import models, runtime
 from .errors import GuardianError
 from .files import REDACTED, redact
 from .rules import Fix
+
+# Security context per rule, fed to the local model with every finding.
+CWE = {
+    "py/eval": ("CWE-95", "Never evaluate data as code; parse it (ast.literal_eval) "
+                          "or dispatch through an explicit table."),
+    "py/os-system": ("CWE-78", "Run the program with an argument list, never a shell string."),
+    "py/shell-true": ("CWE-78", "Pass arguments as a list with shell=False."),
+    "py/yaml-load": ("CWE-502", "Use yaml.safe_load for untrusted input."),
+    "py/pickle": ("CWE-502", "Replace pickle with a data-only format (JSON) or sign the payload."),
+    "py/sql-injection": ("CWE-89", "Use parameterised queries; values never enter the SQL string."),
+    "py/tls-off": ("CWE-295", "Verify certificates; pin a CA bundle if the default fails."),
+    "py/secret": ("CWE-798", "Read secrets from the environment or a secret manager."),
+    "py/weak-hash": ("CWE-327", "Use SHA-256 or stronger; passwords need a KDF (argon2/bcrypt)."),
+    "py/debug-on": ("CWE-489", "Debug mode must be off outside development."),
+    "java/weak-hash": ("CWE-327", "Use SHA-256 or stronger via MessageDigest."),
+    "java/exec": ("CWE-78", "Use ProcessBuilder with an argument list, never a shell string."),
+}
 
 OLLAMA_URL = "http://127.0.0.1:11434"
 DEFAULT_MODELS = {"anthropic": "claude-opus-5-6", "openai": "gpt-4o-mini"}
@@ -56,8 +77,10 @@ _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedire
 
 def _request(url: str, body: dict | None = None, headers: dict | None = None,
              timeout: float = 180) -> dict:
-    # Cloud calls may need the corporate proxy; loopback calls must never use it.
-    opener = _OPENER if url.startswith(OLLAMA_URL) else urllib.request.build_opener(_NoRedirect)
+    # Cloud calls may need the corporate proxy; local/LAN calls must never use it.
+    local = url.startswith(("http://127.0.0.1", "http://localhost", "http://192.168.",
+                            "http://10.", "http://172."))
+    opener = _OPENER if local else urllib.request.build_opener(_NoRedirect)
     request = urllib.request.Request(
         url, data=json.dumps(body).encode() if body is not None else None,
         headers={"Content-Type": "application/json", **(headers or {})},
@@ -73,8 +96,8 @@ def _request(url: str, body: dict | None = None, headers: dict | None = None,
         raise GuardianError("Could not reach the AI service. Is it running?") from exc
 
 
-def _ollama(model: str, prompt: str) -> str:
-    answer = _request(OLLAMA_URL + "/api/chat", {
+def _ollama(model: str, prompt: str, endpoint: str = OLLAMA_URL) -> str:
+    answer = _request(endpoint.rstrip("/") + "/api/chat", {
         "model": model, "stream": False, "format": SCHEMA,
         "options": {"temperature": 0, "num_ctx": 16384},
         "messages": [{"role": "system", "content": SYSTEM},
@@ -159,17 +182,50 @@ def _to_fix(path: str, data: bytes, line: int, answer: object) -> Fix:
 
 
 class Assistant:
-    """One configured AI provider (or the demo samples)."""
+    """One configured AI provider (or the demo samples).
 
-    def __init__(self, provider: str, model: str = "", samples: Path | None = None):
+    provider "local" is a downloaded model tier served by the embedded
+    llama.cpp runtime on loopback (no Ollama needed); "ollama" reuses an
+    Ollama the user already runs; "enterprise" is the same API on a company
+    server. All three keep code local.
+    """
+
+    def __init__(self, provider: str, model: str = "", samples: Path | None = None,
+                 tier: models.Tier | None = None, endpoint: str = OLLAMA_URL,
+                 server: runtime.LlamaServer | None = None):
         self.provider, self.model = provider, model
+        self.tier, self.endpoint = tier, endpoint
+        self.server = server
         self._samples = json.loads(samples.read_text(encoding="utf-8")) if samples else []
+
+    def close(self) -> None:
+        if self.server is not None:
+            self.server.stop()
+            self.server = None
 
     @property
     def label(self) -> str:
+        if self.provider == "local" and self.tier:
+            return f"Local AI ({self.tier.label}): {self.tier.model}"
+        if self.provider == "enterprise":
+            return f"Company AI server: {self.model}"
         return {"demo": "Sample AI answers (offline demo)", "none": "No AI connected",
                 "ollama": f"Local AI: {self.model}"}.get(
                     self.provider, f"{self.provider.title()}: {self.model}")
+
+    def tier_state(self) -> dict:
+        """What the UI needs to offer one-click local activation."""
+        tier = self.tier or models.recommend(models.detect_hardware())
+        pending = (0 if models.downloaded(tier) else tier.size) \
+            + runtime.download_size(gpu=_wants_gpu(tier))
+        return {
+            "tier": tier.name, "label": tier.label, "model": tier.model,
+            "download": f"{pending / 1e9:.1f} GB" if pending >= 1e8
+                        else f"{pending / 1e6:.0f} MB",
+            "ready": self.provider in {"local", "enterprise", "ollama"},
+            "downloaded": models.downloaded(tier),
+            "hardware": models.detect_hardware().summary,
+        }
 
     @property
     def external(self) -> bool:
@@ -177,9 +233,11 @@ class Assistant:
 
     def propose(self, path: str, data: bytes, finding: dict) -> Fix:
         if self.provider == "none":
+            tier = self.tier or models.recommend(models.detect_hardware())
             raise GuardianError(
-                "This one needs an AI. Start Ollama, or restart with --ai anthropic "
-                "(uses ANTHROPIC_API_KEY).")
+                f"This one needs the local AI. Activate it with one click "
+                f"({tier.label} tier, {tier.model}, {tier.size_label} download), "
+                f"or run: codeguardian models activate --model-tier {tier.name}")
         if self.provider == "demo":
             sample = next((s for s in self._samples
                            if s["rule"] == finding["rule"] and s["path"] == path), None)
@@ -189,14 +247,20 @@ class Assistant:
 
         _, window = _window(data, finding["line"])
         lines = data.split(b"\n")
+        cwe, safe_pattern = CWE.get(finding["rule"], ("", ""))
         prompt = json.dumps({
             "file": path, "rule": finding["rule"], "problem": finding["message"],
+            "cwe": cwe, "safe_pattern": safe_pattern,
             "flagged_line": redact(lines[finding["line"] - 1].decode("utf-8")),
             "code": redact(window) if self.external else window,
         })
         try:
-            if self.provider == "ollama":
-                text = _ollama(self.model, prompt)
+            if self.provider == "local":
+                if self.server is None:
+                    raise GuardianError("The local AI is not activated yet")
+                text = self.server.chat(SYSTEM, prompt, SCHEMA)
+            elif self.provider in {"ollama", "enterprise"}:
+                text = _ollama(self.model, prompt, self.endpoint)
             else:
                 key = os.environ.get(KEY_VARIABLES[self.provider], "").strip()
                 if not key:
@@ -219,11 +283,90 @@ def _ollama_model() -> str:
     return (coders or names or [""])[0]
 
 
-def connect(provider: str = "auto", model: str = "") -> Assistant:
+def _runtime_ready(name: str, endpoint: str = OLLAMA_URL) -> bool:
+    try:
+        names = [m["name"] for m in _request(endpoint + "/api/tags", timeout=2)["models"]]
+    except (GuardianError, KeyError, TypeError):
+        return False
+    return any(n == name or n.startswith(name + ":") for n in names)
+
+
+def _wants_gpu(tier: models.Tier) -> bool:
+    """Vulkan runtime only for Pro on a machine with a detected GPU."""
+    return tier.name == "pro" and (models.detect_hardware().vram_gb or 0) >= 8
+
+
+def _local_assistant(tier: models.Tier, gpu: bool) -> Assistant:
+    exe = runtime.ensure_runtime(gpu=gpu)
+    server = runtime.LlamaServer(exe, models.model_path(tier), gpu=gpu)
+    return Assistant("local", tier.ollama_name, tier=tier, server=server)
+
+
+def activate(tier: models.Tier, progress=None) -> Assistant:
+    """Download runtime + model (once) and start the embedded llama.cpp.
+
+    Nothing to install by hand and no Ollama: CodeGuardian fetches the
+    official llama-server for this machine and the tier's GGUF, both
+    SHA-256 verified and resumable, then loads the model on loopback.
+    progress(done, total) covers runtime + model as one download.
+    """
+    gpu = _wants_gpu(tier)
+    runtime_bytes = runtime.download_size(gpu=gpu)
+    model_bytes = 0 if models.downloaded(tier) else tier.size
+    total = runtime_bytes + model_bytes
+
+    def report(offset: int):
+        return (lambda done, _total: progress(offset + done, total)) if progress else None
+
+    try:
+        runtime.ensure_runtime(progress=report(0), gpu=gpu)
+    except GuardianError:
+        if not gpu:
+            raise
+        gpu = False  # no Vulkan build for this platform: CPU runtime still works
+        runtime_bytes = runtime.download_size(gpu=False)
+        total = runtime_bytes + model_bytes
+        runtime.ensure_runtime(progress=report(0), gpu=False)
+    models.download(tier, progress=report(runtime_bytes))
+    if progress:
+        progress(total, total)
+    assistant = _local_assistant(tier, gpu)
+    try:
+        assistant.server.start()  # load now, so "ready" really means ready
+    except GuardianError:
+        assistant.close()
+        if not gpu:
+            raise
+        # Vulkan binary present but unusable here (driver): fall back to CPU.
+        runtime.ensure_runtime(gpu=False)
+        assistant = _local_assistant(tier, False)
+        assistant.server.start()
+    return assistant
+
+
+def connect(provider: str = "auto", model: str = "", tier_name: str = "",
+             endpoint: str = "") -> Assistant:
     """'auto' only ever picks a local model: cloud use must be asked for."""
-    if provider in {"auto", "ollama"}:
+    if provider == "enterprise" or tier_name == "enterprise":
+        server = endpoint or os.environ.get("CODEGUARDIAN_AI_ENDPOINT", "")
+        if not server:
+            raise GuardianError("Enterprise tier needs --ai-endpoint http://server:11434 "
+                                "(or CODEGUARDIAN_AI_ENDPOINT)")
+        return Assistant("enterprise", model or os.environ.get("CODEGUARDIAN_MODEL", "")
+                         or "codeguardian-standard", tier=models.TIERS["enterprise"],
+                         endpoint=server)
+    if provider in {"auto", "ollama", "local"}:
+        tier = models.TIERS[tier_name] if tier_name else models.recommend(
+            models.detect_hardware())
+        gpu = _wants_gpu(tier)
+        if models.downloaded(tier) and not runtime.download_size(gpu=gpu):
+            return _local_assistant(tier, gpu)  # starts lazily on first proposal
+        if _runtime_ready(tier.ollama_name):
+            return Assistant("ollama", tier.ollama_name, tier=tier)
         chosen = model or os.environ.get("CODEGUARDIAN_MODEL", "") or _ollama_model()
-        return Assistant("ollama", chosen) if chosen else Assistant("none")
+        if chosen:
+            return Assistant("ollama", chosen, tier=tier)
+        return Assistant("none", tier=tier)
     if provider == "none":
         return Assistant("none")
     if not os.environ.get(KEY_VARIABLES[provider], "").strip():

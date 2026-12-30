@@ -11,8 +11,22 @@ from pathlib import Path
 
 from .errors import GuardianError
 
-SOURCE_SUFFIXES = {".py", ".java", ".js", ".jsx", ".ts", ".tsx", ".go", ".rb", ".php", ".cs"}
-SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", "build", "dist", "target"}
+SOURCE_SUFFIXES = {".py", ".java", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue",
+                   ".go", ".rb", ".erb", ".php", ".cs", ".c", ".h", ".cpp", ".cc", ".cxx",
+                   ".hpp", ".hh", ".sh", ".bash", ".yml", ".yaml", ".tf", ".md", ".json",
+                   ".toml"}
+# Files scanned by name, whatever their suffix: CI, containers, agent
+# configuration and dependency manifests are attack surface too.
+SOURCE_NAMES = {"Dockerfile", "docker-compose.yml", "docker-compose.yaml", "package.json",
+                "pyproject.toml", ".npmrc", ".mcp.json", ".cursorrules", "AGENTS.md",
+                "CLAUDE.md", "GEMINI.md", "SKILL.md"}
+SOURCE_PREFIXES = ("Dockerfile.", "docker-compose.", "requirements", ".env")
+# Lockfiles are machine-generated and huge; their integrity is checked by
+# the package manager, not by reading them here.
+SKIP_NAMES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "Cargo.lock",
+              "poetry.lock", "uv.lock", "composer.lock", "Gemfile.lock"}
+SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", "build", "dist", "target",
+             ".tox", ".nox", ".eggs", "htmlcov", ".mypy_cache", ".pytest_cache", ".ruff_cache"}
 MAX_FILE_BYTES = 512 * 1024
 MAX_FILES = 5000
 
@@ -22,8 +36,15 @@ _ASSIGNED_SECRET = re.compile(
         (["'])(?:(?!\2).){4,}\2"""
 )
 KNOWN_KEY = re.compile(
-    r"\b(?:sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36,})\b"
+    r"\b(?:sk-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}"
+    r"|ASIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{20,}"
+    r"|AIza[A-Za-z0-9_-]{35}|xox[baprs]-[A-Za-z0-9-]{10,}"
+    r"|glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36})\b"
     r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    r"|\bBearer\s+[A-Za-z0-9._~+/=-]{16,}"
+    r"|\b(?:postgres|postgresql|mysql|mongodb|redis|amqp)://[^\s:/@]+:"
+    r"(?!(?:pass|password|changeme|example|secret|xxx+)@)[^\s/@$]+@"
+    r"|\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}\b"
 )
 
 
@@ -103,7 +124,10 @@ def source_files(root: Path) -> list[str]:
     selected = []
     for name in sorted(set(names)):
         path = Path(name)
-        if path.suffix.lower() not in SOURCE_SUFFIXES or SKIP_DIRS & set(path.parts):
+        if SKIP_DIRS & set(path.parts) or path.name in SKIP_NAMES:
+            continue
+        if (path.suffix.lower() not in SOURCE_SUFFIXES and path.name not in SOURCE_NAMES
+                and not path.name.startswith(SOURCE_PREFIXES)):
             continue
         try:
             resolve_inside(root, name)
@@ -113,3 +137,31 @@ def source_files(root: Path) -> list[str]:
     if len(selected) > MAX_FILES:
         raise GuardianError(f"More than {MAX_FILES} source files; point at a subfolder")
     return selected
+
+
+def escaping_symlinks(root: Path) -> list[str]:
+    """Tracked-looking symlinks whose target leaves the project or is secret.
+
+    Agents follow links when gathering context, so a link to ~/.ssh or an
+    absolute path outside the repo is a finding, not just a skipped file.
+    """
+    names = _git_files(root)
+    if names is None:
+        names = []
+        for folder, subfolders, filenames in os.walk(root):
+            subfolders[:] = [d for d in subfolders if d not in SKIP_DIRS]
+            names += [(Path(folder) / f).relative_to(root).as_posix() for f in filenames]
+    found = []
+    root_resolved = root.resolve()
+    for name in sorted(set(names)):
+        path = root / name
+        if not path.is_symlink():
+            continue
+        target = os.readlink(path)
+        resolved = (path.parent / target).resolve() if not os.path.isabs(target) \
+            else Path(target)
+        secretish = any(part in target for part in
+                        (".ssh", ".aws", ".env", "id_rsa", ".pem", ".key"))
+        if secretish or not resolved.is_relative_to(root_resolved):
+            found.append(name)
+    return found
