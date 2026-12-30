@@ -157,6 +157,11 @@ function renderAll() {
   $("project").textContent = `${state.project} (${state.files.toLocaleString("en")} files)`;
   $("ai").textContent = state.ai.label +
     (state.ai.external ? ". Code around each finding is sent to this service." : "");
+  const skipped = state.skipped || [];
+  $("skipped").textContent = skipped.length
+    ? `Skipped ${skipped.length} unreadable file(s): ${skipped.map((s) => s.path).join(", ")}`
+    : "";
+  $("skipped").title = skipped.map((s) => s.reason).join("\n");
   if (proposal || finding()?.status !== "open") renderDetail();
 }
 
@@ -271,6 +276,57 @@ function checkList(checks) {
 
 const ORIGINS = { rule: "Rule-based fix", ai: "AI proposal", demo: "Sample AI proposal" };
 
+let activationTimer;
+async function activateAi() {
+  try {
+    await api("/api/ai/activate", { tier: state.ai.local.tier });
+  } catch (error) { toast(error.message); return; }
+  renderDetail();
+  clearInterval(activationTimer);
+  activationTimer = setInterval(async () => {
+    try {
+      state = await api("/api/state");
+      renderAll();
+      const status = state.ai.activation.status;
+      if (status === "ready") {
+        clearInterval(activationTimer);
+        toast("Local AI ready. Your code never leaves this machine.");
+        void load();
+      } else if (status === "error") {
+        clearInterval(activationTimer);
+        renderDetail(state.ai.activation.error);
+      } else {
+        renderDetail();
+      }
+    } catch { clearInterval(activationTimer); }
+  }, 1000);
+}
+
+function activationCard() {
+  const local = state.ai.local;
+  const act = state.ai.activation;
+  const card = el("div", "explain");
+  card.append(el("h2", "", "This fix needs the local AI"));
+  if (act.status === "downloading") {
+    const percent = act.total ? Math.floor(act.done * 100 / act.total) : 0;
+    const bar = el("progress");
+    bar.max = 100;
+    bar.value = percent;
+    card.append(el("p", "", `Downloading ${local.model}… ${percent}% ` +
+      `(${(act.done / 1073741824).toFixed(1)} of ${local.download}). ` +
+      "One time only; you can keep reviewing other findings."),
+      bar);
+  } else {
+    card.append(el("p", "",
+      `Recommended for this machine (${local.hardware}): ${local.label} tier, ` +
+      `${local.model}. One-time download of ${local.download}; afterwards everything ` +
+      "runs on this computer and no code leaves it."),
+      button(`Activate local AI (download ${local.download})`, "accept",
+        () => void activateAi()));
+  }
+  return card;
+}
+
 function actionsFor(f, error) {
   if (f.status !== "open") return [button("Undo", "quiet", () => void decide("undo"))];
   if (error) return [button("Try again", "quiet", () => void load()), rejectButton()];
@@ -315,6 +371,11 @@ function activity(f, error) {
     nodes.push(entry("You accepted the fix. It is applied to your file.", "accepted"));
   } else if (f.status === "rejected") {
     nodes.push(entry("You rejected this finding. Your file was not changed.", "rejected"));
+  } else if (error && !state.ai.available && state.ai.local) {
+    nodes.push(activationCard());
+    if (state.ai.activation.status === "error") {
+      nodes.push(el("p", "notice", state.ai.activation.error));
+    }
   } else if (error) {
     nodes.push(el("p", "notice", error));
   }
@@ -328,7 +389,13 @@ function emptyState() {
   const all = state.findings.length;
   const count = (status) => state.findings.filter((f) => f.status === status).length;
   let title = "No problems found";
-  let text = "The built-in rules found nothing in this folder.";
+  let text = state.files
+    ? `Nothing to review in ${state.files} file(s). Import SARIF or Sonar findings ` +
+      "with --findings for a wider net."
+    : "No source files found here. Point CodeGuardian at the folder with your code.";
+  if ((state.skipped || []).length) {
+    text += ` ${state.skipped.length} file(s) could not be read and were skipped.`;
+  }
   if (all && !count("open")) {
     title = "All reviewed";
     text = `${count("accepted")} fixes applied, ${count("rejected")} rejected.`;
@@ -372,6 +439,9 @@ function renderProps(f) {
   list.append(
     property("Status", STATUSES[f.status], `status ${f.status}`),
     property("Severity", SEVERITIES[f.severity], `severity ${f.severity}`),
+    ...(f.confidence ? [property("Confidence",
+      { high: "High", medium: "Medium", low: "Low — probably intentional" }[f.confidence]
+      || f.confidence)] : []),
     property("Rule", f.rule, "mono"),
     property("File", f.path, "mono"),
     property("Line", String(f.line)),
@@ -410,17 +480,19 @@ function renderDetail(error) {
   root.replaceChildren(topBar(f, actionsFor(f, error)), content);
 }
 
+let loadSerial = 0;
 async function load(engine = "auto") {
   const id = selected;
+  const serial = ++loadSerial;
   proposal = null;
   renderDetail();
   try {
     const result = await api("/api/propose", { id, engine });
-    if (id !== selected) return;
+    if (id !== selected || serial !== loadSerial) return;
     proposal = result;
     renderDetail();
   } catch (error) {
-    if (id === selected) renderDetail(error.message);
+    if (id === selected && serial === loadSerial) renderDetail(error.message);
   }
 }
 
@@ -453,8 +525,12 @@ async function decide(action, ids) {
     select(action === "undo" ? id : nextOpen(at));
   } catch (error) {
     toast(error.message);
-    state = await api("/api/state");
-    select(state.findings.some((f) => f.id === id) ? id : nextOpen());
+    try {
+      state = await api("/api/state");
+      select(state.findings.some((f) => f.id === id) ? id : nextOpen());
+    } catch {
+      toast("Lost contact with CodeGuardian. Is it still running in the terminal?");
+    }
   } finally {
     if (fromPanel) $("detail").focus({ preventScroll: true });
     busy = false;
@@ -478,10 +554,30 @@ async function runTests(event) {
   }
 }
 
-$("rescan").addEventListener("click", async () => {
+$("rescan").addEventListener("click", async (event) => {
+  const trigger = event.currentTarget;
+  trigger.disabled = true;
+  trigger.textContent = "Scanning…";
   try {
     state = await api("/api/scan", {});
     select(nextOpen());
+  } catch (error) { toast(error.message); }
+  trigger.disabled = false;
+  trigger.textContent = "Scan again";
+});
+
+$("report").addEventListener("click", async () => {
+  try {
+    const response = await fetch("/api/report.html", {
+      cache: "no-store", headers: { "X-Session": token },
+    });
+    if (!response.ok) throw new Error("Could not build the report");
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "codeguardian-report.html";
+    link.click();
+    URL.revokeObjectURL(url);
   } catch (error) { toast(error.message); }
 });
 
@@ -505,7 +601,12 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-$("search").addEventListener("input", (event) => setView({ query: event.target.value }));
+// Debounced: each selection can trigger a proposal (and an AI call).
+let searchTimer;
+$("search").addEventListener("input", (event) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => setView({ query: event.target.value }), 200);
+});
 
 api("/api/state").then((loaded) => {
   state = loaded;

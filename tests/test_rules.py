@@ -85,3 +85,63 @@ def test_import_goes_after_docstring_and_future():
 def test_byte_order_mark_is_preserved():
     assert fixed("\ufeffx = eval(s)\n", "py/eval") == (
         "\ufeffimport ast\nx = ast.literal_eval(s)\n")
+
+
+@pytest.mark.parametrize("rule, before, after", [
+    ("py/shell-true", "subprocess.run(['ls', '-l'], shell=True)\n",
+     "subprocess.run(['ls', '-l'], shell=False)\n"),
+    ("py/tls-off", "requests.get(verify=False, timeout=5)\n", "requests.get(timeout=5)\n"),
+    ("py/tls-off", "requests.get(verify=False)\n", "requests.get()\n"),
+    ("py/secret", 'API_KEY: str = "supersecret123"\n',
+     'import os\nAPI_KEY: str = os.environ["API_KEY"]\n'),
+    ("py/mutable-default", 'def f(b=[]):\n    """Doc."""\n',
+     'def f(b=None):\n    """Doc."""\n    if b is None:\n        b = []\n'),
+])
+def test_rule_fix_edge_cases(rule, before, after):
+    assert fixed(before, rule) == after
+
+
+def test_java_inline_comments_are_not_flagged():
+    code = ('class A { /* MessageDigest.getInstance("MD5") */ '
+            'String s = "// not a comment"; }\n'
+            'class B { var d = MessageDigest.getInstance("MD5"); } // exec\n')
+    assert [(h.rule, h.line) for h in analyze("A.java", code.encode())] == [("java/weak-hash", 2)]
+
+
+def test_analyze_tolerates_non_utf8_bytes():
+    assert analyze("a.py", "# café\nx = 1\n".encode("latin-1")) == []
+
+
+def test_sql_percent_with_only_constants_is_not_flagged():
+    assert analyze("a.py", b"cur.execute('SELECT %s' % ('a',))\n") == []
+
+
+def test_shadowing_and_alias_resolution():
+    assert analyze("a.py", b"def eval(t):\n    return t\nx = eval('a')\n") == []
+    assert analyze("a.py", b"os = Fake()\nos.system('ls')\n") == []
+    hits = analyze("a.py", b"from pickle import loads\nx = loads(blob)\n")
+    assert [h.rule for h in hits] == ["py/pickle"]
+    hits = analyze("a.py", b"import subprocess as sp\nsp.run(cmd, shell=True)\n")
+    assert [h.rule for h in hits] == ["py/shell-true"]
+
+
+def test_taint_sets_confidence_and_severity():
+    tainted = analyze("a.py", b"x = eval(request.args['q'])\n")[0]
+    assert (tainted.confidence, tainted.severity) == ("high", None)
+    unknown = analyze("a.py", b"def f(text):\n    return eval(text)\n")[0]
+    assert (unknown.confidence, unknown.severity) == ("medium", "medium")
+    local = analyze("a.py", b"import sys\nopen(sys.argv[1])\n")[0]
+    assert (local.rule, local.confidence) == ("py/path-traversal", "medium")
+
+
+@pytest.mark.parametrize("rule, before, after", [
+    ("py/jwt-verify-off", "jwt.decode(t, options={'verify_signature': False})\n",
+     "jwt.decode(t, options={'verify_signature': True})\n"),
+    ("py/weak-random", "import random\ntoken = random.choice(letters)\n",
+     "import random\nimport secrets\ntoken = secrets.choice(letters)\n"),
+    ("py/cors-open", "add(allow_origins=['*'], allow_credentials=True)\n",
+     "add(allow_origins=['*'], allow_credentials=False)\n"),
+    ("py/chmod-wide", "os.chmod(path, 0o777)\n", "os.chmod(path, 0o700)\n"),
+])
+def test_new_rule_fixes(rule, before, after):
+    assert fixed(before, rule) == after

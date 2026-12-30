@@ -10,9 +10,10 @@ import itertools
 import threading
 from pathlib import Path
 
-from .ai import Assistant
+from . import audit, models, runtime
+from .ai import Assistant, activate
 from .errors import GuardianError
-from .files import digest, read_source, redact, source_files, write_source
+from .files import digest, escaping_symlinks, read_source, redact, source_files, write_source
 from .patches import apply_fix, check_patch, unified_diff
 from .reports import load_report
 from .rules import RULES, analyze
@@ -49,6 +50,8 @@ class Project:
         self._places: dict[str, tuple[str, int]] = {}  # id -> (identity, last line)
         self._serial = itertools.count()
         self._cache: dict[str, tuple[tuple, list[dict]]] = {}  # path -> (file stamp, rows)
+        self._skipped: dict[str, str] = {}  # path -> why it could not be read
+        self._activation: dict = {"status": "idle", "done": 0, "total": 0, "error": ""}
         for item in self._imported:
             try:
                 lines = read_source(self.root, item["path"]).decode("utf-8").split("\n")
@@ -60,9 +63,11 @@ class Project:
     # -- findings -----------------------------------------------------------
 
     @staticmethod
-    def _row(path, line, text, sha, rule, severity, title, message, fixer) -> dict:
+    def _row(path, line, text, sha, rule, severity, title, message, fixer,
+             confidence="high") -> dict:
         return {
             "key": f"{rule}\0{path}\0{text.strip()}", "rule": rule, "severity": severity,
+            "confidence": confidence,
             "title": title, "message": message, "path": path, "line": line,
             "snippet": redact(text.strip())[:200], "sha": sha, "fixer": fixer,
         }
@@ -80,14 +85,18 @@ class Project:
         rows = []
         try:
             data = read_source(self.root, path)
-        except GuardianError:
+        except GuardianError as exc:
             data = None
+            self._skipped[path] = str(exc)
         if data is not None:
+            self._skipped.pop(path, None)
             lines = data.decode("utf-8").split("\n")
             sha = digest(data)
             for hit in analyze(path, data):
+                severity, title, message = RULES[hit.rule]
                 rows.append(self._row(path, hit.line, lines[hit.line - 1], sha, hit.rule,
-                                      *RULES[hit.rule], hit.fixer))
+                                      hit.severity or severity, title, message, hit.fixer,
+                                      hit.confidence))
         self._cache[path] = (stamp, rows)
         return rows
 
@@ -95,7 +104,12 @@ class Project:
         """Run the rules and relocate imported findings on the current files."""
         names = source_files(self.root)
         self.files_scanned = len(names)
+        self._skipped = {p: why for p, why in self._skipped.items() if p in names}
         found = [dict(row) for path in names for row in self._file_rows(path)]
+        for path in escaping_symlinks(self.root):
+            severity, title, message = RULES["agent/symlink-escape"]
+            found.append(self._row(path, 1, path, "", "agent/symlink-escape",
+                                   severity, title, message, None))
         for item, anchor in self._anchors:
             try:
                 data = read_source(self.root, item["path"])
@@ -161,20 +175,24 @@ class Project:
     @staticmethod
     def _public(finding: dict, status: str) -> dict:
         return {k: v for k, v in finding.items() if k not in {"fixer", "sha"}} | {
-            "status": status, "area": area_of(finding["path"]),
-            "has_rule_fix": finding.get("fixer") is not None}
+            "status": status, "area": area_of(finding["path"])}
 
     def state(self) -> dict:
         with self._lock:
             rows = [self._public(f, "open") for i, f in self._findings.items()
                     if i not in self._decided]
             rows += [self._public(f, f["status"]) for f in self._decided.values()]
-            rows.sort(key=lambda f: (_ORDER[f["severity"]], f["area"] != "source",
-                                     f["path"], f["line"]))
+            rows.sort(key=lambda f: (_ORDER[f["severity"]],
+                                     _ORDER.get(f.get("confidence"), 1),
+                                     f["area"] != "source", f["path"], f["line"]))
             return {
                 "project": self.root.name, "files": self.files_scanned, "findings": rows,
+                "skipped": [{"path": p, "reason": why}
+                            for p, why in sorted(self._skipped.items())[:50]],
                 "ai": {"label": self.assistant.label, "external": self.assistant.external,
-                       "available": self.assistant.provider != "none"},
+                       "available": self.assistant.provider != "none",
+                       "local": self.assistant.tier_state(),
+                       "activation": dict(self._activation)},
                 "tests": self.sandbox is not None,
                 "can_undo": self._history[-1]["id"] if self._history else None,
             }
@@ -233,6 +251,7 @@ class Project:
                                   "after": proposal["after"]})
             self._decided[fid] = self._public(finding, "accepted") | {
                 "diff": proposal["public"]["diff"]}
+            audit.record(self.root, "accepted", finding)
             self.scan()
 
     def reject(self, *fids: str) -> None:
@@ -241,6 +260,7 @@ class Project:
             chosen = [(fid, self._finding(fid)) for fid in fids if fid not in self._decided]
             for fid, finding in chosen:
                 self._decided[fid] = self._public(finding, "rejected")
+                audit.record(self.root, "rejected", finding)
 
     def undo(self, fid: str) -> None:
         with self._lock:
@@ -256,9 +276,36 @@ class Project:
                 write_source(self.root, change["path"], change["before"])
                 self._moved(change["path"], change["after"], change["before"])
                 self._history.pop()
+            audit.record(self.root, "undone", decided)
             del self._decided[fid]
-            if decided["status"] == "accepted":
-                self.scan()
+            self.scan()
+
+    def activate_ai(self, tier_name: str = "") -> dict:
+        """Start the one-click local model download in the background."""
+        with self._lock:
+            if self._activation["status"] == "downloading":
+                return dict(self._activation)
+            tier = models.TIERS.get(tier_name) or self.assistant.tier or models.recommend(
+                models.detect_hardware())
+            pending = (0 if models.downloaded(tier) else tier.size) \
+                + runtime.download_size()
+            self._activation = {"status": "downloading", "done": 0,
+                                "total": pending, "error": "", "tier": tier.name}
+
+        def work() -> None:
+            try:
+                assistant = activate(
+                    tier, progress=lambda done, total: self._activation.update(
+                        done=done, total=total))
+                with self._lock:
+                    self.assistant.close()
+                    self.assistant = assistant
+                    self._activation.update(status="ready", done=self._activation["total"])
+            except GuardianError as exc:
+                self._activation.update(status="error", error=str(exc))
+
+        threading.Thread(target=work, daemon=True).start()
+        return dict(self._activation)
 
     def run_tests(self, fid: str, shown: str) -> dict:
         if self.sandbox is None:

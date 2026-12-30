@@ -97,7 +97,8 @@ def test_symlinks_are_neither_scanned_nor_written(make_project, tmp_path):
     project = make_project({"a.py": "x = 1\n"})
     (project.root / "link.py").symlink_to(outside)
     project.scan()
-    assert not open_findings(project)
+    # The escaping link itself is reported; its target is never scanned.
+    assert [f["rule"] for f in open_findings(project)] == ["agent/symlink-escape"]
 
 
 def test_gitignored_files_are_not_scanned(make_project):
