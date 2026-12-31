@@ -1,6 +1,7 @@
 """Regression tests from the self-audit in docs/security-self-audit.md."""
 
 import hashlib
+import io
 import os
 import subprocess
 
@@ -52,12 +53,21 @@ def test_clone_still_allows_company_lan_and_public_hosts():
 def test_git_files_neutralises_repo_config_and_environment(tmp_path, monkeypatch):
     seen = {}
 
-    def fake_run(args, **kwargs):
-        seen["args"], seen["env"] = args, kwargs["env"]
-        return subprocess.CompletedProcess(args, 0, stdout=b"a.py\0")
+    class FakePopen:
+        returncode = 0
+
+        def __init__(self, args, **kwargs):
+            seen["args"], seen["env"] = args, kwargs["env"]
+            self.stdout = io.BytesIO(b"a.py\0")
+
+        def wait(self, timeout=None):
+            return 0
+
+        def kill(self):
+            pass
 
     monkeypatch.setenv("GIT_DIR", "/somewhere/else")
-    monkeypatch.setattr(files.subprocess, "run", fake_run)
+    monkeypatch.setattr(files.subprocess, "Popen", FakePopen)
     assert files._git_files(tmp_path) == ["a.py"]
     joined = " ".join(seen["args"])
     assert "core.fsmonitor=false" in joined

@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__, audit
+from .files import redact, write_text_atomic
 
 __all__ = [
     "load_audit_entries",
@@ -198,7 +199,7 @@ def _finding_row(finding: Mapping[str, Any]) -> str:
     area = finding.get("area")
     area_html = f' <span class="rule">({_esc(area, 100)})</span>' if area else ""
     snippet = finding.get("snippet")
-    snippet_html = (f"<pre>{_esc(snippet, _MAX_SNIPPET)}</pre>" if snippet else "")
+    snippet_html = (f"<pre>{_esc(redact(str(snippet)), _MAX_SNIPPET)}</pre>" if snippet else "")
     diff = finding.get("diff")
     diff_html = (f'<pre>{_esc(diff, _MAX_DIFF)}</pre>' if diff else "")
     return f"""<tr>
@@ -408,22 +409,16 @@ def render_state_html_report(
 def write_html_report(path: str | Path, findings: Iterable[Mapping[str, Any]],
                       **kwargs: Any) -> Path:
     """Render :func:`render_html_report` and write it to ``path`` (UTF-8)."""
-    target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(render_html_report(findings, **kwargs), encoding="utf-8")
-    return target
+    return write_text_atomic(Path(path), render_html_report(findings, **kwargs))
 
 
 def write_state_html_report(path: str | Path, state: Mapping[str, Any],
                             **kwargs: Any) -> Path:
     """Render :func:`render_state_html_report` and write it to ``path``."""
-    target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(render_state_html_report(state, **kwargs), encoding="utf-8")
-    return target
+    return write_text_atomic(Path(path), render_state_html_report(state, **kwargs))
 
 
-def load_audit_entries(root: str | Path) -> list[dict]:
+def load_audit_entries(root: str | Path) -> list[dict[str, Any]]:
     """Parsed audit-log entries for a project; ``[]`` if there is no log.
 
     Malformed lines are skipped here — pair this with ``audit.verify()``
@@ -437,7 +432,7 @@ def load_audit_entries(root: str | Path) -> list[dict]:
         if path.stat().st_size > audit.MAX_AUDIT_BYTES:
             return []
         lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
+    except (OSError, ValueError):  # ValueError covers non-UTF-8 logs
         return []
     entries = []
     for line in lines:

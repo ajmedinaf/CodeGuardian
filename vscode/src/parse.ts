@@ -19,6 +19,8 @@
  * the current schema; both are read defensively if a future CLI adds them.
  */
 
+import * as path from 'node:path';
+
 export interface Finding {
   id?: string;
   rule: string;
@@ -153,6 +155,8 @@ export function severityName(severity: string): SeverityName {
 export interface ScanOptions {
   /** Pass --baseline (only when .codeguardian-baseline.json exists). */
   baseline: boolean;
+  /** Explicit baseline file; defaults to <root>/.codeguardian-baseline.json. */
+  baselinePath?: string;
   /** Absolute path for --report, when generating the HTML report. */
   reportPath?: string;
   /** Extra user-configured arguments, appended verbatim. */
@@ -163,9 +167,14 @@ export interface ScanOptions {
 export function buildScanArgs(root: string, options: ScanOptions): string[] {
   const args = ['scan', root, '--json'];
   if (options.baseline) {
-    // No value: the CLI defaults to <root>/.codeguardian-baseline.json and
-    // returns only new findings plus the {new, known, resolved} summary.
+    // The CLI returns only new findings plus the {new, known, resolved}
+    // summary. Without a path it defaults to
+    // <root>/.codeguardian-baseline.json; a subfolder scan passes the
+    // workspace root's baseline file explicitly.
     args.push('--baseline');
+    if (options.baselinePath) {
+      args.push(options.baselinePath);
+    }
   }
   if (options.reportPath) {
     args.push('--report', options.reportPath);
@@ -234,4 +243,147 @@ export function countBySeverity(findings: Finding[]): Record<SeverityName, numbe
     counts[severityName(finding.severity)]++;
   }
   return counts;
+}
+
+/**
+ * Baseline decision, kept pure so it is unit-testable: pass `--baseline`
+ * only when the user left `codeguardian.useBaseline` on AND a
+ * `.codeguardian-baseline.json` actually exists in that root. In every
+ * other combination the CLI reports all findings.
+ */
+export function shouldUseBaseline(
+  useBaselineSetting: boolean, baselineFileExists: boolean): boolean {
+  return useBaselineSetting && baselineFileExists;
+}
+
+/** Concrete install command shown when the CLI cannot be found. */
+export const CLI_INSTALL_COMMAND =
+  'git clone https://github.com/ajmedinaf/CodeGuardian && ' +
+  'python -m pip install ./CodeGuardian';
+
+export interface SpawnErrorAdvice {
+  /** What went wrong, in one sentence. */
+  headline: string;
+  /** What the user can do about it. */
+  hint: string;
+  /** True when offering to copy CLI_INSTALL_COMMAND makes sense. */
+  showInstallCommand: boolean;
+}
+
+/**
+ * Turn a spawn failure (the CLI process never started) into an actionable
+ * message. ENOENT gets the concrete install command; the other codes get
+ * the fix that actually applies to them instead of a generic failure.
+ */
+export function describeSpawnError(
+  code: string | undefined, command: string): SpawnErrorAdvice {
+  switch (code) {
+    case 'ENOENT':
+      return {
+        headline: `could not find "${command}".`,
+        hint: `Install the CLI with: ${CLI_INSTALL_COMMAND} — or point ` +
+          'the "codeguardian.command" setting at it (e.g. ' +
+          '"python -m codeguardian" or a full path).',
+        showInstallCommand: true,
+      };
+    case 'EACCES':
+    case 'EPERM':
+      return {
+        headline: `"${command}" exists but is not executable ` +
+          `(${code}: permission denied).`,
+        hint: 'Make it executable (chmod +x) or point the ' +
+          '"codeguardian.command" setting at the real executable. ' +
+          'The extension runs the command without a shell.',
+        showInstallCommand: false,
+      };
+    case 'EINVAL':
+      return {
+        headline: `could not launch "${command}" (EINVAL).`,
+        hint: 'On Windows this usually means a .cmd/.bat shim, which ' +
+          'cannot be launched without a shell. Set ' +
+          '"codeguardian.command" to the full path of the .exe, or to ' +
+          '"python -m codeguardian".',
+        showInstallCommand: false,
+      };
+    case 'EISDIR':
+    case 'ENOTDIR':
+      return {
+        headline: `"${command}" does not point at an executable file ` +
+          `(${code}).`,
+        hint: 'Check the "codeguardian.command" setting: it must be the ' +
+          'CLI executable itself (or "python -m codeguardian"), not a ' +
+          'folder.',
+        showInstallCommand: false,
+      };
+    case 'ENOEXEC':
+      return {
+        headline: `"${command}" is not a runnable executable (ENOEXEC).`,
+        hint: 'It may be a binary for another OS/architecture or a ' +
+          'script without a shebang. Reinstall the CLI or point ' +
+          '"codeguardian.command" at a working copy.',
+        showInstallCommand: true,
+      };
+    default:
+      return {
+        headline: `could not start "${command}"` +
+          `${code ? ` (${code})` : ''}.`,
+        hint: 'Check the "codeguardian.command" setting and the ' +
+          'CodeGuardian output channel for details.',
+        showInstallCommand: false,
+      };
+  }
+}
+
+/**
+ * Root a command should act on: the folder picked in the Explorer, the
+ * folder containing the file picked in the editor, or (no pick) the first
+ * workspace root. Pure string work; the caller stats the path.
+ */
+export function resolveTargetRoot(
+  targetPath: string | undefined,
+  targetIsDirectory: boolean,
+  workspaceRoots: string[]): string | undefined {
+  if (!targetPath) {
+    return workspaceRoots[0];
+  }
+  if (targetIsDirectory) {
+    return targetPath;
+  }
+  const trimmed = targetPath.replace(/[\\/]+$/, '');
+  const cut = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
+  return cut > 0 ? trimmed.slice(0, cut) : workspaceRoots[0];
+}
+
+/**
+ * Baseline file for a scan root: `<root>/.codeguardian-baseline.json`, or
+ * the nearest ancestor's up to (and including) the workspace root that
+ * contains it — so scanning a subfolder from a menu still honours the
+ * workspace baseline. Never looks above a workspace root, and for a root
+ * outside every workspace only checks the root itself. `exists` is
+ * injected so this stays unit-testable.
+ */
+export function findBaselineFile(
+  root: string,
+  workspaceRoots: string[],
+  exists: (candidate: string) => boolean,
+  filename = '.codeguardian-baseline.json',
+): string | undefined {
+  const containing = workspaceRoots
+    .filter((ws) => root === ws || root.startsWith(ws + path.sep))
+    .sort((a, b) => b.length - a.length)[0];
+  let dir = root;
+  for (;;) {
+    const candidate = path.join(dir, filename);
+    if (exists(candidate)) {
+      return candidate;
+    }
+    if (!containing || dir === containing) {
+      return undefined;
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) {
+      return undefined;
+    }
+    dir = parent;
+  }
 }

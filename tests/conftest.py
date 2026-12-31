@@ -7,6 +7,20 @@ from codeguardian.cli import create_demo, demo_assistant
 from codeguardian.project import Project
 
 
+@pytest.fixture(autouse=True)
+def isolated_scan_cache(tmp_path_factory, monkeypatch):
+    """Keep the incremental scan cache out of the developer's real cache.
+
+    Projects default to caching findings per user; without this, every
+    test project would leave an entry in ~/.cache/codeguardian/scan.
+    The directory is a sibling of tmp_path, never inside it: some tests
+    scan tmp_path itself, and a cache inside the project would be scanned.
+    Tests for the cache itself pass cache_dir or set the env explicitly.
+    """
+    monkeypatch.setenv("CODEGUARDIAN_CACHE_DIR",
+                       str(tmp_path_factory.mktemp("scan-cache")))
+
+
 @pytest.fixture
 def make_project(tmp_path: Path):
     def make(files: dict[str, str], assistant: Assistant | None = None, **options) -> Project:

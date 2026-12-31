@@ -27,11 +27,12 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from types import TracebackType
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import unquote, urlsplit
 
 from .errors import GuardianError
@@ -50,6 +51,10 @@ __all__ = [
 ]
 
 DEFAULT_CLONE_TIMEOUT = 300.0
+# A shallow clone of a gigantic repository must not fill the disk: the scan
+# only reads a bounded subset anyway. 2 GiB is far beyond a reviewable repo.
+MAX_CLONE_BYTES = 2 * 1024 ** 3
+_MAX_GIT_OUTPUT = 4 * 1024 * 1024  # stdout/stderr kept per git invocation
 _STATUS_TIMEOUT = 30.0
 
 # Hosts whose URL layout we know. Other https hosts are accepted too (GitLab
@@ -339,12 +344,14 @@ def _git_env() -> dict[str, str]:
     """
     env = dict(os.environ)
     for key in list(env):
-        if key.startswith(("GIT_TRACE", "GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")):
+        if key.startswith(("GIT_TRACE", "GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_",
+                           "GIT_SSL_", "GIT_HTTP_", "GIT_CURL_")):
             del env[key]
     for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
                 "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX",
                 "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM",
-                "GIT_CONFIG", "GIT_CONFIG_COUNT", "GIT_SSH", "GIT_SSH_COMMAND",
+                "GIT_CONFIG", "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS",
+                "GIT_SSH", "GIT_SSH_COMMAND",
                 "GIT_PROXY_COMMAND", "GIT_EXTERNAL_DIFF", "SSH_ASKPASS"):
         env.pop(key, None)
     env.update({
@@ -358,29 +365,69 @@ def _git_env() -> dict[str, str]:
     return env
 
 
+class _GitTooLarge(Exception):
+    pass
+
+
+def _tree_size(path: Path, limit: int) -> int:
+    total = 0
+    for folder, _subfolders, filenames in os.walk(path):
+        for filename in filenames:
+            try:
+                total += (Path(folder) / filename).lstat().st_size
+            except OSError:
+                continue
+            if total > limit:
+                return total
+    return total
+
+
 def _run_git(args: list[str], *, timeout: float,
-             env: dict[str, str]) -> subprocess.CompletedProcess[str]:
-    kwargs: dict = {}
+             env: dict[str, str], watch_dir: Path | None = None,
+             max_bytes: int = MAX_CLONE_BYTES) -> subprocess.CompletedProcess[str]:
+    kwargs: dict[str, Any] = {}
     if os.name == "posix":
         kwargs["start_new_session"] = True
     elif os.name == "nt":  # pragma: no cover - Windows only
-        kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
-    proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True, env=env, **kwargs)
-    try:
-        stdout, stderr = proc.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        _kill_tree(proc)
-        proc.communicate()
-        raise _GitTimeout from None
-    except KeyboardInterrupt:
-        _kill_tree(proc)
-        proc.communicate()
-        raise
-    return subprocess.CompletedProcess(args, proc.returncode, stdout, stderr)
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+    # Output goes to temp files, not pipes held in memory: a hostile remote
+    # or a gigantic `git status` must not exhaust RAM, and only the tail is
+    # ever shown to the user.
+    with tempfile.TemporaryFile() as out_file, tempfile.TemporaryFile() as err_file:
+        proc = subprocess.Popen(args, stdout=out_file, stderr=err_file,
+                                env=env, **kwargs)
+        deadline = time.monotonic() + timeout
+        try:
+            while True:
+                try:
+                    proc.wait(timeout=0.25)
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+                if watch_dir is not None and _tree_size(watch_dir, max_bytes) > max_bytes:
+                    _kill_tree(proc)
+                    proc.wait(timeout=10)
+                    raise _GitTooLarge from None
+                if time.monotonic() >= deadline:
+                    _kill_tree(proc)
+                    proc.wait(timeout=10)
+                    raise _GitTimeout from None
+        except KeyboardInterrupt:
+            _kill_tree(proc)
+            proc.wait(timeout=10)
+            raise
+
+        def tail(stream: Any) -> str:
+            stream.seek(0, os.SEEK_END)
+            size = stream.tell()
+            stream.seek(max(0, size - _MAX_GIT_OUTPUT))
+            return str(stream.read().decode("utf-8", "replace"))
+
+        return subprocess.CompletedProcess(args, proc.returncode,
+                                           tail(out_file), tail(err_file))
 
 
-def _kill_tree(proc: subprocess.Popen) -> None:
+def _kill_tree(proc: subprocess.Popen[bytes]) -> None:
     """Kill git and its children (e.g. git-remote-https), not just git."""
     if os.name == "posix":
         try:
@@ -429,6 +476,7 @@ def _clone_failure(spec: RepoUrl, stderr: str) -> GuardianError:
 
 def clone_repo(source: str | RepoUrl, *, keep: bool = False,
                timeout: float = DEFAULT_CLONE_TIMEOUT,
+               max_bytes: int = MAX_CLONE_BYTES,
                parent_dir: Path | None = None,
                git_executable: str | None = None,
                warn: Callable[[str], None] | None = None) -> TemporaryClone:
@@ -471,7 +519,14 @@ def clone_repo(source: str | RepoUrl, *, keep: bool = False,
     args += ["--", spec.clone_url, str(dest)]
     env = _git_env()
     try:
-        result = _run_git(args, timeout=timeout, env=env)
+        result = _run_git(args, timeout=timeout, env=env,
+                          watch_dir=dest, max_bytes=max_bytes)
+    except _GitTooLarge:
+        _remove_tree(dest)
+        raise GuardianError(
+            f"Cloning {spec.display} exceeded the {max_bytes // 1024 ** 2} MiB "
+            "size limit and was stopped and deleted. Clone it yourself and "
+            "pass the folder if you really need to review something that big.") from None
     except _GitTimeout:
         _remove_tree(dest)
         raise GuardianError(
@@ -484,6 +539,13 @@ def clone_repo(source: str | RepoUrl, *, keep: bool = False,
     if result.returncode != 0 or not (dest / ".git").exists():
         _remove_tree(dest)
         raise _clone_failure(spec, result.stderr)
+    if _tree_size(dest, max_bytes) > max_bytes:
+        # A fast (local/cached) clone can finish between size polls.
+        _remove_tree(dest)
+        raise GuardianError(
+            f"Cloning {spec.display} exceeded the {max_bytes // 1024 ** 2} MiB "
+            "size limit and was deleted. Clone it yourself and pass the "
+            "folder if you really need to review something that big.")
     head = _git_output(git, dest, ["rev-parse", "HEAD"], env)
     return TemporaryClone(dest, spec, keep=keep, git=git,
                           initial_head=head.strip() or None,
@@ -512,7 +574,8 @@ def _git_output(git: str, repo: Path, args: list[str],
 
 
 def _remove_tree(path: Path) -> bool:
-    def make_writable(func, target, _exc):  # git pack files can be read-only
+    def make_writable(func: Callable[..., Any], target: str,
+                      _exc: Any) -> None:  # git pack files can be read-only
         try:
             os.chmod(target, stat.S_IRWXU)
             func(target)
@@ -624,7 +687,7 @@ class TemporaryClone:
 # Folder picker (no arguments)
 # --------------------------------------------------------------------------
 
-def _load_tkinter():
+def _load_tkinter() -> tuple[Any, Any]:
     import tkinter
     from tkinter import filedialog
 

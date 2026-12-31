@@ -18,12 +18,15 @@ import socket
 import subprocess
 import tarfile
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from . import models
 from .errors import GuardianError
@@ -134,16 +137,31 @@ def _safe_target(base: Path, name: str) -> Path:
     return target
 
 
+_MAX_EXTRACT_BYTES = 512 * 1024 * 1024  # the pinned archives are ~35 MB
+
+
+def _write_capped(target: Path, source: Any, budget: list[int]) -> None:
+    with target.open("wb") as out:
+        while chunk := source.read(1024 * 1024):
+            budget[0] -= len(chunk)
+            if budget[0] < 0:
+                raise GuardianError(
+                    "The runtime archive expands beyond the size limit; not installed.")
+            out.write(chunk)
+
+
 def _extract(archive: Path, dest: Path) -> None:
     """Extract a llama.cpp release archive, flattening its top folder."""
     dest.mkdir(parents=True, exist_ok=True)
+    budget = [_MAX_EXTRACT_BYTES]
     if archive.suffix == ".zip":
         with zipfile.ZipFile(archive) as bundle:
             for info in bundle.infolist():
                 if info.is_dir():
                     continue
                 target = _safe_target(dest, Path(info.filename).name)
-                target.write_bytes(bundle.read(info))
+                with bundle.open(info) as source:
+                    _write_capped(target, source, budget)
         return
     with tarfile.open(archive, "r:gz") as bundle:
         for member in bundle.getmembers():
@@ -155,15 +173,19 @@ def _extract(archive: Path, dest: Path) -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             if member.issym() or member.islnk():
                 link = Path(member.linkname).name  # links stay inside the folder
+                if link in ("", ".", ".."):
+                    raise GuardianError(
+                        "The runtime archive contains an unsafe link; not installed.")
                 target.unlink(missing_ok=True)
                 target.symlink_to(link)
             elif member.isfile():
-                source = bundle.extractfile(member)
-                if source is not None:
-                    target.write_bytes(source.read())
+                tar_source = bundle.extractfile(member)
+                if tar_source is not None:
+                    _write_capped(target, tar_source, budget)
 
 
-def ensure_runtime(progress=None, gpu: bool = False) -> Path:
+def ensure_runtime(progress: Callable[[int, int], None] | None = None,
+                   gpu: bool = False) -> Path:
     """Download (once) and unpack llama-server; returns the executable path."""
     asset = select_asset(gpu=gpu)
     exe = installed(asset)
@@ -213,8 +235,10 @@ class LlamaServer:
         self.exe, self.model_path = exe, model_path
         self.gpu, self.ctx = gpu, ctx
         self.startup_timeout = startup_timeout
-        self._process: subprocess.Popen | None = None
-        self._log = None
+        self._process: subprocess.Popen[bytes] | None = None
+        self._log: Any = None
+        self._lock = threading.Lock()  # start/stop from several request threads
+        self._atexit_registered = False
         self.port = 0
         self.key = secrets.token_urlsafe(32)
 
@@ -225,11 +249,16 @@ class LlamaServer:
     def _free_port(self) -> int:
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
-            return probe.getsockname()[1]
+            return int(probe.getsockname()[1])
 
     def start(self) -> None:
+        with self._lock:
+            self._start_locked()
+
+    def _start_locked(self) -> None:
         if self.running:
             return
+        self._cleanup_dead()
         self.port = self._free_port()
         command = [str(self.exe), "-m", str(self.model_path),
                    "--host", "127.0.0.1", "--port", str(self.port),
@@ -245,20 +274,26 @@ class LlamaServer:
         except OSError as exc:
             raise GuardianError(
                 f"Could not start the local AI runtime ({exc.strerror or exc}).") from exc
-        atexit.register(self.stop)
+        if not self._atexit_registered:
+            atexit.register(self.stop)
+            self._atexit_registered = True
         deadline = time.monotonic() + self.startup_timeout
         while time.monotonic() < deadline:
             if self._process.poll() is not None:
+                detail = self._log_tail()
+                self._cleanup_dead()
                 raise GuardianError("The local AI runtime stopped while loading "
-                                    f"the model. {self._log_tail()}")
+                                    f"the model. {detail}")
             if self._healthy():
                 return
             time.sleep(0.25)
-        self.stop()
+        self._stop_locked()
         raise GuardianError("The local AI took too long to load the model. "
                             "Try a smaller tier with --model-tier.")
 
     def _log_tail(self) -> str:
+        if self._log is None:
+            return ""
         try:
             self._log.seek(0, os.SEEK_END)
             size = self._log.tell()
@@ -275,11 +310,11 @@ class LlamaServer:
                 headers={"Authorization": "Bearer " + self.key})
             opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
             with opener.open(request, timeout=2) as response:
-                return response.status == 200
+                return bool(response.status == 200)
         except (OSError, urllib.error.URLError):
             return False
 
-    def chat(self, system: str, prompt: str, schema: dict,
+    def chat(self, system: str, prompt: str, schema: dict[str, Any],
              timeout: float = 600) -> str:
         """One structured chat completion; returns the model's JSON text."""
         self.start()
@@ -306,12 +341,30 @@ class LlamaServer:
             raise GuardianError("The local AI did not answer. "
                                 "It may have run out of memory; try a smaller tier."
                                 ) from exc
-        choice = answer["choices"][0]
+        try:
+            choice = answer["choices"][0]
+            content = choice["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise GuardianError("The local AI returned an unreadable answer") from exc
+        if not isinstance(content, str):
+            raise GuardianError("The local AI returned an unreadable answer")
         if choice.get("finish_reason") not in {None, "stop"}:
             raise GuardianError("The local model's answer was cut off")
-        return choice["message"]["content"]
+        return content
+
+    def _cleanup_dead(self) -> None:
+        """Forget a process that already exited, closing its log."""
+        if self._process is not None and self._process.poll() is not None:
+            self._process = None
+            if self._log is not None:
+                self._log.close()
+                self._log = None
 
     def stop(self) -> None:
+        with self._lock:
+            self._stop_locked()
+
+    def _stop_locked(self) -> None:
         process, self._process = self._process, None
         if process is not None and process.poll() is None:
             process.terminate()
@@ -319,7 +372,10 @@ class LlamaServer:
                 process.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 process.kill()
-                process.wait(timeout=5)
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass  # unkillable (D state); do not hang shutdown on it
         if self._log is not None:
             self._log.close()
             self._log = None

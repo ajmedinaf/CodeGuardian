@@ -11,11 +11,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  CLI_INSTALL_COMMAND,
   buildScanArgs,
+  describeSpawnError,
+  findBaselineFile,
   countBySeverity,
   groupByPath,
   parseScanOutput,
+  resolveTargetRoot,
   severityName,
+  shouldUseBaseline,
   splitCommandLine,
 } from './parse';
 
@@ -114,4 +119,63 @@ test('groupByPath and countBySeverity', () => {
   assert.equal(groups.get('a.py')?.length, 2);
   assert.deepEqual(countBySeverity(findings),
     { error: 1, warning: 1, information: 0, hint: 0 });
+});
+
+test('baseline decision: only when setting on AND baseline file exists', () => {
+  assert.equal(shouldUseBaseline(true, true), true);
+  assert.equal(shouldUseBaseline(true, false), false);
+  assert.equal(shouldUseBaseline(false, true), false);
+  assert.equal(shouldUseBaseline(false, false), false);
+});
+
+test('spawn errors: ENOENT carries the concrete install command', () => {
+  const advice = describeSpawnError('ENOENT', 'codeguardian');
+  assert.match(advice.headline, /could not find "codeguardian"/);
+  assert.ok(advice.hint.includes(CLI_INSTALL_COMMAND));
+  assert.match(CLI_INSTALL_COMMAND, /pip install/);
+  assert.equal(advice.showInstallCommand, true);
+});
+
+test('spawn errors: non-ENOENT codes get their own actionable hint', () => {
+  assert.match(describeSpawnError('EACCES', 'cg').hint, /chmod \+x/);
+  assert.match(describeSpawnError('EPERM', 'cg').headline, /not executable/);
+  assert.match(describeSpawnError('EINVAL', 'cg.cmd').hint, /\.cmd\/\.bat/);
+  assert.match(describeSpawnError('EISDIR', '/opt').hint, /not a folder/);
+  assert.match(describeSpawnError('ENOEXEC', 'cg').hint, /architecture/);
+  const unknown = describeSpawnError('EWHATEVER', 'cg');
+  assert.match(unknown.headline, /EWHATEVER/);
+  assert.equal(unknown.showInstallCommand, false);
+  assert.match(describeSpawnError(undefined, 'cg').headline, /could not start/);
+});
+
+test('resolveTargetRoot: explorer folder, editor file, fallback', () => {
+  assert.equal(resolveTargetRoot('/ws/sub', true, ['/ws']), '/ws/sub');
+  assert.equal(resolveTargetRoot('/ws/sub/a.py', false, ['/ws']), '/ws/sub');
+  assert.equal(
+    resolveTargetRoot('C:\\ws\\sub\\a.py', false, ['C:\\ws']), 'C:\\ws\\sub');
+  assert.equal(resolveTargetRoot(undefined, false, ['/ws', '/other']), '/ws');
+  assert.equal(resolveTargetRoot(undefined, false, []), undefined);
+});
+
+
+test('findBaselineFile: root, ancestor up to workspace root, never above', () => {
+  const at = (...files: string[]) => (c: string) => files.includes(c);
+  const name = '.codeguardian-baseline.json';
+  assert.equal(
+    findBaselineFile('/ws/sub', ['/ws'], at(`/ws/sub/${name}`)),
+    `/ws/sub/${name}`);
+  assert.equal(
+    findBaselineFile('/ws/sub/deep', ['/ws'], at(`/ws/${name}`)),
+    `/ws/${name}`);
+  // Above the workspace root is never consulted.
+  assert.equal(findBaselineFile('/ws/sub', ['/ws'], at(`/${name}`)), undefined);
+  // Outside every workspace: only the root itself.
+  assert.equal(
+    findBaselineFile('/elsewhere/sub', ['/ws'], at(`/elsewhere/${name}`)),
+    undefined);
+  assert.equal(findBaselineFile('/ws', ['/ws'], at()), undefined);
+  // Explicit baseline path reaches the CLI args.
+  assert.deepEqual(
+    buildScanArgs('/ws/sub', { baseline: true, baselinePath: `/ws/${name}` }),
+    ['scan', '/ws/sub', '--json', '--baseline', `/ws/${name}`]);
 });

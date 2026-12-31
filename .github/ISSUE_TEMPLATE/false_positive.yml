@@ -1,0 +1,16 @@
+name: False positive / missed finding
+description: A rule fired wrongly, or should have fired
+labels: [rule]
+body:
+  - type: input
+    id: rule
+    attributes: {label: Rule id, placeholder: "as shown with the finding"}
+    validations: {required: true}
+  - type: textarea
+    id: snippet
+    attributes: {label: Minimal snippet, description: "Smallest code that reproduces it. No secrets."}
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes: {label: Why it is safe / unsafe}
+    validations: {required: true}

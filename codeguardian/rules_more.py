@@ -18,6 +18,7 @@ from __future__ import annotations
 import ast
 import json
 import re
+from collections.abc import Callable
 
 from .rules import Fix, Hit, dotted_name, unique_hits
 from .textscan import ScannedFile, blank
@@ -585,8 +586,11 @@ def _analyze_py(path: str, data: bytes) -> list[Hit]:
         tree = ast.parse(data.decode("utf-8", "replace"))
     except SyntaxError:
         return []
-    # Intra-file taint through plain assignments, to a fixpoint.
+    # One walk collects everything the three passes below need, in walk
+    # order; this used to walk the whole tree three times per Python file.
     assigns: list[tuple[list[str], ast.expr]] = []
+    validated: list[str] = []
+    calls: list[ast.Call] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign):
             names = [t.id for t in node.targets if isinstance(t, ast.Name)]
@@ -597,6 +601,13 @@ def _analyze_py(path: str, data: bytes) -> list[Hit]:
             assigns.append(([node.target.id], node.value))
         elif isinstance(node, ast.AugAssign) and isinstance(node.target, ast.Name):
             assigns.append(([node.target.id], node.value))
+        if isinstance(node, ast.Call):
+            calls.append(node)
+            if dotted_name(node.func).split(".")[-1] in {
+                    "url_has_allowed_host_and_scheme", "is_safe_url"}:
+                validated += [arg.id for arg in node.args
+                              if isinstance(arg, ast.Name)]
+    # Intra-file taint through plain assignments, to a fixpoint.
     tainted: set[str] = set()
     for _ in range(6):
         changed = False
@@ -611,17 +622,11 @@ def _analyze_py(path: str, data: bytes) -> list[Hit]:
 
     # A variable passed to a safe-redirect validator is treated as checked
     # (intra-file heuristic: the guard itself is not flow-analysed).
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and dotted_name(node.func).split(".")[-1] in {
-                "url_has_allowed_host_and_scheme", "is_safe_url"}:
-            for arg in node.args:
-                if isinstance(arg, ast.Name):
-                    tainted.discard(arg.id)
+    for name in validated:
+        tainted.discard(name)
 
     hits: list[Hit] = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
+    for node in calls:
         name = dotted_name(node.func)
         short = name.split(".")[-1]
         first = node.args[0] if node.args else None
@@ -665,8 +670,9 @@ def _analyze_py(path: str, data: bytes) -> list[Hit]:
             if setting in {"SESSION_COOKIE_SECURE", "CSRF_COOKIE_SECURE"} and \
                     isinstance(value, ast.Constant) and value.value is False:
                 span = (byte_at(value.lineno, value.col_offset),
-                        byte_at(value.end_lineno, value.end_col_offset), "True")
-                def fixer(span=span, setting=setting):
+                        byte_at(value.end_lineno or value.lineno,
+                                value.end_col_offset or value.col_offset), "True")
+                def fixer(span: tuple[int, int, str] = span, setting: str = setting) -> Fix | None:
                     return Fix([span],
                                f"{setting} is on: the cookie only travels over HTTPS.")
                 hits.append(Hit("py/cookie-secure-off", node.lineno, fixer))
@@ -733,7 +739,7 @@ def _one_edit(a: str, b: str) -> bool:
 
 
 def _typosquat_hit(name: str, line: int, popular: list[str],
-                   normalize) -> Hit | None:
+                   normalize: Callable[[str], str]) -> Hit | None:
     candidate = normalize(name)
     if len(candidate) < 4 or candidate in _LEGIT_NEAR:
         return None
@@ -746,9 +752,10 @@ def _typosquat_hit(name: str, line: int, popular: list[str],
                            f"away from the popular package '{display}'; if that "
                            f"is not the package you intended, remove it before "
                            f"installing.")
-            return Hit("supply/typosquatting", line,
-                       lambda explanation=explanation: Fix([], explanation),
-                       "medium")
+            def fixer(explanation: str = explanation) -> Fix | None:
+                return Fix([], explanation)
+
+            return Hit("supply/typosquatting", line, fixer, "medium")
     return None
 
 

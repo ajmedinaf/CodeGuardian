@@ -7,15 +7,18 @@ per result (the baseline identity), so alerts survive line movement.
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote, unquote, urlsplit
 
 from . import __version__
 from .baseline import fingerprint
 from .errors import GuardianError
+from .files import redact, write_text_atomic
 
 _SEVERITY = {
     "error": "high", "warning": "medium", "note": "low", "none": "low",
@@ -36,7 +39,7 @@ def _relative(uri: str, root: Path) -> str | None:
     return None if ".." in path.parts else path.as_posix()
 
 
-def _sarif(data: dict, root: Path):
+def _sarif(data: dict[str, Any], root: Path) -> Iterator[tuple[str, str, Any, str | None, Any]]:
     for run in data["runs"]:
         driver = run.get("tool", {}).get("driver", {})
         tool = driver.get("name", "SARIF")
@@ -49,7 +52,8 @@ def _sarif(data: dict, root: Path):
                 line = location.get("region", {}).get("startLine")
             except (KeyError, IndexError, TypeError, AttributeError):
                 continue  # one malformed result must not lose the whole report
-            level = result.get("level") or defaults.get(result.get("ruleId")) or "warning"
+            level = (result.get("level")
+                     or defaults.get(str(result.get("ruleId") or "")) or "warning")
             message = result.get("message", {})
             yield (
                 f"{tool}: {result.get('ruleId', 'finding')}",
@@ -60,34 +64,39 @@ def _sarif(data: dict, root: Path):
             )
 
 
-def _sonar(data: dict, root: Path):
+def _sonar(data: dict[str, Any], root: Path) -> Iterator[tuple[str, str, Any, str | None, Any]]:
     for issue in data["issues"]:
         if not isinstance(issue, dict):
             continue
-        component = issue.get("component", "")
+        component = str(issue.get("component") or "")
         severity = issue.get("severity")
         if severity is None:  # newer exports carry it under impacts
-            impacts = issue.get("impacts") or [{}]
+            impacts = issue.get("impacts")
+            first = impacts[0] if isinstance(impacts, list) and impacts else {}
             severity = {"HIGH": "CRITICAL", "MEDIUM": "MAJOR", "LOW": "MINOR"}.get(
-                impacts[0].get("severity") if isinstance(impacts[0], dict) else None)
+                str(first.get("severity") or "") if isinstance(first, dict) else "")
         yield (
-            "Sonar: " + issue.get("rule", "finding"),
-            _SEVERITY.get(severity, "medium"),
+            "Sonar: " + str(issue.get("rule") or "finding"),
+            _SEVERITY.get(str(severity or ""), "medium"),
             issue.get("message", ""),
             _relative(component.split(":", 1)[-1], root),
             (issue.get("textRange") or {}).get("startLine", issue.get("line")),
         )
 
 
-def load_report(report: Path, root: Path) -> list[dict]:
+def load_report(report: Path, root: Path) -> list[dict[str, Any]]:
     """Normalise a report. Entries without a file and line are skipped."""
+    if not report.is_file():
+        raise GuardianError(
+            f"Findings report not found: {report}. Pass a SARIF or SonarQube "
+            "issues JSON file with --findings.")
     try:
         if report.stat().st_size > 24 * 1024 * 1024:
             raise GuardianError("Findings report is larger than 24 MiB")
         # The path is the user's own --findings argument and is only read.
         data = json.loads(report.read_text(encoding="utf-8-sig"))  # NOSONAR
         reader = _sarif if "runs" in data else _sonar
-        rows = list(reader(data, root))[:5000]
+        rows = list(itertools.islice(reader(data, root), 5000))
     except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
         raise GuardianError("Could not read the report. Use SARIF or a SonarQube "
                             "/api/issues/search export.") from exc
@@ -151,7 +160,8 @@ def _sarif_uri(path: object, root: Path | None) -> str:
     return quote(text, safe="/._-~")
 
 
-def _rule_metadata(rule: str, finding: Mapping, known: Mapping) -> dict:
+def _rule_metadata(rule: str, finding: Mapping[str, Any],
+                   known: Mapping[str, Any]) -> dict[str, Any]:
     """Driver metadata for one rule: built-in text, or generic for imported rules."""
     rule_id = _sarif_rule_id(rule)
     if rule in known:
@@ -174,9 +184,9 @@ def _rule_metadata(rule: str, finding: Mapping, known: Mapping) -> dict:
     }
 
 
-def to_sarif(findings: Iterable[Mapping], root: Path | None = None, *,
+def to_sarif(findings: Iterable[Mapping[str, Any]], root: Path | None = None, *,
              tool_name: str = "CodeGuardian",
-             tool_version: str | None = None) -> dict:
+             tool_version: str | None = None) -> dict[str, Any]:
     """Build a SARIF 2.1.0 log from Project findings, ready for GitHub Security.
 
     Only open findings are exported (status absent counts as open). Results
@@ -189,7 +199,7 @@ def to_sarif(findings: Iterable[Mapping], root: Path | None = None, *,
 
     rows = [finding for finding in findings
             if finding.get("status") in (None, "open")]
-    def order(finding: Mapping) -> tuple:
+    def order(finding: Mapping[str, Any]) -> tuple[str, int, str]:
         path = str(finding.get("path") or "").replace("\\", "/")
         while path.startswith("./"):
             path = path[2:]
@@ -197,7 +207,7 @@ def to_sarif(findings: Iterable[Mapping], root: Path | None = None, *,
         return path, line if type(line) is int else 0, str(finding.get("rule") or "")
 
     rows.sort(key=order)
-    rules: dict[str, dict] = {}
+    rules: dict[str, dict[str, Any]] = {}
     results = []
     for finding in rows:
         rule = str(finding.get("rule") or "")
@@ -221,10 +231,10 @@ def to_sarif(findings: Iterable[Mapping], root: Path | None = None, *,
         text = message or title or rule
         if title and title not in text:
             text = f"{title}. {text}"
-        region: dict = {"startLine": line}
+        region: dict[str, Any] = {"startLine": line}
         snippet = str(finding.get("snippet") or "").strip()
         if snippet:
-            region["snippet"] = {"text": snippet[:200]}
+            region["snippet"] = {"text": redact(snippet)[:200]}
         result = {
             "ruleId": rules[rule]["id"],
             "level": _LEVEL.get(str(finding.get("severity") or ""), "warning"),
@@ -262,14 +272,13 @@ def to_sarif(findings: Iterable[Mapping], root: Path | None = None, *,
     }
 
 
-def write_sarif(findings: Iterable[Mapping], path: Path, root: Path | None = None,
-                **options) -> Path:
+def write_sarif(findings: Iterable[Mapping[str, Any]], path: Path, root: Path | None = None,
+                **options: Any) -> Path:
     """Export findings to a SARIF file (see to_sarif for the options)."""
     path = Path(path)
     document = to_sarif(findings, root, **options)
     try:
-        path.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n",
-                        encoding="utf-8")
+        write_text_atomic(path, json.dumps(document, indent=2, ensure_ascii=False) + "\n")
     except OSError as exc:
         raise GuardianError(f"Could not write the SARIF report {path}: {exc}") from exc
     return path

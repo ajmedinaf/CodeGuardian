@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -96,7 +97,7 @@ def _ram_gb(system: str) -> float:
                             ("avail_ext", ctypes.c_ulonglong)]
             status = Status(length=ctypes.sizeof(Status))
             if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):  # type: ignore[attr-defined]
-                return status.total_phys / GB
+                return float(status.total_phys / GB)
         elif system == "Darwin":
             out = subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True,
                                  text=True, timeout=5)
@@ -183,7 +184,8 @@ def _sha256(path: Path) -> str:
 
 
 def download_file(url: str, size: int, sha256: str, target: Path,
-                  progress=None, what: str = "file") -> Path:
+                  progress: Callable[[int, int], None] | None = None,
+                  what: str = "file") -> Path:
     """Download one file, resuming a partial, verifying size and SHA-256.
 
     progress(done_bytes, total_bytes) is called as bytes arrive.
@@ -194,8 +196,25 @@ def download_file(url: str, size: int, sha256: str, target: Path,
             progress(size, size)
         return target
     partial = target.with_suffix(".part")
+    if partial.is_symlink() or target.is_symlink():
+        # A planted link in the cache must not redirect the download (which
+        # truncates/appends) over some other file.
+        link = partial if partial.is_symlink() else target
+        raise GuardianError(
+            f"Refusing to download through the symlink {link}. "
+            "Remove the link and try again.")
     done = partial.stat().st_size if partial.is_file() else 0
     if done > size:  # corrupt leftover; start over
+        partial.unlink()
+        done = 0
+    if done == size and size:
+        # A complete leftover: resuming would ask for bytes=size- and get a
+        # 416 forever. Verify it instead; keep only if it is intact.
+        if _sha256(partial) == sha256:
+            partial.replace(target)
+            if progress:
+                progress(size, size)
+            return target
         partial.unlink()
         done = 0
     headers = {"Range": f"bytes={done}-"} if done else {}
@@ -236,7 +255,8 @@ def download_file(url: str, size: int, sha256: str, target: Path,
     return target
 
 
-def download(tier: Tier, progress=None) -> Path:
+def download(tier: Tier,
+             progress: Callable[[int, int], None] | None = None) -> Path:
     """Download the tier's GGUF (once), verified and resumable."""
     if not tier.url:
         raise GuardianError("The Enterprise tier uses your company server; nothing to download.")

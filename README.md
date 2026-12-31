@@ -32,6 +32,11 @@ Your browser opens on a small, deliberately vulnerable shop (a throwaway copy). 
 checks, Accept and Undo are real. The two AI answers in the demo are pre-written samples, so it
 works offline.
 
+New here? [Getting started](docs/getting-started.md) ·
+[FAQ](docs/faq.md) (SmartScreen/Gatekeeper, baselines, suppression) ·
+[Changelog](CHANGELOG.md) · [Security policy](SECURITY.md) ·
+[Contributing](CONTRIBUTING.md)
+
 ## Use it on your code
 
 ```bash
@@ -105,6 +110,12 @@ Measured on [Django](https://github.com/django/django) (commit `bb4be85`, 3,054 
 | Findings | 235, of which 65 are outside tests and docs |
 | Rule-based fixes offered for those 65 | 2; the rest need an AI proposal or a person |
 | Django's test suite (20,152 tests) with those 2 fixes | no new failures |
+
+Repeat scans are incremental: findings for files whose content has not changed are reused
+from a per-user cache (rule id, line and confidence only — never source code or snippets),
+invalidated automatically when the rules change, and uncached files are analysed in
+parallel. `--no-cache` and `--jobs 1` turn both off (`CODEGUARDIAN_NO_CACHE=1` and
+`CODEGUARDIAN_JOBS` do the same); findings and their order are identical either way.
 
 The review screen opens on source code (tests and docs are one click away), filters by status,
 severity, rule and path, and can dismiss every finding of one rule in the current view at once.
@@ -202,6 +213,7 @@ codeguardian/
   ai.py        local tiers, Ollama, Anthropic, OpenAI
   runtime.py   embedded llama.cpp download and process           server.py    local web app (ui/)
   files.py     safe file access, redaction         sandbox.py   optional Docker tests
+  scan_cache.py incremental cache, parallel scan
 ```
 
 ## Safety
@@ -249,12 +261,20 @@ python -m pip install -r requirements.txt
 ```
 
 ```bash
-python -m pip install -e .
+python -m pip install -e ".[dev]"   # mypy + coverage; requirements.txt locks pytest + ruff
 ```
 
 ```bash
 ruff check . && python -m pytest
 ```
+
+```bash
+python -m mypy  # strict typing over the codeguardian package (config in pyproject.toml)
+python -m coverage run -m pytest && python -m coverage report  # floor: 88%
+```
+
+Design notes: [review UI](docs/frontend-ui.md) ·
+[PyInstaller onefile vs onedir, measured](docs/pyinstaller.md).
 
 `node scripts/screenshots.js` drives the demo in a real browser and regenerates the images
 (needs Playwright, and ffmpeg for the GIF).

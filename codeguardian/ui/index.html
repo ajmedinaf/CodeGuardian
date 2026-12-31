@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>CodeGuardian</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#detail">Skip to the selected finding</a>
-  <aside id="sidebar" aria-label="Filters">
+  <a class="skip" href="#detail" data-i18n="skip">Skip to the selected finding</a>
+  <aside id="sidebar" aria-label="Filters" data-i18n-aria-label="filters.label">
     <div class="brand">
       <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
         <path class="shield" d="M12 2 4 5v6c0 5.2 3.4 9.2 8 11 4.6-1.8 8-5.8 8-11V5z"/>
@@ -19,23 +20,32 @@
       <span>CodeGuardian</span>
     </div>
     <p id="project" class="project"></p>
-    <input id="search" type="search" placeholder="Search file or rule  /" aria-label="Search by file, rule or title">
-    <nav id="filters" aria-label="Findings by status, severity and rule"></nav>
+    <input id="search" type="search" placeholder="Search file or rule  /"
+      aria-label="Search by file, rule or title" aria-keyshortcuts="/"
+      aria-describedby="shortcuts"
+      data-i18n-placeholder="search.placeholder" data-i18n-aria-label="search.label">
+    <nav id="filters" aria-label="Findings by status, severity and rule"
+      data-i18n-aria-label="filters.nav"></nav>
     <div class="side-foot">
-      <span id="progress" role="status"></span>
-      <progress id="bar" max="1" value="0" aria-label="Review progress"></progress>
+      <span id="progress"></span>
+      <progress id="bar" max="1" value="0" aria-label="Review progress"
+        data-i18n-aria-label="progress.label"></progress>
       <span id="ai"></span>
       <span id="skipped" class="muted"></span>
-      <button id="rescan" type="button" class="quiet">Scan again</button>
-      <button id="report" type="button" class="quiet">Download HTML report</button>
+      <button id="rescan" type="button" class="quiet" data-i18n="rescan">Scan again</button>
+      <button id="report" type="button" class="quiet"
+        data-i18n="report">Download HTML report</button>
+      <p id="shortcuts" class="shortcuts" data-i18n="shortcuts"></p>
     </div>
   </aside>
-  <section id="inbox" aria-label="Findings">
-    <header class="bar"><h2 id="view-title">All findings</h2><span id="view-count" class="muted"></span></header>
+  <section id="inbox" aria-label="Findings" data-i18n-aria-label="inbox.label">
+    <header class="bar"><h2 id="view-title" data-i18n="status.all">All findings</h2><span id="view-count" class="muted"></span></header>
     <div id="list"></div>
   </section>
-  <main id="detail" aria-label="Selected finding" tabindex="-1"><p class="empty">Scanning…</p></main>
-  <aside id="props" aria-label="Properties"></aside>
-  <output id="toast" hidden></output>
+  <main id="detail" aria-label="Selected finding" data-i18n-aria-label="detail.label"
+    tabindex="-1"><p class="empty" data-i18n="loading.scanning">Scanning…</p></main>
+  <aside id="props" aria-label="Properties" data-i18n-aria-label="props.label"></aside>
+  <p id="announcer" class="sr" role="status" aria-live="polite"></p>
+  <output id="toast" role="alert"></output>
 </body>
 </html>
