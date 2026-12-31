@@ -136,7 +136,7 @@ def _serve(project: Project, args: argparse.Namespace) -> None:
         raise GuardianError(
             f"Could not listen on port {args.port} ({exc.strerror or exc}). "
             "Try another --port, or omit it for a free one.") from exc
-    url = server.origin + "/"
+    url = server.url
     state = project.state()
     print(f"CodeGuardian is ready: {url}")
     print(f"{len(state['findings'])} finding(s) in {state['files']} file(s). "

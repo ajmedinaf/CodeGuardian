@@ -1,0 +1,97 @@
+sample_id,verdict,note
+codeguardian-01,intentional,pickle round-trip de objetos propios en test
+codeguardian-02,real,action fijada a tag mutable v6 no a SHA
+codeguardian-03,intentional,SQL de test con nombre de tabla interno
+codeguardian-04,false_positive,redirect_url es request.path interna
+codeguardian-05,real,action fijada a tag mutable v7 no a SHA
+codeguardian-06,false_positive,variable token reasignada a make.bat no es un secreto
+codeguardian-07,false_positive,default mutable copiado en la linea siguiente nunca se muta
+codeguardian-08,intentional,sha1 de integridad en vista de test
+codeguardian-09,intentional,marca RTL legitima en formato de fecha kurdo
+codeguardian-10,intentional,pull-requests write necesario para cerrar PRs contents read
+codeguardian-11,intentional,password efimera de servicio Postgres de CI
+codeguardian-12,intentional,InsecureSkipVerify en test con comentario
+codeguardian-13,false_positive,ruta argv de script local de hook sin frontera de confianza
+codeguardian-14,intentional,SSRF deliberado en vista de test de servidores
+codeguardian-15,false_positive,redirect con prefijo fijo e id interno de ejemplo
+codeguardian-16,intentional,sink en jQuery vendorizado no uso inseguro de Django
+codeguardian-17,false_positive,eval de subcomando cerrado de argparse en script local
+codeguardian-18,intentional,security-events write requerido para subir SARIF
+codeguardian-19,false_positive,format_html escapa los argumentos es la API segura
+codeguardian-20,false_positive,shell=True con comando literal sin entrada externa
+codeguardian-21,intentional,Template con f-string en test de sintaxis
+codeguardian-22,false_positive,http.Get a servidor de test local con entero
+codeguardian-23,intentional,pickle round-trip en test
+codeguardian-24,real,action fijada a tag mutable v6 no a SHA
+codeguardian-25,intentional,SQL de test con nombre de tabla interno
+codeguardian-26,false_positive,redirect a request.get_full_path ruta propia
+codeguardian-27,real,action fijada a tag mutable v7 no a SHA
+codeguardian-28,intentional,hash de password ficticio en test de display
+codeguardian-29,intentional,default mutable en helper de test
+codeguardian-30,intentional,implementa la funcion SHA1 de SQLite a proposito
+codeguardian-31,intentional,marca RTL legitima en formato de fecha persa
+codeguardian-32,intentional,actions write necesario para disparar workflows
+codeguardian-33,intentional,password efimera de servicio Postgres de CI
+codeguardian-34,intentional,InsecureSkipVerify en test de integracion
+codeguardian-35,false_positive,ruta argv de script local de hook sin frontera de confianza
+codeguardian-36,intentional,SSRF deliberado en vista de test de servidores
+codeguardian-37,false_positive,redirect con prefijo fijo e id interno de ejemplo
+codeguardian-38,intentional,sink en jQuery vendorizado no uso inseguro de Django
+codeguardian-39,intentional,eval de entrada del propio desarrollador en prompt de migraciones
+codeguardian-40,intentional,contents write necesario para publicar release
+codeguardian-41,intentional,pickle round-trip en test
+codeguardian-42,real,action fijada a tag mutable v7 no a SHA
+codeguardian-43,false_positive,identificador citado con quote_name y contador entero
+codeguardian-44,false_positive,redirect a ruta fija con query urlencode en test
+codeguardian-45,real,action fijada a tag mutable v4 no a SHA
+codeguardian-46,intentional,password ficticia de test
+codeguardian-47,intentional,default mutable en helper de test
+codeguardian-48,intentional,sha1 de integridad en test
+semgrep-01,intentional,as_sql interno del ORM sin entrada de usuario
+semgrep-02,intentional,ejemplo de blocktranslate en documentacion
+semgrep-03,intentional,subclase Func interna del ORM
+semgrep-04,intentional,mark_safe tras escapejs
+semgrep-05,intentional,absolute_url definido por el desarrollador en admin
+semgrep-06,intentional,help_text con HTML deliberado en plantilla de formulario
+semgrep-07,intentional,pickle.dumps en backend de cache propio
+semgrep-08,false_positive,translate sin variables que escapar
+semgrep-09,false_positive,atributo entrecomillado con prefijo almohadilla
+semgrep-10,false_positive,validate_password se llama antes en el mismo comando
+semgrep-11,false_positive,Django usa su DefusedExpatParser propio
+semgrep-12,intentional,unsafe documentado para conversion sin asignacion en gin
+semgrep-13,intentional,exec es el proposito del comando shell
+semgrep-14,false_positive,host fijo api.github.com en script de desarrollo
+semgrep-15,intentional,eval de entrada del propio desarrollador en prompt de migraciones
+semgrep-16,intentional,implementa la funcion SHA1 de SQLite a proposito
+semgrep-17,intentional,RawSQL interno del ORM con params separados
+semgrep-18,intentional,autoescape off en email de texto plano
+semgrep-19,false_positive,llamada a as_sql de la clase padre sin SQL personalizado
+semgrep-20,false_positive,variable interna de version de Django
+semgrep-21,intentional,subclase Func interna del ORM
+semgrep-22,intentional,mark_safe sobre HTML renderizado por el widget
+semgrep-23,false_positive,enlace interno generado por el admin
+semgrep-24,intentional,help_text con HTML deliberado en plantilla de formulario
+semgrep-25,intentional,pickle.loads de la cache en memoria propia
+semgrep-26,false_positive,ejemplo de translate en docstring sin variables
+semgrep-27,false_positive,atributo entrecomillado con prefijo almohadilla
+semgrep-28,false_positive,re-hash de password ya verificada al actualizar formato
+semgrep-29,false_positive,Django usa su DefusedExpatParser propio
+semgrep-30,intentional,unsafe documentado para conversion sin asignacion en gin
+semgrep-31,intentional,exec es el proposito del comando shell
+semgrep-32,false_positive,host fijo djangoproject.com en script de CI
+semgrep-33,false_positive,eval de subcomando cerrado de argparse en script local
+semgrep-34,intentional,sha1 como clave de cache de plantillas no uso de seguridad
+semgrep-35,intentional,as_sql interno del ORM geografico
+semgrep-36,false_positive,verbose_name_plural definido por el desarrollador
+semgrep-37,intentional,subclase Func interna del ORM
+semgrep-38,intentional,mark_safe tras escapes JSON especificos
+semgrep-39,false_positive,URL generada por la etiqueta url de Django
+semgrep-40,intentional,help_text con HTML deliberado en admindocs
+semgrep-41,intentional,pickle.loads en backend de cache en fichero diseno documentado
+semgrep-42,false_positive,ejemplo de translate en documentacion sin variables
+semgrep-43,false_positive,duplicado exacto de semgrep-27 en la salida cruda
+semgrep-44,false_positive,validacion de password en el formulario antes de guardar
+semgrep-45,false_positive,XMLGenerator genera XML no parsea entrada
+semgrep-46,intentional,duplicado exacto de semgrep-12 en la salida cruda
+semgrep-47,intentional,exec de pythonrc es el proposito del shell
+semgrep-48,false_positive,llamada a as_sql de la clase padre sin SQL personalizado

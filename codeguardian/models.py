@@ -202,13 +202,26 @@ def download_file(url: str, size: int, sha256: str, target: Path,
     request = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
+            final_url = response.geturl() if hasattr(response, "geturl") else url
+            if not final_url.startswith("https://"):
+                # Redirects are followed by urllib; never accept a downgrade.
+                raise GuardianError(
+                    f"The {what} download was redirected away from https; refused.")
             if done and response.status != 206:  # server ignored the range
                 done = 0
             mode = "ab" if done else "wb"
             with partial.open(mode) as handle:
                 while chunk := response.read(1024 * 1024):
-                    handle.write(chunk)
                     done += len(chunk)
+                    if done > size:
+                        # A hostile or broken server must not fill the disk:
+                        # the expected size is pinned, so stop at once.
+                        handle.close()
+                        partial.unlink(missing_ok=True)
+                        raise GuardianError(
+                            f"The {what} download sent more than the expected "
+                            f"{size} bytes and was deleted.")
+                    handle.write(chunk)
                     if progress:
                         progress(done, size)
     except (OSError, urllib.error.URLError) as exc:

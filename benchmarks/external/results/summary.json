@@ -1,0 +1,242 @@
+{
+ "date": "2026-12-30",
+ "seed": 20261231,
+ "sample_per_tool": 48,
+ "corpus": {
+  "django": {
+   "name": "django",
+   "url": "https://github.com/django/django.git",
+   "commit": "35e539aac40515feacab5a8518b1bb6f41199d2d",
+   "language": "Python",
+   "tracked_files": 7135
+  },
+  "express": {
+   "name": "express",
+   "url": "https://github.com/expressjs/express.git",
+   "commit": "2b40687138943154feb41dbf378b3c795db54c72",
+   "language": "JavaScript",
+   "tracked_files": 223
+  },
+  "gin": {
+   "name": "gin",
+   "url": "https://github.com/gin-gonic/gin.git",
+   "commit": "83c3daf63456e7c05774e27678c345cad2f11a8d",
+   "language": "Go",
+   "tracked_files": 136
+  }
+ },
+ "tools": {
+  "codeguardian": {
+   "version": "2.0.0",
+   "commit": "1847dbd2eaf3d24886ae4ac423ad33bc4f459cf7"
+  },
+  "semgrep": {
+   "version": "1.190.0",
+   "pack": "p/security-audit",
+   "pack_url": "https://semgrep.dev/c/p/security-audit",
+   "pack_sha256": "ad8026f1e25f3150466cd2c1c0097dac8e0c099c5118d7dcd0eed28cbc0e4bcf",
+   "pack_rules": 225
+  }
+ },
+ "timings_seconds": {
+  "codeguardian/django": 40.95,
+  "semgrep/django": 27.52,
+  "codeguardian/express": 1.28,
+  "semgrep/express": 6.79,
+  "codeguardian/gin": 1.1,
+  "semgrep/gin": 6.56
+ },
+ "counts": {
+  "codeguardian": {
+   "django": {
+    "total": 295,
+    "by_severity": {
+     "high": 33,
+     "low": 10,
+     "medium": 252
+    },
+    "by_area": {
+     "source": 143,
+     "tests": 152
+    },
+    "by_rule": {
+     "py/pickle": 90,
+     "ci/unpinned-action": 66,
+     "py/sql-injection": 54,
+     "py/open-redirect": 23,
+     "py/secret": 16,
+     "py/weak-hash": 9,
+     "py/mutable-default": 9,
+     "infra/secret-literal": 5,
+     "ci/broad-permissions": 5,
+     "agent/invisible-unicode": 5,
+     "py/path-traversal": 3,
+     "py/ssrf": 3,
+     "js/dom-xss": 2,
+     "py/eval": 2,
+     "py/mark-safe": 1,
+     "py/shell-true": 1,
+     "py/ssti": 1
+    }
+   },
+   "express": {
+    "total": 3,
+    "by_severity": {
+     "medium": 3
+    },
+    "by_area": {
+     "tests": 3
+    },
+    "by_rule": {
+     "js/open-redirect": 3
+    }
+   },
+   "gin": {
+    "total": 24,
+    "by_severity": {
+     "high": 10,
+     "medium": 14
+    },
+    "by_area": {
+     "source": 19,
+     "tests": 5
+    },
+    "by_rule": {
+     "ci/unpinned-action": 17,
+     "go/tls-off": 4,
+     "ci/broad-permissions": 2,
+     "go/ssrf": 1
+    }
+   },
+   "total": 322
+  },
+  "semgrep": {
+   "django": {
+    "total": 465,
+    "by_severity": {
+     "error": 4,
+     "info": 96,
+     "warning": 365
+    },
+    "by_area": {
+     "source": 430,
+     "tests": 35
+    },
+    "by_rule": {
+     "python.django.security.audit.custom-expression-as-sql.custom-expression-as-sql": 162,
+     "python.django.security.audit.xss.template-blocktranslate-no-escape.template-blocktranslate-no-escape": 86,
+     "python.django.security.audit.extends-custom-expression.extends-custom-expression": 61,
+     "python.django.security.audit.avoid-mark-safe.avoid-mark-safe": 50,
+     "generic.html-templates.security.var-in-href.var-in-href": 39,
+     "python.flask.security.xss.audit.template-unescaped-with-safe.template-unescaped-with-safe": 16,
+     "python.lang.security.deserialization.pickle.avoid-pickle": 15,
+     "python.django.security.audit.xss.template-translate-as-no-escape.template-translate-as-no-escape": 10,
+     "generic.html-templates.security.unquoted-attribute-var.unquoted-attribute-var": 6,
+     "python.django.security.audit.unvalidated-password.unvalidated-password": 5,
+     "python.lang.security.use-defused-xml.use-defused-xml": 4,
+     "python.lang.security.audit.exec-detected.exec-detected": 3,
+     "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1": 2,
+     "python.lang.security.audit.eval-detected.eval-detected": 2,
+     "python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected": 2,
+     "python.django.security.audit.xss.template-autoescape-off.template-autoescape-off": 1,
+     "python.django.security.audit.raw-query.avoid-raw-sql": 1
+    }
+   },
+   "express": {
+    "total": 0,
+    "by_severity": {},
+    "by_area": {},
+    "by_rule": {}
+   },
+   "gin": {
+    "total": 4,
+    "by_severity": {
+     "warning": 4
+    },
+    "by_area": {
+     "source": 4
+    },
+    "by_rule": {
+     "go.lang.security.audit.unsafe.use-of-unsafe-block": 4
+    }
+   },
+   "total": 469
+  }
+ },
+ "unique_findings": {
+  "codeguardian": 322,
+  "semgrep": 464
+ },
+ "overlap": {
+  "codeguardian_findings_with_semgrep_within_3_lines": 11,
+  "codeguardian_total": 322,
+  "semgrep_findings_with_codeguardian_within_3_lines": 12,
+  "semgrep_total": 469
+ },
+ "classification": {
+  "codeguardian": {
+   "classified": 48,
+   "counts": {
+    "real": 6,
+    "intentional": 28,
+    "false_positive": 14
+   },
+   "sample_precision_real_only": 0.125,
+   "sample_pattern_exists_real_plus_intentional": 0.708,
+   "wilson_95_real_only_indicative": [
+    0.059,
+    0.247
+   ],
+   "population_weighted_estimate": {
+    "real": 0.258,
+    "intentional": 0.558,
+    "false_positive": 0.184
+   },
+   "by_repo_counts": {
+    "django": {
+     "intentional": 24,
+     "real": 3,
+     "false_positive": 11
+    },
+    "express": {
+     "false_positive": 2
+    },
+    "gin": {
+     "real": 3,
+     "intentional": 4,
+     "false_positive": 1
+    }
+   }
+  },
+  "semgrep": {
+   "classified": 48,
+   "counts": {
+    "real": 0,
+    "intentional": 27,
+    "false_positive": 21
+   },
+   "sample_precision_real_only": 0.0,
+   "sample_pattern_exists_real_plus_intentional": 0.562,
+   "wilson_95_real_only_indicative": [
+    0.0,
+    0.074
+   ],
+   "population_weighted_estimate": {
+    "real": 0.0,
+    "intentional": 0.59,
+    "false_positive": 0.41
+   },
+   "by_repo_counts": {
+    "django": {
+     "intentional": 24,
+     "false_positive": 21
+    },
+    "gin": {
+     "intentional": 3
+    }
+   }
+  }
+ },
+ "recall": null,
+ "recall_note": "No shared ground truth for these repositories; recall not measured."
+}

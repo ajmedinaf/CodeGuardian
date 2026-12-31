@@ -176,7 +176,11 @@ flagged; sinks fed by values of unknown origin are reported at medium severity
 and confidence instead of high. It does not follow data between functions or
 files, so treat medium-confidence findings as "probably intentional, check
 once" and import SARIF for breadth. Precision and recall on the labelled
-corpus in `benchmarks/` are measured by `python benchmarks/run.py`.
+corpus in `benchmarks/` are measured by `python benchmarks/run.py`. An
+external comparison against Semgrep on Django, Express and Gin — methodology,
+manual classification and honest limits — is in
+[docs/benchmark.md](docs/benchmark.md). A minimal VS Code extension lives in
+[`vscode/`](vscode/), and the static landing page in [`site/`](site/).
 
 ## How it works
 

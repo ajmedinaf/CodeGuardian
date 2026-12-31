@@ -1,7 +1,17 @@
 "use strict";
 
 // All project text is inserted with textContent, never as HTML.
-const token = document.querySelector('meta[name="session"]').content;
+// The session token arrives in the launch URL (printed in the terminal);
+// keep it in sessionStorage for reloads and strip it from the address bar.
+const token = (() => {
+  const fromUrl = new URLSearchParams(location.search).get("token");
+  if (fromUrl) {
+    sessionStorage.setItem("codeguardian-token", fromUrl);
+    history.replaceState(null, "", location.pathname);
+    return fromUrl;
+  }
+  return sessionStorage.getItem("codeguardian-token") || "";
+})();
 const $ = (id) => document.getElementById(id);
 let state = null;
 let selected = null;

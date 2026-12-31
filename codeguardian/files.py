@@ -102,11 +102,23 @@ def write_source(root: Path, relative: str, data: bytes) -> None:
 
 
 def _git_files(root: Path) -> list[str] | None:
+    # The reviewed repository is untrusted input: its .git/config must not be
+    # able to make git execute anything (core.fsmonitor, hooks, credential
+    # helpers, external diff) just because we list its files, and inherited
+    # GIT_* variables must not redirect git at a different repository.
+    # Command-line -c values override the repository config.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env["GIT_TERMINAL_PROMPT"] = "0"
     try:
         output = subprocess.run(
-            ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others",
-             "--exclude-standard"],
-            capture_output=True, timeout=30, check=True,
+            ["git", "-C", str(root),
+             "-c", "core.fsmonitor=false",
+             "-c", f"core.hooksPath={os.devnull}",
+             "-c", "core.untrackedCache=false",
+             "-c", "credential.helper=",
+             "-c", "protocol.allow=never",
+             "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            capture_output=True, timeout=30, check=True, env=env,
         ).stdout
     except (OSError, subprocess.SubprocessError):
         return None

@@ -61,9 +61,14 @@ _MAX_DIFF = 8_000
 _MAX_HASH = 128
 
 
+# Bidi overrides/isolates can visually reorder a path or title in the
+# report (Trojan Source style); they have no legitimate use in a finding.
+_BIDI = dict.fromkeys([*range(0x202A, 0x202F), *range(0x2066, 0x206A)], None)
+
+
 def _esc(value: Any, limit: int = _MAX_TEXT) -> str:
     """Escape any repo-controlled value for HTML text/attribute use."""
-    text = "" if value is None else str(value)
+    text = "" if value is None else str(value).translate(_BIDI)
     if len(text) > limit:
         text = text[:limit] + "… [truncated]"
     return html.escape(text, quote=True)
@@ -265,10 +270,12 @@ def _decisions_section(decisions: list[Mapping[str, Any]],
     if verification is not None:
         if isinstance(verification, Mapping):
             ok = bool(verification.get("ok"))
-            count = verification.get("entries", verification.get("count", 0))
+            raw_count = verification.get("entries", verification.get("count", 0))
             problem = verification.get("problem", "")
         else:
-            ok, count, problem = verification
+            ok, raw_count, problem = verification
+        # Interpolated unescaped below, so it must be a plain integer.
+        count = raw_count if type(raw_count) is int and raw_count >= 0 else 0
         if ok:
             verdict = (f'<span class="ok">Audit chain intact</span> '
                        f"({count} recorded decisions).")
@@ -424,7 +431,11 @@ def load_audit_entries(root: str | Path) -> list[dict]:
     reported instead of silently hidden.
     """
     path = audit.audit_path(Path(root))
+    if path.parent.is_symlink() or path.is_symlink():
+        return []  # never follow a planted link out of the project
     try:
+        if path.stat().st_size > audit.MAX_AUDIT_BYTES:
+            return []
         lines = path.read_text(encoding="utf-8").splitlines()
     except OSError:
         return []
