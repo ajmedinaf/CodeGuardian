@@ -47,6 +47,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import os
 import platform as _platform
 import re
@@ -138,9 +139,9 @@ class Version:
     patch: int
     prerelease: tuple[str, ...] = ()
 
-    def _key(self) -> tuple:
+    def _key(self) -> tuple[int, int, int, tuple[Any, ...]]:
         if not self.prerelease:
-            pre: tuple = (1,)  # a release outranks any of its prereleases
+            pre: tuple[Any, ...] = (1,)  # a release outranks any of its prereleases
         else:
             # Numeric identifiers compare numerically and rank below
             # alphanumeric ones; a shorter list ranks below a longer one
@@ -258,7 +259,9 @@ def _url_allowed(url: str) -> bool:
 
 
 class _AllowlistRedirectHandler(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001, ANN202
+    def redirect_request(self, req: urllib.request.Request, fp: Any, code: int,
+                         msg: str, headers: Any,
+                         newurl: str) -> urllib.request.Request | None:
         if not _url_allowed(newurl):
             raise UpdateError(f"Refusing redirect to disallowed URL: {newurl}")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
@@ -453,7 +456,11 @@ def startup_update_notice(
         state_path = (default_cache_dir(env=env) / "update-check.json"
                       if state_path is None else state_path)
         try:
+            if state_path.stat().st_size > 64 * 1024:
+                raise ValueError("implausible update-check state")
             last = float(json.loads(state_path.read_text(encoding="utf-8"))["last_check"])
+            if not math.isfinite(last):
+                last = 0.0
         except (OSError, ValueError, KeyError, TypeError):
             last = 0.0
         if now - last < interval_hours * 3600:
@@ -523,19 +530,23 @@ def verify_signature(path: Path, *, timeout: float = 60.0) -> str:
                         "GH_HOST", "GH_CONFIG_DIR", "GH_REPO")}
     env["GH_PROMPT_DISABLED"] = "1"
     try:
-        result = subprocess.run(
-            [gh, "attestation", "verify", str(path),
-             "--repo", REPO,
-             "--signer-workflow", SIGNER_WORKFLOW,
-             "--deny-self-hosted-runners"],
-            capture_output=True, text=True, timeout=timeout, check=False, env=env,
-        )
+        with tempfile.TemporaryFile() as captured:
+            result = subprocess.run(
+                [gh, "attestation", "verify", str(path),
+                 "--repo", REPO,
+                 "--signer-workflow", SIGNER_WORKFLOW,
+                 "--deny-self-hosted-runners"],
+                stdout=captured, stderr=subprocess.STDOUT,
+                timeout=timeout, check=False, env=env,
+            )
+            captured.seek(0)
+            output = captured.read(64 * 1024).decode("utf-8", "replace")
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise VerificationError(
             f"Signature verification could not complete ({type(exc).__name__})."
         ) from exc
     if result.returncode != 0:
-        detail = " ".join((result.stderr or result.stdout).split())[:300]
+        detail = " ".join(output.split())[:300]
         raise VerificationError(f"Signature verification failed for {path.name}: {detail}")
     return "verified"
 
@@ -854,15 +865,16 @@ def apply_update(
             )
         # Best-effort backup for manual rollback; cleanup_previous() removes
         # it on a later start once the new version has proven it launches.
-        previous = target.with_name(f"{target.name}.old-{os.getpid()}")
+        backup_path = target.with_name(f"{target.name}.old-{os.getpid()}")
+        backup: Path | None = backup_path
         try:
-            shutil.copy2(target, previous)
+            shutil.copy2(target, backup_path)
         except OSError:
-            previous = None
+            backup = None
         os.replace(staged, target)
         _fsync_dir(target.parent)
         return ApplyResult(
-            True, "replaced", target, previous_path=previous, restart_required=True,
+            True, "replaced", target, previous_path=backup, restart_required=True,
             message=f"Updated {target}. Restart CodeGuardian to use the new version.",
         )
     except OSError as exc:

@@ -19,6 +19,8 @@ from __future__ import annotations
 import json
 import re
 import tomllib
+from collections.abc import Callable
+from typing import Any
 
 from .rules import Fix, Hit, unique_hits
 
@@ -120,7 +122,7 @@ class _Doc:
                 base + len(text[:end_col].encode(self.encoding)))
 
     def fixer(self, line: int, start_col: int, end_col: int, new: str,
-              explanation: str):
+              explanation: str) -> Callable[[], Fix | None]:
         span = self.span(line, start_col, end_col)
         return lambda: Fix([(*span, new)], explanation)
 
@@ -169,10 +171,10 @@ def _is_placeholder(value: str) -> bool:
                 "change-me", "...", "xxxx", "todo"))
 
 
-def _literal_secret(name: str, value: str) -> bool:
+def _literal_secret(name: str | None, value: str) -> bool:
     """A secret-named key holding a value that looks like a real secret."""
     text = value.strip().strip("\"'")
-    return _secret_name(name) and len(text) >= 6 and not _is_placeholder(text)
+    return _secret_name(name or "") and len(text) >= 6 and not _is_placeholder(text)
 
 
 # --- shell fragments (workflow run:, Dockerfile RUN, scripts, install hooks) --
@@ -239,11 +241,11 @@ def _scan_shell(doc: _Doc, line: int, text: str, col_offset: int = 0,
             hits.append(Hit("infra/tls-verify-off", line + 1, fixer))
     hits += _tls_env_hit(doc, line, text, col_offset, allow_fix)
     for pattern in (_GIT_SSL_OFF, _NPM_SSL_OFF):
-        match = pattern.search(text)
-        if match:
+        env_match = pattern.search(text)
+        if env_match:
             fixer = None
             if allow_fix:
-                start = col_offset + match.end() - len("false")
+                start = col_offset + env_match.end() - len("false")
                 fixer = doc.fixer(line, start, start + len("false"), "true",
                                   "Certificate verification is turned back on.")
             hits.append(Hit("infra/tls-verify-off", line + 1, fixer))
@@ -278,7 +280,8 @@ def _yaml_scalar(value: str) -> str:
 class _Entry:
     __slots__ = ("line", "indent", "key", "value", "value_col", "ancestors")
 
-    def __init__(self, line, indent, key, value, value_col, ancestors):
+    def __init__(self, line: int, indent: int, key: str | None, value: str,
+                 value_col: int, ancestors: tuple[str, ...]):
         self.line = line            # 0-based
         self.indent = indent        # effective indent of the key/item
         self.key = key              # None for a plain list item
@@ -597,7 +600,7 @@ def _compose_long_ports(doc: _Doc, entries: list[_Entry]) -> list[Hit]:
     hits: list[Hit] = []
     item: dict[str, tuple[int, str]] = {}
 
-    def flush():
+    def flush() -> None:
         if "published" in item and "host_ip" not in item:
             line, published = item["published"]
             target = item.get("target", (line, published))[1]
@@ -911,7 +914,7 @@ def _analyze_pyproject(doc: _Doc) -> list[Hit]:
         specs += _toml_dependency_strings(tool.get("pdm", {}).get("dev-dependencies", {}))
         specs += _toml_dependency_strings(tool.get("uv", {}).get("dev-dependencies", []))
     # Poetry/uv table-style dependencies: {git = ..., branch = ...} / {url = ...}.
-    tables: list[dict] = []
+    tables: list[dict[str, Any]] = []
 
     def collect(node: object) -> None:
         if isinstance(node, dict):
@@ -1187,7 +1190,7 @@ def _analyze_terraform(doc: _Doc) -> list[Hit]:
             hits.append(Hit("tf/publicly-accessible", index + 1, fixer))
         if re.search(r"\bstorage_encrypted\s*=\s*false\b", raw):
             hits.append(Hit("tf/unencrypted-storage", index + 1))
-        principal = _PRINCIPAL_STAR.search(raw)
+        principal: re.Match[str] | bool | None = _PRINCIPAL_STAR.search(raw)
         if not principal and re.search(r'"AWS"\s*:\s*"\*"', raw) and any(
                 '"Principal"' in doc.lines[near]
                 for near in range(max(0, index - 3), index)):

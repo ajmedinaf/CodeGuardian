@@ -9,10 +9,12 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 import uuid
 from pathlib import Path
+from typing import Any
 
 from .errors import GuardianError
 from .files import SKIP_DIRS
@@ -22,12 +24,17 @@ DEFAULT_COMMAND = "python -m unittest discover -s tests"
 # Never copy credentials into the sandbox, even though it has no network:
 # the test output channel (pass/fail, counts) must not become an oracle.
 _PRIVATE = shutil.ignore_patterns(
-    *SKIP_DIRS, ".env*", "*.pem", "*.key", "*.p12", "*.pfx", ".ssh", ".aws",
+    *SKIP_DIRS, ".env*", "*.env", "*.pem", "*.key", "*.p12", "*.pfx", ".ssh", ".aws",
     ".gnupg", "id_rsa*", "id_ed25519*", "id_ecdsa*", "credentials.json",
+    "credentials.yml", "credentials.yaml", ".git-credentials", "*.keystore",
     ".npmrc", ".pypirc", ".netrc")
+# Copying the project must be bounded: a gigantic tree or a FIFO (copying one
+# blocks forever) must not hang or fill the disk before Docker even starts.
+MAX_COPY_BYTES = 512 * 1024 * 1024
+MAX_COPY_FILES = 20_000
 
 
-def _docker_env() -> dict:
+def _docker_env() -> dict[str, str]:
     keep = {"PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "TEMP", "TMP", "DOCKER_HOST",
             "DOCKER_CONTEXT"}
     return {k: v for k, v in os.environ.items() if k.upper() in keep}
@@ -75,18 +82,57 @@ class Sandbox:
                 output.seek(max(0, output.tell() - 64 * 1024))
                 tail = output.read().decode("utf-8", "replace")
         except subprocess.TimeoutExpired:
-            subprocess.run(["docker", "rm", "-f", name], capture_output=True,
-                           env=_docker_env())
+            try:
+                subprocess.run(["docker", "rm", "-f", name], capture_output=True,
+                               timeout=30, env=_docker_env())
+            except (OSError, subprocess.SubprocessError):
+                pass
             return False, 0
         except OSError as exc:
             raise GuardianError("Could not start Docker") from exc
         ran = re.search(r"Ran (\d+) tests?", tail)
         return done.returncode == 0, int(ran[1]) if ran else -1
 
-    def check(self, root: Path, path: str, patched: bytes) -> dict:
+    def _copy(self, root: Path, workspace: Path) -> None:
+        """Copy the project, skipping credentials, special files and links out."""
+        total = 0
+        count = 0
+        root_resolved = root.resolve()
+        for folder, subfolders, filenames in os.walk(root):
+            subfolders[:] = [d for d in subfolders
+                             if not _PRIVATE(folder, [d])
+                             and not (Path(folder) / d).is_symlink()]
+            relative = Path(folder).relative_to(root)
+            (workspace / relative).mkdir(parents=True, exist_ok=True)
+            for filename in filenames:
+                if _PRIVATE(folder, [filename]):
+                    continue
+                source = Path(folder) / filename
+                info = source.lstat()
+                if stat.S_ISLNK(info.st_mode):
+                    # Only links that stay inside the project are copied;
+                    # an absolute/escaping link has no business in the box.
+                    target = (source.parent / os.readlink(source)).resolve()
+                    if not target.is_relative_to(root_resolved):
+                        continue
+                    (workspace / relative / filename).symlink_to(os.readlink(source))
+                    continue
+                if not stat.S_ISREG(info.st_mode):
+                    continue  # FIFO/device/socket: copying could block forever
+                count += 1
+                total += info.st_size
+                if count > MAX_COPY_FILES or total > MAX_COPY_BYTES:
+                    raise GuardianError(
+                        "The project is too large to copy into the test sandbox "
+                        f"(over {MAX_COPY_FILES} files or 512 MiB); "
+                        "run the tests yourself instead.")
+                shutil.copy2(source, workspace / relative / filename)
+
+    def check(self, root: Path, path: str, patched: bytes) -> dict[str, Any]:
         with tempfile.TemporaryDirectory(prefix="codeguardian-") as folder:
             workspace = Path(folder) / "workspace"
-            shutil.copytree(root, workspace, ignore=_PRIVATE, symlinks=True)
+            workspace.mkdir()
+            self._copy(root, workspace)
             for item in [workspace, *workspace.rglob("*")]:
                 if not item.is_symlink():  # readable by the unprivileged user
                     item.chmod(item.stat().st_mode | (0o777 if item.is_dir() else 0o666))

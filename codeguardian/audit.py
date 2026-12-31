@@ -18,6 +18,7 @@ import hashlib
 import json
 import time
 from pathlib import Path
+from typing import Any
 
 AUDIT_DIR = ".codeguardian"
 AUDIT_FILE = "audit.jsonl"
@@ -40,18 +41,25 @@ def _safe_path(root: Path) -> Path | None:
 
 
 def _read_lines(path: Path) -> list[str] | None:
-    """Log lines, or None if the file is implausibly large."""
+    """Log lines, or None if the file is implausibly large or not UTF-8."""
     if path.stat().st_size > MAX_AUDIT_BYTES:
         return None
-    return path.read_text(encoding="utf-8").strip().splitlines()
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_AUDIT_BYTES + 1)
+    if len(raw) > MAX_AUDIT_BYTES:
+        return None
+    try:
+        return raw.decode("utf-8").strip().splitlines()
+    except UnicodeDecodeError:
+        return None
 
 
-def _entry_hash(entry: dict) -> str:
+def _entry_hash(entry: dict[str, Any]) -> str:
     payload = json.dumps(entry, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
-def record(root: Path, event: str, finding: dict) -> None:
+def record(root: Path, event: str, finding: dict[str, Any]) -> None:
     """Append one decision. Best effort: auditing must never break review."""
     try:
         path = _safe_path(root)
@@ -66,7 +74,9 @@ def record(root: Path, event: str, finding: dict) -> None:
             if lines is None:
                 return  # oversized planted log: do not grow it further
             if lines:
-                previous = json.loads(lines[-1]).get("hash", GENESIS)
+                last = json.loads(lines[-1])
+                claimed = last.get("hash") if isinstance(last, dict) else None
+                previous = claimed if isinstance(claimed, str) else GENESIS
         entry = {
             "time": int(time.time()),
             "event": event,
@@ -80,7 +90,7 @@ def record(root: Path, event: str, finding: dict) -> None:
         entry["hash"] = _entry_hash(entry)
         with path.open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(entry, sort_keys=True) + "\n")
-    except (OSError, ValueError):
+    except (OSError, ValueError, AttributeError, TypeError):
         pass
 
 
@@ -96,7 +106,7 @@ def verify(root: Path) -> tuple[bool, int, str]:
     except OSError:
         return False, 0, "audit log could not be read"
     if lines is None:
-        return False, 0, "audit log is larger than 16 MiB; not read"
+        return False, 0, "audit log is larger than 16 MiB or not UTF-8; not read"
     previous = GENESIS
     count = 0
     for number, line in enumerate(lines, 1):

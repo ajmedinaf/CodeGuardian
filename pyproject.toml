@@ -9,12 +9,33 @@ description = "Deterministic findings, proposed patches, and a human who decides
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
+authors = [{ name = "Alejandro Jesús Medina Fernández" }]
+keywords = ["security", "sast", "code-review", "static-analysis", "sarif", "local-ai", "llama.cpp"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Environment :: Web Environment",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Software Development :: Testing",
+]
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.9"]
+dev = ["pytest>=8", "ruff>=0.9", "mypy>=1.11", "coverage>=7.6"]
 
 [project.urls]
+Homepage = "https://github.com/ajmedinaf/CodeGuardian"
+Documentation = "https://github.com/ajmedinaf/CodeGuardian#readme"
+Repository = "https://github.com/ajmedinaf/CodeGuardian"
+Issues = "https://github.com/ajmedinaf/CodeGuardian/issues"
+Changelog = "https://github.com/ajmedinaf/CodeGuardian/blob/main/CHANGELOG.md"
 Source = "https://github.com/ajmedinaf/CodeGuardian"
 
 [project.scripts]
@@ -36,3 +57,20 @@ select = ["E", "F", "W", "I", "B", "UP"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.mypy]
+# Strict typing over the shipped package. Run: python -m mypy
+python_version = "3.11"
+files = "codeguardian"
+strict = true
+warn_unused_configs = true
+
+[tool.coverage.run]
+source = ["codeguardian"]
+
+[tool.coverage.report]
+# Floor, not a target: platform-specific branches (Windows/macOS) move the
+# number a little between machines. Run:
+#   python -m coverage run -m pytest && python -m coverage report
+fail_under = 88
+show_missing = true

@@ -11,7 +11,7 @@ byte offsets for fixes). rules_agent reuses ``line_of``.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 from .rules import Fix, Hit
 
@@ -75,7 +75,8 @@ class ScannedFile:
 
     def call_args(self, open_paren: int) -> tuple[list[tuple[int, int]], int] | None:
         """Top-level argument spans for the '(' at open_paren, and its close."""
-        text, depth, start, args = self.masked, 0, open_paren + 1, []
+        text, depth, start = self.masked, 0, open_paren + 1
+        args: list[tuple[int, int]] = []
         i = open_paren
         while i < len(text):
             c = text[i]
@@ -93,7 +94,7 @@ class ScannedFile:
             i += 1
         return None
 
-    def calls(self, pattern: str):
+    def calls(self, pattern: str) -> Iterator[tuple[re.Match[str], list[tuple[int, int]], int]]:
         """Yield (match, arg_spans, close_paren) for calls matching pattern.
 
         The pattern must end at the call name; the '(' may follow whitespace.

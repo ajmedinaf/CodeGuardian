@@ -19,13 +19,18 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import {
+  CLI_INSTALL_COMMAND,
   Finding,
   ScanResult,
   buildScanArgs,
   countBySeverity,
+  describeSpawnError,
+  findBaselineFile,
   groupByPath,
   parseScanOutput,
+  resolveTargetRoot,
   severityName,
+  shouldUseBaseline,
   splitCommandLine,
 } from './parse';
 
@@ -36,8 +41,19 @@ let diagnostics: vscode.DiagnosticCollection;
 let statusBar: vscode.StatusBarItem;
 let output: vscode.OutputChannel;
 let scanning = false;
-let scanQueued = false;
 let saveTimer: NodeJS.Timeout | undefined;
+/** Save-triggered scans warn about a missing/broken CLI once per session. */
+let cliWarningShown = false;
+
+type ScanOrigin = 'manual' | 'save';
+
+interface ScanRequest {
+  withReport: boolean;
+  origin: ScanOrigin;
+  targetRoot?: string;
+}
+
+let scanQueued: ScanRequest | undefined;
 
 interface Settings {
   command: string;
@@ -132,26 +148,70 @@ function setStatus(text: string, tooltip: string): void {
   statusBar.show();
 }
 
-async function reportCliFailure(run: CliRun, context: string): Promise<void> {
-  if (run.spawnError?.code === 'ENOENT') {
+async function reportCliFailure(
+  run: CliRun, context: string, origin: ScanOrigin = 'manual',
+): Promise<void> {
+  if (run.spawnError) {
+    const advice = describeSpawnError(
+      run.spawnError.code, settings().command);
+    output.appendLine(
+      `CodeGuardian ${context}: ${advice.headline} ${advice.hint}`);
+    // A save-triggered scan must not pop this up on every save: warn once
+    // per session (the status bar keeps showing the warning state, and a
+    // manual scan always reports).
+    if (origin === 'save') {
+      if (cliWarningShown) {
+        return;
+      }
+      cliWarningShown = true;
+    }
+    const buttons = advice.showInstallCommand
+      ? ['Copy install command', 'Open Settings']
+      : ['Open Settings', 'Show Output'];
     const choice = await vscode.window.showErrorMessage(
-      `CodeGuardian: could not run "${settings().command}". ` +
-      'Install the CLI or point the setting at it.',
-      'Open Settings');
-    if (choice === 'Open Settings') {
+      `CodeGuardian: ${advice.headline} ${advice.hint}`, ...buttons);
+    if (choice === 'Copy install command') {
+      await vscode.env.clipboard.writeText(CLI_INSTALL_COMMAND);
+      void vscode.window.showInformationMessage(
+        'CodeGuardian: install command copied. Run it in a terminal, ' +
+        'then scan again.');
+    } else if (choice === 'Open Settings') {
       void vscode.commands.executeCommand(
         'workbench.action.openSettings', 'codeguardian.command');
+    } else if (choice === 'Show Output') {
+      output.show();
     }
     return;
   }
   const detail = run.stderr.trim().split('\n').pop() ?? '';
-  void vscode.window.showErrorMessage(
+  const choice = await vscode.window.showErrorMessage(
     `CodeGuardian ${context} failed${detail ? `: ${detail}` : ''} ` +
-    '(see the CodeGuardian output channel).');
+    '(see the CodeGuardian output channel).',
+    'Show Output');
+  if (choice === 'Show Output') {
+    output.show();
+  }
+}
+
+/** Root picked via Explorer/editor menu, if any (see resolveTargetRoot). */
+function targetRootFromUri(uri: vscode.Uri | undefined): string | undefined {
+  const roots = (vscode.workspace.workspaceFolders ?? [])
+    .map((f) => f.uri.fsPath);
+  if (!uri || uri.scheme !== 'file') {
+    return resolveTargetRoot(undefined, false, roots);
+  }
+  let isDirectory = false;
+  try {
+    isDirectory = fs.statSync(uri.fsPath).isDirectory();
+  } catch {
+    isDirectory = false;
+  }
+  return resolveTargetRoot(uri.fsPath, isDirectory, roots);
 }
 
 interface FolderScan {
-  folder: vscode.WorkspaceFolder;
+  name: string;
+  root: string;
   result: ScanResult;
   reportFile?: string;
 }
@@ -160,15 +220,26 @@ interface FolderScan {
  * Scan every workspace folder. With `withReport`, the CLI also writes the
  * HTML report (first folder only) and its path comes back in the result.
  */
-async function scanWorkspace(withReport: boolean): Promise<FolderScan[] | undefined> {
-  const folders = vscode.workspace.workspaceFolders ?? [];
+async function scanWorkspace(
+  withReport: boolean,
+  origin: ScanOrigin = 'manual',
+  targetRoot?: string,
+): Promise<FolderScan[] | undefined> {
+  const folders = targetRoot
+    ? [{ name: path.basename(targetRoot), root: targetRoot }]
+    : (vscode.workspace.workspaceFolders ?? [])
+      .map((f) => ({ name: f.name, root: f.uri.fsPath }));
   if (folders.length === 0) {
     void vscode.window.showInformationMessage(
       'CodeGuardian: open a folder first, then scan.');
     return undefined;
   }
   if (scanning) {
-    scanQueued = true;
+    // Keep the most explicit queued request: a manual scan wins over a
+    // save-triggered one.
+    if (!scanQueued || origin === 'manual') {
+      scanQueued = { withReport, origin, targetRoot };
+    }
     return undefined;
   }
   scanning = true;
@@ -177,16 +248,21 @@ async function scanWorkspace(withReport: boolean): Promise<FolderScan[] | undefi
     const cfg = settings();
     const scans: FolderScan[] = [];
     for (const folder of folders) {
-      const root = folder.uri.fsPath;
-      const baseline = cfg.useBaseline &&
-        fs.existsSync(path.join(root, BASELINE_FILENAME));
+      const root = folder.root;
+      const baselineFile = findBaselineFile(root,
+        (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath),
+        fs.existsSync, BASELINE_FILENAME);
+      const baseline = shouldUseBaseline(
+        cfg.useBaseline, baselineFile !== undefined);
       const reportFile = withReport && scans.length === 0
         ? (path.isAbsolute(cfg.reportPath)
           ? cfg.reportPath
           : path.join(root, cfg.reportPath))
         : undefined;
       const args = buildScanArgs(root, {
-        baseline, reportPath: reportFile, extraArgs: cfg.scanArgs,
+        baseline,
+        baselinePath: baseline ? baselineFile : undefined,
+        reportPath: reportFile, extraArgs: cfg.scanArgs,
       });
       output.appendLine(`$ ${cfg.command} ${args.join(' ')}`);
       const run = await runCli(args);
@@ -204,27 +280,42 @@ async function scanWorkspace(withReport: boolean): Promise<FolderScan[] | undefi
       if (!result || run.spawnError) {
         setStatus('$(warning) CodeGuardian',
           'CodeGuardian scan failed. Click to retry.');
-        await reportCliFailure(run, 'scan');
+        await reportCliFailure(run, 'scan', origin);
         return undefined;
       }
       if (result.dropped > 0) {
         output.appendLine(
           `Ignored ${result.dropped} malformed finding(s) in CLI output.`);
       }
-      scans.push({ folder, result, reportFile });
+      scans.push({ name: folder.name, root, result, reportFile });
     }
 
-    diagnostics.clear();
+    if (targetRoot) {
+      // Single-root scan (Explorer/editor menu): replace only that root's
+      // diagnostics, keep the other workspace folders' findings.
+      const stale: vscode.Uri[] = [];
+      diagnostics.forEach((uri) => {
+        if (uri.fsPath === targetRoot ||
+            uri.fsPath.startsWith(targetRoot + path.sep)) {
+          stale.push(uri);
+        }
+      });
+      for (const uri of stale) {
+        diagnostics.delete(uri);
+      }
+    } else {
+      diagnostics.clear();
+    }
     let total = 0;
     const tooltipLines: string[] = [];
-    for (const { folder, result } of scans) {
+    for (const { name, root, result } of scans) {
       total += result.findings.length;
       for (const [relPath, findings] of groupByPath(result.findings)) {
-        const uri = vscode.Uri.file(path.join(folder.uri.fsPath, relPath));
+        const uri = vscode.Uri.file(path.join(root, relPath));
         diagnostics.set(uri, findings.map((f) => toDiagnostic(f, uri)));
       }
       const counts = countBySeverity(result.findings);
-      let line = `${folder.name}: ${result.findings.length} finding(s)` +
+      let line = `${name}: ${result.findings.length} finding(s)` +
         ` (${counts.error} high, ${counts.warning} medium, ` +
         `${counts.information + counts.hint} low)`;
       if (result.summary) {
@@ -240,14 +331,16 @@ async function scanWorkspace(withReport: boolean): Promise<FolderScan[] | undefi
   } finally {
     scanning = false;
     if (scanQueued) {
-      scanQueued = false;
-      void scanWorkspace(false);
+      const next = scanQueued;
+      scanQueued = undefined;
+      void scanWorkspace(next.withReport, next.origin, next.targetRoot);
     }
   }
 }
 
-async function openReport(): Promise<void> {
-  const scans = await scanWorkspace(true);
+async function openReport(uri?: vscode.Uri): Promise<void> {
+  const scans = await scanWorkspace(
+    true, 'manual', uri ? targetRootFromUri(uri) : undefined);
   const reportFile = scans?.find((s) => s.reportFile)?.reportFile;
   if (!reportFile) {
     return;
@@ -266,14 +359,40 @@ async function openReport(): Promise<void> {
  * browser itself and serves until Ctrl+C). The editor never applies a
  * patch; accept/reject happens there.
  */
-function reviewWorkspace(): void {
-  const folders = vscode.workspace.workspaceFolders ?? [];
-  if (folders.length === 0) {
+async function reviewWorkspace(uri?: vscode.Uri): Promise<void> {
+  const root = targetRootFromUri(uri);
+  if (!root) {
     void vscode.window.showInformationMessage(
       'CodeGuardian: open a folder first, then review.');
     return;
   }
-  const root = folders[0].uri.fsPath;
+  // Check the CLI actually runs before opening a terminal that would just
+  // print "command not found" and sit there.
+  const probe = await runCli(['--version']);
+  if (probe.spawnError) {
+    setStatus('$(warning) CodeGuardian',
+      'CodeGuardian CLI not runnable. Click to scan for details.');
+    await reportCliFailure(probe, 'review');
+    return;
+  }
+  if (probe.code !== 0) {
+    const detail = probe.stderr.trim().split('\n').pop() ?? '';
+    output.appendLine(
+      `CodeGuardian review: "${settings().command} --version" exited ` +
+      `with code ${probe.code}${detail ? `: ${detail}` : ''}`);
+    const choice = await vscode.window.showErrorMessage(
+      `CodeGuardian: "${settings().command} --version" failed` +
+      `${detail ? `: ${detail}` : ''}. Fix the CLI or the ` +
+      '"codeguardian.command" setting, then retry.',
+      'Open Settings', 'Show Output');
+    if (choice === 'Open Settings') {
+      void vscode.commands.executeCommand(
+        'workbench.action.openSettings', 'codeguardian.command');
+    } else if (choice === 'Show Output') {
+      output.show();
+    }
+    return;
+  }
   const quote = (s: string): string => process.platform === 'win32'
     ? `"${s.replace(/"/g, '\\"')}"`
     : `'${s.replace(/'/g, `'\\''`)}'`;
@@ -295,7 +414,8 @@ export function activate(context: vscode.ExtensionContext): void {
     output,
     statusBar,
     vscode.commands.registerCommand('codeguardian.scanWorkspace',
-      () => scanWorkspace(false)),
+      (uri?: vscode.Uri) => scanWorkspace(
+        false, 'manual', uri ? targetRootFromUri(uri) : undefined)),
     vscode.commands.registerCommand('codeguardian.openReport', openReport),
     vscode.commands.registerCommand('codeguardian.reviewWorkspace',
       reviewWorkspace),
@@ -311,7 +431,7 @@ export function activate(context: vscode.ExtensionContext): void {
       if (saveTimer) {
         clearTimeout(saveTimer);
       }
-      saveTimer = setTimeout(() => void scanWorkspace(false), 500);
+      saveTimer = setTimeout(() => void scanWorkspace(false, 'save'), 500);
     }),
   );
 }

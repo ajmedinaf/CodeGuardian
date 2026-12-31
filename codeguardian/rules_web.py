@@ -361,7 +361,7 @@ def _strip_calls(text: str, names: tuple[str, ...]) -> str:
 # sanitizer output), absent = unknown origin.
 # --------------------------------------------------------------------------
 
-_SOURCES: dict[str, re.Pattern] = {
+_SOURCES: dict[str, re.Pattern[str]] = {
     "js": re.compile(
         r"\b(?:req|request|ctx)\s*\.\s*(?:query|body|params|headers|cookies|url|path|"
         r"originalUrl|hostname|ip)\b"
@@ -404,7 +404,7 @@ _SANITIZERS: dict[str, tuple[str, ...]] = {
 
 # Assignment left-hand sides per language. Group 1 = target(s), then the
 # operator, then the right-hand side runs to the statement end.
-_ASSIGN: dict[str, re.Pattern] = {
+_ASSIGN: dict[str, re.Pattern[str]] = {
     "js": re.compile(
         r"(?:\b(?:const|let|var)\s+|\bawait\s+|(?<![\w$.=!<>+\-*/%&|^?:]))"
         r"(\{[^}]*\}|\[[^\]]*\]|[\w$]+(?:\s*\.\s*[\w$]+)*)"
@@ -700,12 +700,12 @@ def _js_rules(f: _File, taint: _Taint) -> None:
         samesite_none = re.search(r"\bsameSite\s*:\s*['\"]none['\"]", options) and \
             not re.search(r"\bsecure\s*:\s*true\b", options)
         if insecure or no_secure or samesite_none:
-            fix = None
+            cookie_fix: Fix | None = None
             if no_secure:
                 at = args[2][0] + no_secure.start(1)
-                fix = f.make_fix([(at, at + 5, "true")],
-                                 "Only send the cookie over HTTPS.")
-            f.add("js/insecure-cookie", match.start(), fix=fix)
+                cookie_fix = f.make_fix([(at, at + 5, "true")],
+                                        "Only send the cookie over HTTPS.")
+            f.add("js/insecure-cookie", match.start(), fix=cookie_fix)
 
     # CORS '*' together with credentials, in one options object or header set.
     for match in re.finditer(r"\borigin\s*:\s*['\"]\*['\"]", plain):

@@ -16,6 +16,7 @@ import base64
 import binascii
 import json
 import re
+from typing import Any
 from urllib.parse import unquote, urlparse
 
 from .rules import Fix, Hit
@@ -203,7 +204,7 @@ def _invisible_hits(text: str) -> list[Hit]:
             "\ufe00-\ufe0f\U000e0000-\U000e007f\U000e0100-\U000e01ef]")
     if not _INVISIBLE_ANY.search(text):
         return []
-    per_line: dict[int, dict] = {}
+    per_line: dict[int, dict[str, Any]] = {}
     line = 1
     for index, char in enumerate(text):
         if char == "\n":
@@ -280,7 +281,7 @@ def _config_kind(path: str) -> str:
     return ""
 
 
-_CONFIG_PATTERNS: dict[str, list[tuple[re.Pattern, str, str]]] = {
+_CONFIG_PATTERNS: dict[str, list[tuple[re.Pattern[str], str, str]]] = {
     "claude": [
         (re.compile(r'"hooks"\s*:'), "high", "hooks run commands automatically"),
         (re.compile(r'"apiKeyHelper"\s*:'), "high",
@@ -418,7 +419,7 @@ def _unpinned_runner(command: str, args: list[str]) -> bool:
     return False
 
 
-def _mcp_server_reasons(server: dict) -> list[str]:
+def _mcp_server_reasons(server: dict[str, Any]) -> list[str]:
     reasons = []
     command = str(server.get("command", ""))
     raw_args = server.get("args", [])
@@ -492,7 +493,7 @@ def _mcp_hits(path: str, text: str) -> list[Hit]:
                 hits.append(_hit(rule, line_of(text, match.start()),
                                  explanation=label.capitalize() + "."))
         return hits
-    servers: dict = {}
+    servers: dict[str, Any] = {}
     for key in ("mcpServers", "servers"):
         if isinstance(data.get(key), dict):
             servers.update(data[key])
@@ -558,7 +559,7 @@ _NEGATION = re.compile(
     r"prohibido|forbidden|avoid|evita)\b", re.IGNORECASE)
 
 
-def _negated(line: str, match: re.Match) -> bool:
+def _negated(line: str, match: re.Match[str]) -> bool:
     prefix = line[:match.start()]
     if _NEGATION.search(prefix):
         return True

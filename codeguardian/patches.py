@@ -6,6 +6,7 @@ import ast
 import codecs
 import difflib
 from collections import Counter
+from typing import Any
 
 from .errors import GuardianError
 from .rules import Fix, analyze
@@ -15,7 +16,7 @@ def _add_imports(data: bytes, statements: list[str]) -> bytes:
     """Insert missing imports after the module docstring and existing imports."""
     try:
         tree = ast.parse(data)
-    except (SyntaxError, ValueError) as exc:
+    except (SyntaxError, ValueError, RecursionError) as exc:
         raise GuardianError("The patched file would not be valid Python") from exc
     present = {ast.unparse(n) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))}
     missing = [s for s in dict.fromkeys(statements) if s not in present]
@@ -33,7 +34,7 @@ def _add_imports(data: bytes, statements: list[str]) -> bytes:
             getattr(node.value, "value", None), str)
         if not (docstring or isinstance(node, (ast.Import, ast.ImportFrom))):
             break
-        index = node.end_lineno
+        index = node.end_lineno or index
     lines[index:index] = [s.encode() + eol for s in missing]
     return mark + b"".join(lines)
 
@@ -50,7 +51,7 @@ def apply_fix(path: str, data: bytes, fix: Fix) -> bytes:
             result = _add_imports(result, fix.imports)
         try:
             ast.parse(result)
-        except (SyntaxError, ValueError) as exc:
+        except (SyntaxError, ValueError, RecursionError) as exc:
             raise GuardianError("The patched file would not be valid Python") from exc
     if result == data:
         raise GuardianError("The proposal does not change anything")
@@ -68,7 +69,7 @@ def unified_diff(path: str, before: bytes, after: bytes) -> str:
     )
 
 
-def check_patch(path: str, before: bytes, after: bytes, rule: str) -> list[dict]:
+def check_patch(path: str, before: bytes, after: bytes, rule: str) -> list[dict[str, Any]]:
     """Re-run the built-in rules on the result. These inform; the human decides."""
     old = Counter(hit.rule for hit in analyze(path, before))
     new = Counter(hit.rule for hit in analyze(path, after))

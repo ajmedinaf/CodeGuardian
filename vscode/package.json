@@ -1,6 +1,6 @@
 {
   "activationEvents": [
-    "onStartupFinished"
+    "workspaceContains:**/*"
   ],
   "bugs": {
     "url": "https://github.com/ajmedinaf/CodeGuardian/issues"
@@ -14,21 +14,25 @@
       {
         "category": "CodeGuardian",
         "command": "codeguardian.scanWorkspace",
+        "icon": "$(shield)",
         "title": "Scan workspace"
       },
       {
         "category": "CodeGuardian",
         "command": "codeguardian.openReport",
+        "icon": "$(open-preview)",
         "title": "Open HTML report"
       },
       {
         "category": "CodeGuardian",
         "command": "codeguardian.reviewWorkspace",
+        "icon": "$(browser)",
         "title": "Review workspace (local browser UI)"
       },
       {
         "category": "CodeGuardian",
         "command": "codeguardian.clearDiagnostics",
+        "icon": "$(clear-all)",
         "title": "Clear diagnostics"
       }
     ],
@@ -64,6 +68,37 @@
         }
       },
       "title": "CodeGuardian"
+    },
+    "menus": {
+      "editor/context": [
+        {
+          "command": "codeguardian.scanWorkspace",
+          "group": "navigation",
+          "when": "resourceScheme == file"
+        },
+        {
+          "command": "codeguardian.reviewWorkspace",
+          "group": "navigation",
+          "when": "resourceScheme == file"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "codeguardian.scanWorkspace",
+          "group": "2_workspace",
+          "when": "explorerResourceIsFolder"
+        },
+        {
+          "command": "codeguardian.reviewWorkspace",
+          "group": "2_workspace",
+          "when": "explorerResourceIsFolder"
+        },
+        {
+          "command": "codeguardian.openReport",
+          "group": "2_workspace",
+          "when": "explorerResourceIsFolder"
+        }
+      ]
     }
   },
   "description": "Local code review findings in the Problems panel, from the CodeGuardian CLI. Nothing leaves your machine; fixes are only applied when you accept them in the local review UI.",
@@ -78,6 +113,7 @@
     "vscode": "^1.85.0"
   },
   "homepage": "https://github.com/ajmedinaf/CodeGuardian",
+  "icon": "images/icon.png",
   "keywords": [
     "code review",
     "security",

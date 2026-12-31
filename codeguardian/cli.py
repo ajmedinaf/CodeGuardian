@@ -5,12 +5,16 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
+import os
 import shutil
+import signal
 import sys
 import tempfile
+import threading
 import webbrowser
 from importlib import resources
 from pathlib import Path
+from typing import Any
 
 from . import __version__, audit, baseline, models, report_html, reports, runtime, update
 from .ai import Assistant, activate, connect
@@ -34,6 +38,7 @@ EPILOG = """examples:
   codeguardian https://github.com/owner/repo   clone (shallow) and review it
   codeguardian scan . --baseline --fail  CI: fail only on new findings
   codeguardian scan . --sarif out.sarif --report report.html
+  codeguardian scan . --no-cache --jobs 1   full sequential scan, no cache reuse
   codeguardian update                   download a verified update
 """
 
@@ -48,6 +53,16 @@ def _port(text: str) -> int:
     return port
 
 
+def _jobs(text: str) -> int:
+    try:
+        jobs = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a worker count: {text}") from None
+    if not 1 <= jobs <= 64:
+        raise argparse.ArgumentTypeError("jobs must be between 1 and 64 (1 = sequential)")
+    return jobs
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="codeguardian", epilog=EPILOG, formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -59,7 +74,16 @@ def build_parser() -> argparse.ArgumentParser:
     web.add_argument("--port", type=_port, default=0, help="default: a free port")
     web.add_argument("--no-browser", action="store_true", help="only print the address")
 
-    review = commands.add_parser("review", parents=[web], help="review a folder (default)")
+    perf = argparse.ArgumentParser(add_help=False)
+    perf.add_argument("--no-cache", action="store_true",
+                      help="do not reuse cached findings for unchanged files "
+                           "(also CODEGUARDIAN_NO_CACHE=1)")
+    perf.add_argument("--jobs", type=_jobs, default=None, metavar="N",
+                      help="parallel scan workers (default: CPU count, max 8; "
+                           "1 = sequential; also CODEGUARDIAN_JOBS)")
+
+    review = commands.add_parser("review", parents=[web, perf],
+                                 help="review a folder (default)")
     review.add_argument("path", nargs="?", default=".",
                         help="folder, or a repository URL to clone and review")
     review.add_argument("--keep-clone", action="store_true",
@@ -81,7 +105,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     commands.add_parser("demo", parents=[web], help="offline demo, no keys needed")
 
-    scan = commands.add_parser("scan", help="print findings without opening anything")
+    scan = commands.add_parser("scan", parents=[perf],
+                               help="print findings without opening anything")
     scan.add_argument("path", nargs="?", type=Path, default=Path("."))
     scan.add_argument("--findings", type=Path)
     scan.add_argument("--json", action="store_true")
@@ -150,12 +175,26 @@ def _serve(project: Project, args: argparse.Namespace) -> None:
     print("Press Ctrl+C to stop.", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
+    # SIGTERM (service managers, `kill`, container stop) must shut down as
+    # cleanly as Ctrl+C: otherwise atexit never runs and the llama-server
+    # child is orphaned holding its model in memory.
+    previous_term = None
+    if threading.current_thread() is threading.main_thread():
+        def _terminate(_signum: int, _frame: Any) -> None:
+            # shutdown() must run outside serve_forever's own thread.
+            threading.Thread(target=server.shutdown, daemon=True).start()
+        try:
+            previous_term = signal.signal(signal.SIGTERM, _terminate)
+        except (ValueError, OSError):  # not available everywhere
+            previous_term = None
     try:
         # Plain HTTP is intended: the server only listens on 127.0.0.1.
         server.serve_forever(poll_interval=0.25)  # NOSONAR
     except KeyboardInterrupt:
         print("\nStopped.")
     finally:
+        if previous_term is not None:
+            signal.signal(signal.SIGTERM, previous_term)
         server.server_close()
         project.assistant.close()
 
@@ -163,7 +202,8 @@ def _serve(project: Project, args: argparse.Namespace) -> None:
 def _scan(args: argparse.Namespace) -> int:
     if args.baseline is not None and args.write_baseline is not None:
         raise GuardianError("--baseline and --write-baseline cannot be used together")
-    project = Project(args.path, Assistant("none"), args.findings)
+    project = Project(args.path, Assistant("none"), args.findings,
+                      use_cache=not args.no_cache, jobs=args.jobs)
     state = project.state()
     findings = state["findings"]
     if args.sarif is not None:
@@ -210,10 +250,17 @@ def _update(args: argparse.Namespace) -> int:
     check = update.check_for_update(
         channel="prerelease" if args.prerelease else "stable")
     print(check.message)
-    if not check.update_available or args.check:
+    if not check.update_available or args.check or check.release is None:
         return 0 if check.status != "unavailable" else 1
-    if not args.yes and input("Install? [y/N] ").strip().lower() != "y":
-        return 0
+    if not args.yes:
+        try:
+            answer = input("Install? [y/N] ")
+        except EOFError:
+            print("No answer (stdin closed); nothing installed. "
+                  "Use `codeguardian update --yes` to install unattended.")
+            return 0
+        if answer.strip().lower() != "y":
+            return 0
     download = update.download_update(
         check.release, require_signature=True if args.require_signature else None)
     if download.signature_status != "verified":
@@ -299,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
             with tempfile.TemporaryDirectory(prefix="codeguardian-demo-") as folder:
                 root = create_demo(Path(folder))
                 print("Demo project (a throwaway copy): " + str(root))
-                _serve(Project(root, demo_assistant(),
+                _serve(Project(root, demo_assistant(), use_cache=False,
                                sandbox=sandbox if sandbox.available() else None), args)
             return 0
         notice = update.startup_update_notice()
@@ -311,11 +358,13 @@ def main(argv: list[str] | None = None) -> int:
             with clone_repo(spec, keep=args.keep_clone) as cloned:
                 has_tests = (cloned.path / "tests").is_dir() \
                     or args.test_cmd != DEFAULT_COMMAND
+                # A throwaway clone: caching it would only orphan entries.
                 _serve(Project(cloned.path,
                                connect(args.ai, args.model, args.model_tier,
                                        args.ai_endpoint),
                                args.findings,
-                               sandbox if has_tests and sandbox.available() else None),
+                               sandbox if has_tests and sandbox.available() else None,
+                               use_cache=False, jobs=args.jobs),
                        args)
             return 0
         root = Path(args.path)
@@ -329,8 +378,21 @@ def main(argv: list[str] | None = None) -> int:
         _serve(Project(root,
                        connect(args.ai, args.model, args.model_tier, args.ai_endpoint),
                        args.findings,
-                       sandbox if has_tests and sandbox.available() else None), args)
+                       sandbox if has_tests and sandbox.available() else None,
+                       use_cache=not args.no_cache, jobs=args.jobs), args)
         return 0
+    except BrokenPipeError:
+        # `codeguardian scan . | head`: the reader left; exit quietly
+        # instead of dumping a traceback on shutdown flush.
+        try:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(devnull, sys.stdout.fileno())
+        except OSError:
+            pass
+        return 0
+    except KeyboardInterrupt:
+        print("\nInterrupted.", file=sys.stderr)
+        return 130
     except (GuardianError, OSError, OverflowError) as exc:
         print("codeguardian: " + str(exc), file=sys.stderr)
         return 2

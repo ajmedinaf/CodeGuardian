@@ -5,6 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CodeGuardian — Seguridad con parches que tú apruebas</title>
 <meta name="description" content="CodeGuardian encuentra problemas de seguridad en tu código, propone el parche exacto y espera tu aprobación. Tu código no sale de tu máquina.">
+<!-- URL canónica prevista si se publica con GitHub Pages desde este repo.
+     Si se usa un dominio propio, cambiarla aquí y en og:url/twitter (ver site/README.md). -->
+<link rel="canonical" href="https://ajmedinaf.github.io/CodeGuardian/">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f8f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1512">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230e1512'/%3E%3Cpath fill='%234cc38a' d='M32 8 14 15v16c0 12 7.5 21 18 25 10.5-4 18-13 18-25V15z'/%3E%3Cpath fill='none' stroke='%2307130d' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' d='m22 32 7 7 13-15'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CodeGuardian">
+<meta property="og:locale" content="es_ES">
+<meta property="og:title" content="CodeGuardian — Seguridad con parches que tú apruebas">
+<meta property="og:description" content="Encuentra problemas de seguridad en tu código, propone el parche exacto y espera tu aprobación. 100 % local, sin cuentas ni claves de API.">
+<meta property="og:url" content="https://ajmedinaf.github.io/CodeGuardian/">
+<meta property="og:image" content="https://raw.githubusercontent.com/ajmedinaf/CodeGuardian/main/docs/images/review.png">
+<meta property="og:image:alt" content="Pantalla de revisión de CodeGuardian con un hallazgo, su diff y los botones de aceptar y rechazar">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CodeGuardian — Seguridad con parches que tú apruebas">
+<meta name="twitter:description" content="Encuentra problemas de seguridad en tu código, propone el parche exacto y espera tu aprobación. 100 % local, sin cuentas ni claves de API.">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/ajmedinaf/CodeGuardian/main/docs/images/review.png">
+<meta name="twitter:image:alt" content="Pantalla de revisión de CodeGuardian con un hallazgo, su diff y los botones de aceptar y rechazar">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "CodeGuardian",
+  "description": "Encuentra problemas de seguridad en tu código con reglas deterministas, propone el parche exacto y espera tu aprobación. Tu código no sale de tu máquina.",
+  "url": "https://ajmedinaf.github.io/CodeGuardian/",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Windows, macOS, Linux",
+  "inLanguage": "es",
+  "isAccessibleForFree": true,
+  "license": "https://github.com/ajmedinaf/CodeGuardian/blob/main/LICENSE",
+  "downloadUrl": "https://github.com/ajmedinaf/CodeGuardian/releases",
+  "softwareRequirements": "Python 3.11+",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR",
+    "availability": "https://schema.org/InStock"
+  }
+}
+</script>
 <style>
 :root{color-scheme:light dark;--bg:#f7f8f7;--surface:#fff;--surface2:#eef2ef;--text:#17201b;--muted:#52615a;--border:#d7dfda;--accent:#176b4d;--accent2:#0d4d36;--on-accent:#fff;--code-bg:#14211b;--code-text:#d9f2e4;--warn:#8a5a00;--radius:16px;--max:1120px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1512;--surface:#16201b;--surface2:#1d2a23;--text:#edf5f0;--muted:#a9bcb1;--border:#2b3d34;--accent:#4cc38a;--accent2:#7ee2ae;--on-accent:#07130d;--code-bg:#08100c;--code-text:#c9f0d9;--warn:#f2c14e}}
@@ -23,7 +64,7 @@ button{font:inherit;cursor:pointer}
 .eyebrow{display:inline-block;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:.25rem .9rem;font-size:.9rem;font-weight:700;color:var(--accent2)}
 h1{font-size:clamp(2rem,5.5vw,3.4rem);line-height:1.12;margin:1.2rem auto 1rem;max-width:20ch;letter-spacing:-.02em}
 .lead{font-size:clamp(1.05rem,2.4vw,1.3rem);color:var(--muted);max-width:62ch;margin:0 auto 2rem}
-.cta{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap}
+.cta{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap}.cta.start{justify-content:flex-start}
 .btn{display:inline-block;padding:.8rem 1.5rem;border-radius:999px;font-weight:700;text-decoration:none;border:1px solid var(--accent)}
 .btn.primary{background:var(--accent);color:var(--on-accent)}.btn.ghost{background:transparent;color:var(--accent2)}
 .note{color:var(--muted);font-size:.92rem;margin-top:1rem}
@@ -51,9 +92,9 @@ footer .wrap{display:flex;gap:1rem;flex-wrap:wrap;justify-content:space-between}
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
-<header>
+<header id="inicio">
   <div class="wrap nav">
-    <a class="logo" href="#">Code<span>Guardian</span></a>
+    <a class="logo" href="#inicio" aria-label="CodeGuardian, ir al inicio">Code<span>Guardian</span></a>
     <nav aria-label="Principal">
       <a href="#como-funciona">Cómo funciona</a>
       <a href="#demo">Demo</a>
@@ -87,7 +128,7 @@ footer .wrap{display:flex;gap:1rem;flex-wrap:wrap;justify-content:space-between}
         <article class="card"><span class="step-num" aria-hidden="true">3</span><h3>Tú decides</h3><p>Revisas el diff, aceptas o rechazas hallazgo a hallazgo. Rechazar no escribe nada y todo lo aceptado se puede deshacer.</p></article>
         <article class="card"><span class="step-num" aria-hidden="true">4</span><h3>Queda constancia</h3><p>Informe HTML para tu cliente o tu equipo, SARIF para GitHub Security y un registro de decisiones encadenado por hash y verificable.</p></article>
       </div>
-      <pre class="diff" aria-label="Ejemplo de parche propuesto"><code><span class="del">- data = yaml.load(text)</span>
+      <pre class="diff" role="region" tabindex="0" aria-label="Ejemplo de parche propuesto"><code><span class="del">- data = yaml.load(text)</span>
 <span class="add">+ data = yaml.safe_load(text)</span>
 
 <span class="del">- requests.get(url, verify=False)</span>
@@ -100,12 +141,15 @@ footer .wrap{display:flex;gap:1rem;flex-wrap:wrap;justify-content:space-between}
       <h2 id="h-demo">Demo en un minuto</h2>
       <p class="sub">El vídeo muestra el flujo real sobre una tienda deliberadamente vulnerable: hallazgos, apertura de uno, parche y diff, aceptación e informe HTML.</p>
       <div class="demo-box">
-        <video controls preload="metadata" aria-label="Vídeo de demostración de CodeGuardian">
+        <!-- Al publicar: copiar el MP4 como site/codeguardian-demo-v2.mp4, junto a
+             este index.html (no está en el repo). Si el vídeo no es 1280x720,
+             ajustar width/height a su resolución real. Ver site/README.md. -->
+        <video controls preload="metadata" width="1280" height="720" poster="demo-poster.svg" aria-label="Vídeo de demostración de CodeGuardian">
           <source src="codeguardian-demo-v2.mp4" type="video/mp4">
           Tu navegador no puede reproducir el vídeo. Puedes probar la demo tú mismo con el comando de abajo.
         </video>
         <p>¿Prefieres tocarla? La demo es local y funciona sin conexión:</p>
-        <pre><code>git clone https://github.com/ajmedinaf/CodeGuardian
+        <pre role="region" tabindex="0" aria-label="Comandos para probar la demo"><code>git clone https://github.com/ajmedinaf/CodeGuardian
 cd CodeGuardian
 python -m codeguardian demo</code></pre>
         <p class="note">Se abre tu navegador sobre una copia desechable de la tienda vulnerable. El escaneo, los diffs, las comprobaciones, Aceptar y Deshacer son reales.</p>
@@ -117,11 +161,11 @@ python -m codeguardian demo</code></pre>
     <div class="wrap">
       <h2 id="h-descargas">Descargas</h2>
       <p class="sub">Descarga la última versión desde GitHub Releases o clona el repositorio. Las actualizaciones se verifican por checksum.</p>
-      <div class="cta" style="justify-content:flex-start">
+      <div class="cta start">
         <a class="btn primary" href="https://github.com/ajmedinaf/CodeGuardian/releases">GitHub Releases</a>
         <a class="btn ghost" href="https://github.com/ajmedinaf/CodeGuardian">Ver el código</a>
       </div>
-      <pre><code>python -m pip install .
+      <pre role="region" tabindex="0" aria-label="Comandos de instalación"><code>python -m pip install .
 codeguardian /ruta/a/tu/proyecto</code></pre>
       <p class="note">Los artefactos de Linux se firman sin clave con Sigstore/Cosign en GitHub Actions. Consulta la <a href="https://github.com/ajmedinaf/CodeGuardian/blob/main/docs/signing.md">política de firma</a> para los comandos de verificación. Las compilaciones de macOS aún no están firmadas ni notarizadas.</p>
     </div>
@@ -151,6 +195,7 @@ codeguardian /ruta/a/tu/proyecto</code></pre>
           <ul><li>Análisis de tu proyecto</li><li>Parches revisados contigo</li><li>Informe HTML entregable</li><li>Tu código no sale de tu máquina</li></ul>
         </article>
       </div>
+      <p class="note">Pro y Auditoría aún no se pueden contratar: no hay pasarela de pago ni forma de compra en esta página, y sus precios y alcance pueden cambiar. Lo que hoy existe y se puede usar es la versión gratuita completa de GitHub.</p>
     </div>
   </section>
 

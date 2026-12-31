@@ -24,9 +24,10 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from .errors import GuardianError
-from .files import redact
+from .files import redact, write_text_atomic
 
 BASELINE_FILENAME = ".codeguardian-baseline.json"
 BASELINE_VERSION = 1
@@ -46,7 +47,7 @@ def _normalise_path(path: object) -> str:
     return text
 
 
-def _line_text(finding: Mapping) -> str:
+def _line_text(finding: Mapping[str, Any]) -> str:
     """The text that identifies a finding, redacted and whitespace-normalised.
 
     Project findings carry it as ``snippet`` (already redacted). The fallbacks
@@ -59,7 +60,7 @@ def _line_text(finding: Mapping) -> str:
     return ""
 
 
-def fingerprint(finding: Mapping) -> str:
+def fingerprint(finding: Mapping[str, Any]) -> str:
     """Stable identity of one finding: rule + file + line text, never the line number."""
     identity = "\0".join((
         "codeguardian-baseline/v1",
@@ -70,7 +71,7 @@ def fingerprint(finding: Mapping) -> str:
     return hashlib.sha256(identity.encode("utf-8")).hexdigest()
 
 
-def _eligible(finding: Mapping) -> bool:
+def _eligible(finding: Mapping[str, Any]) -> bool:
     """Only open findings belong in a baseline; decided ones are already handled."""
     return finding.get("status") in (None, "open")
 
@@ -79,10 +80,10 @@ def _eligible(finding: Mapping) -> bool:
 class BaselineComparison:
     """One scan measured against a baseline."""
 
-    new: list[dict]
-    known: list[dict]
+    new: list[dict[str, Any]]
+    known: list[dict[str, Any]]
     # Baseline entries (copies) whose "count" is how many copies disappeared.
-    resolved: list[dict]
+    resolved: list[dict[str, Any]]
 
     @property
     def summary(self) -> dict[str, int]:
@@ -96,8 +97,8 @@ class BaselineComparison:
 class Baseline:
     """The known findings of one project, loaded from or ready to save to JSON."""
 
-    def __init__(self, entries: Iterable[Mapping]):
-        self._entries: dict[str, dict] = {}
+    def __init__(self, entries: Iterable[Mapping[str, Any]]):
+        self._entries: dict[str, dict[str, Any]] = {}
         for entry in entries:
             checked = self._check_entry(entry)
             if checked["fingerprint"] in self._entries:
@@ -109,9 +110,9 @@ class Baseline:
     # -- construction ------------------------------------------------------
 
     @classmethod
-    def from_findings(cls, findings: Iterable[Mapping]) -> Baseline:
+    def from_findings(cls, findings: Iterable[Mapping[str, Any]]) -> Baseline:
         """Build a baseline from a scan's findings (open ones; others are skipped)."""
-        grouped: dict[str, dict] = {}
+        grouped: dict[str, dict[str, Any]] = {}
         for finding in findings:
             if not _eligible(finding):
                 continue
@@ -170,7 +171,7 @@ class Baseline:
             raise BaselineError(f"Corrupt baseline {path}: {exc}") from exc
 
     @staticmethod
-    def _check_entry(entry: Mapping) -> dict:
+    def _check_entry(entry: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(entry, Mapping):
             raise BaselineError("each entry must be an object")
         mark = entry.get("fingerprint")
@@ -200,12 +201,12 @@ class Baseline:
         return sum(entry["count"] for entry in self._entries.values())
 
     @property
-    def entries(self) -> list[dict]:
+    def entries(self) -> list[dict[str, Any]]:
         """Copies of the entries, sorted for stable diffs in version control."""
         rows = [dict(entry) for entry in self._entries.values()]
         return sorted(rows, key=lambda e: (e["path"], e["rule"], e["fingerprint"]))
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         # No timestamp: regenerating an unchanged baseline must be a no-op diff.
         return {"version": BASELINE_VERSION, "tool": "codeguardian", "entries": self.entries}
 
@@ -213,13 +214,13 @@ class Baseline:
         """Write the baseline as JSON. The parent folder must already exist."""
         path = Path(path)
         try:
-            path.write_text(json.dumps(self.to_dict(), indent=2, ensure_ascii=False) + "\n",
-                            encoding="utf-8")
+            write_text_atomic(
+                path, json.dumps(self.to_dict(), indent=2, ensure_ascii=False) + "\n")
         except OSError as exc:
             raise BaselineError(f"Could not write the baseline {path}: {exc}") from exc
         return path
 
-    def compare(self, findings: Iterable[Mapping]) -> BaselineComparison:
+    def compare(self, findings: Iterable[Mapping[str, Any]]) -> BaselineComparison:
         """Split a scan into new and known findings, and list what was resolved.
 
         Copies are matched by count: with two identical known findings and
@@ -251,7 +252,7 @@ def default_baseline_path(root: Path) -> Path:
     return Path(root) / BASELINE_FILENAME
 
 
-def build_baseline(findings: Iterable[Mapping]) -> Baseline:
+def build_baseline(findings: Iterable[Mapping[str, Any]]) -> Baseline:
     return Baseline.from_findings(findings)
 
 
@@ -259,13 +260,14 @@ def load_baseline(path: Path) -> Baseline:
     return Baseline.load(path)
 
 
-def write_baseline(findings: Iterable[Mapping], path: Path) -> Baseline:
+def write_baseline(findings: Iterable[Mapping[str, Any]], path: Path) -> Baseline:
     """Create a baseline from findings and write it to path in one step."""
     baseline = Baseline.from_findings(findings)
     baseline.save(path)
     return baseline
 
 
-def filter_findings(findings: Iterable[Mapping], baseline: Baseline) -> BaselineComparison:
+def filter_findings(findings: Iterable[Mapping[str, Any]],
+                    baseline: Baseline) -> BaselineComparison:
     """compare() as a free function, for callers that prefer that style."""
     return baseline.compare(findings)

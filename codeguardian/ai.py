@@ -14,8 +14,11 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from . import models, runtime
 from .errors import GuardianError
@@ -67,7 +70,7 @@ SCHEMA = {
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args):
+    def redirect_request(self, *args: Any) -> None:
         return None
 
 
@@ -75,8 +78,8 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
 
 
-def _request(url: str, body: dict | None = None, headers: dict | None = None,
-             timeout: float = 180) -> dict:
+def _request(url: str, body: dict[str, Any] | None = None, headers: dict[str, str] | None = None,
+             timeout: float = 180) -> dict[str, Any]:
     # Cloud calls may need the corporate proxy; local/LAN calls must never use it.
     local = url.startswith(("http://127.0.0.1", "http://localhost", "http://192.168.",
                             "http://10.", "http://172."))
@@ -87,7 +90,10 @@ def _request(url: str, body: dict | None = None, headers: dict | None = None,
     )
     try:
         with opener.open(request, timeout=timeout) as response:
-            return json.loads(response.read(4 * 1024 * 1024))
+            answer = json.loads(response.read(4 * 1024 * 1024))
+        if not isinstance(answer, dict):
+            raise GuardianError("The AI service returned an unreadable answer")
+        return answer
     except urllib.error.HTTPError as exc:
         # Never echo the response body: it can contain source code.
         raise GuardianError(f"The AI service answered HTTP {exc.code}. "
@@ -105,7 +111,7 @@ def _ollama(model: str, prompt: str, endpoint: str = OLLAMA_URL) -> str:
     })
     if answer.get("done_reason") not in {None, "stop"}:
         raise GuardianError("The local model's answer was cut off")
-    return answer["message"]["content"]
+    return str(answer["message"]["content"])
 
 
 def _anthropic(model: str, prompt: str, key: str) -> str:
@@ -122,7 +128,7 @@ def _anthropic(model: str, prompt: str, key: str) -> str:
     answer = _request("https://api.anthropic.com/v1/messages", body, headers)
     if answer.get("stop_reason") != "end_turn":
         raise GuardianError(f"Claude did not finish a proposal ({answer.get('stop_reason')})")
-    return "".join(b["text"] for b in answer["content"] if b["type"] == "text")
+    return "".join(str(b["text"]) for b in answer["content"] if b["type"] == "text")
 
 
 def _openai(model: str, prompt: str, key: str) -> str:
@@ -136,7 +142,7 @@ def _openai(model: str, prompt: str, key: str) -> str:
     choice = answer["choices"][0]
     if choice.get("finish_reason") != "stop":
         raise GuardianError("OpenAI did not finish a proposal")
-    return choice["message"]["content"]
+    return str(choice["message"]["content"])
 
 
 def _window(data: bytes, line: int) -> tuple[int, str]:
@@ -148,6 +154,8 @@ def _window(data: bytes, line: int) -> tuple[int, str]:
 
 def _to_fix(path: str, data: bytes, line: int, answer: object) -> Fix:
     """Validate the model's answer and locate its snippet in the real file."""
+    if not isinstance(answer, dict):
+        raise GuardianError("The AI answer did not have the expected shape")
     try:
         original, replacement, imports, explanation = (
             answer[key] for key in ("original", "replacement", "imports", "explanation"))
@@ -162,6 +170,8 @@ def _to_fix(path: str, data: bytes, line: int, answer: object) -> Fix:
         raise GuardianError("The AI could not propose a safe change for this finding")
     if REDACTED in original or REDACTED in replacement:
         raise GuardianError("The fix touches a hidden secret; edit this one by hand")
+    if len(imports) > 20:
+        raise GuardianError("The AI asked for too many imports")
     if len(replacement) > 12_000 or len(explanation) > 1500 or "\x00" in replacement:
         raise GuardianError("The AI answer is too large")
     for statement in imports:
@@ -213,7 +223,7 @@ class Assistant:
                 "ollama": f"Local AI: {self.model}"}.get(
                     self.provider, f"{self.provider.title()}: {self.model}")
 
-    def tier_state(self) -> dict:
+    def tier_state(self) -> dict[str, Any]:
         """What the UI needs to offer one-click local activation."""
         tier = self.tier or models.recommend(models.detect_hardware())
         pending = (0 if models.downloaded(tier) else tier.size) \
@@ -231,7 +241,7 @@ class Assistant:
     def external(self) -> bool:
         return self.provider in KEY_VARIABLES
 
-    def propose(self, path: str, data: bytes, finding: dict) -> Fix:
+    def propose(self, path: str, data: bytes, finding: dict[str, Any]) -> Fix:
         if self.provider == "none":
             tier = self.tier or models.recommend(models.detect_hardware())
             raise GuardianError(
@@ -276,16 +286,18 @@ class Assistant:
 def _ollama_model() -> str:
     """Best installed local coding model, or an empty string."""
     try:
-        names = [m["name"] for m in _request(OLLAMA_URL + "/api/tags", timeout=2)["models"]]
+        names = [m["name"] for m in _request(OLLAMA_URL + "/api/tags", timeout=2)["models"]
+                 if isinstance(m, dict) and isinstance(m.get("name"), str)]
     except (GuardianError, KeyError, TypeError):
         return ""
     coders = sorted((n for n in names if "coder" in n or "code" in n), reverse=True)
-    return (coders or names or [""])[0]
+    return str((coders or names or [""])[0])
 
 
 def _runtime_ready(name: str, endpoint: str = OLLAMA_URL) -> bool:
     try:
-        names = [m["name"] for m in _request(endpoint + "/api/tags", timeout=2)["models"]]
+        names = [m["name"] for m in _request(endpoint + "/api/tags", timeout=2)["models"]
+                 if isinstance(m, dict) and isinstance(m.get("name"), str)]
     except (GuardianError, KeyError, TypeError):
         return False
     return any(n == name or n.startswith(name + ":") for n in names)
@@ -302,7 +314,8 @@ def _local_assistant(tier: models.Tier, gpu: bool) -> Assistant:
     return Assistant("local", tier.ollama_name, tier=tier, server=server)
 
 
-def activate(tier: models.Tier, progress=None) -> Assistant:
+def activate(tier: models.Tier,
+             progress: Callable[[int, int], None] | None = None) -> Assistant:
     """Download runtime + model (once) and start the embedded llama.cpp.
 
     Nothing to install by hand and no Ollama: CodeGuardian fetches the
@@ -315,7 +328,7 @@ def activate(tier: models.Tier, progress=None) -> Assistant:
     model_bytes = 0 if models.downloaded(tier) else tier.size
     total = runtime_bytes + model_bytes
 
-    def report(offset: int):
+    def report(offset: int) -> Callable[[int, int], None] | None:
         return (lambda done, _total: progress(offset + done, total)) if progress else None
 
     try:
@@ -332,6 +345,7 @@ def activate(tier: models.Tier, progress=None) -> Assistant:
         progress(total, total)
     assistant = _local_assistant(tier, gpu)
     try:
+        assert assistant.server is not None
         assistant.server.start()  # load now, so "ready" really means ready
     except GuardianError:
         assistant.close()
@@ -340,6 +354,7 @@ def activate(tier: models.Tier, progress=None) -> Assistant:
         # Vulkan binary present but unusable here (driver): fall back to CPU.
         runtime.ensure_runtime(gpu=False)
         assistant = _local_assistant(tier, False)
+        assert assistant.server is not None
         assistant.server.start()
     return assistant
 
@@ -352,6 +367,13 @@ def connect(provider: str = "auto", model: str = "", tier_name: str = "",
         if not server:
             raise GuardianError("Enterprise tier needs --ai-endpoint http://server:11434 "
                                 "(or CODEGUARDIAN_AI_ENDPOINT)")
+        parsed = urllib.parse.urlsplit(server)
+        if (parsed.scheme not in ("http", "https") or not parsed.hostname
+                or parsed.username or parsed.password or parsed.query
+                or parsed.fragment):
+            raise GuardianError(
+                f"Invalid --ai-endpoint {server!r}: use http(s)://host[:port] "
+                "without credentials, query or fragment.")
         return Assistant("enterprise", model or os.environ.get("CODEGUARDIAN_MODEL", "")
                          or "codeguardian-standard", tier=models.TIERS["enterprise"],
                          endpoint=server)

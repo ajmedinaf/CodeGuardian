@@ -37,9 +37,23 @@ extension runs the command without a shell.
   and opens the report in your browser. Note: the CLI writes the report
   from the full, unfiltered state even in baseline mode, while the
   diagnostics show only new findings.
-- **CodeGuardian: Review workspace** — launches the local browser review
-  UI in a terminal (`codeguardian <root>`; Ctrl+C stops it).
+- **CodeGuardian: Review workspace** — checks the CLI runs
+  (`codeguardian --version`) first, then launches the local browser
+  review UI in a terminal (`codeguardian <root>`; Ctrl+C stops it). If
+  the CLI is missing or broken you get an actionable error instead of a
+  dead terminal.
 - **CodeGuardian: Clear diagnostics**.
+- **Menus** — right-click a folder in the Explorer for Scan / Review /
+  Open HTML report on that folder; right-click in the editor for Scan /
+  Review on the file's folder. A single-folder scan replaces only that
+  folder's diagnostics.
+- **If the CLI is missing** — the error shows the concrete install
+  command (`git clone https://github.com/ajmedinaf/CodeGuardian &&
+  python -m pip install ./CodeGuardian`, with a copy button) and a
+  shortcut to the `codeguardian.command` setting. Other launch failures
+  (not executable, Windows `.cmd` shim, wrong path…) get their own hint.
+  Save-triggered scans warn only once per session; the status bar keeps
+  showing the warning state and a manual scan always reports.
 - **Status bar** — shield icon with the current finding count; click to
   re-scan. The tooltip breaks the count down by severity and baseline.
 
@@ -63,9 +77,15 @@ npm run compile   # tsc -> out/
 ```
 
 Press F5 in VS Code (with this folder open) to run it in an Extension
-Development Host. `src/parse.ts` holds all CLI-output parsing and has no
-`vscode` import, so its tests run under plain Node; `src/extension.ts` is
-the only file touching the VS Code API.
+Development Host. `src/parse.ts` holds all CLI-output parsing and the pure
+decisions (baseline on/off, spawn-error advice, menu target root) and has
+no `vscode` import, so its tests run under plain Node; `src/extension.ts`
+is the only file touching the VS Code API.
+
+Activation is lazy: the extension loads when a workspace containing files
+is open (`workspaceContains:**/*`, so scan-on-save works there) or when one
+of its commands runs — not on every VS Code start. `images/icon.png` is
+the 128×128 Marketplace icon (source: `images/icon.svg`).
 
 ## Publishing checklist (not done yet)
 
@@ -79,18 +99,17 @@ maintainer must:
    DevOps account) and replace `"publisher": "codeguardian-placeholder"`
    in `package.json` with that publisher id. Check the extension name
    `codeguardian` is available under it.
-2. **Icon** — add a 128×128 PNG (e.g. `images/icon.png`) and reference it
-   as `"icon": "images/icon.png"` in `package.json`. The Marketplace
-   requires one; there is deliberately no placeholder art.
-3. **Personal Access Token** — create an Azure DevOps PAT with the
+2. **Personal Access Token** — create an Azure DevOps PAT with the
    *Marketplace → Publish* scope for the publisher's organization, then
    `npx vsce login <publisher-id>` (the token is stored by vsce, never
    commit it).
-4. **Package and publish** — from this folder:
-   `npm install && npx vsce package` to build/inspect the `.vsix`, then
+3. **Package and publish** — from this folder:
+   `npm install && npx vsce package` to build/inspect the `.vsix`
+   (a locally built `.vsix` installs via *Extensions: Install from
+   VSIX…* for testing), then
    `npx vsce publish` (or upload the `.vsix` in the Marketplace manage
    page). `vscode:prepublish` compiles TypeScript automatically;
    `.vscodeignore` keeps sources and `node_modules` out of the package.
-5. **Listing polish** — screenshots/GIF of the Problems panel, and verify
+4. **Listing polish** — screenshots/GIF of the Problems panel, and verify
    the README renders on the Marketplace (relative links to files outside
    this folder will not resolve there).

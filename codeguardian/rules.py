@@ -12,6 +12,7 @@ import re
 import shlex
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from typing import Protocol
 
 from .files import KNOWN_KEY
 
@@ -201,6 +202,15 @@ def _confidence(state: str) -> tuple[str, str | None]:
 
 
 
+class _Located(Protocol):
+    """An AST node with source positions (expr, stmt, arg, keyword...)."""
+
+    lineno: int
+    col_offset: int
+    end_lineno: int | None
+    end_col_offset: int | None
+
+
 class _Source:
     def __init__(self, data: bytes):
         self.data = data
@@ -213,15 +223,16 @@ class _Source:
     def offset(self, line: int, column: int) -> int:
         return self.starts[line - 1] + column
 
-    def span(self, node: ast.AST) -> tuple[int, int]:
+    def span(self, node: _Located) -> tuple[int, int]:
         return (self.offset(node.lineno, node.col_offset),
-                self.offset(node.end_lineno, node.end_col_offset))
+                self.offset(node.end_lineno or node.lineno,
+                            node.end_col_offset or node.col_offset))
 
-    def text(self, node: ast.AST) -> str:
+    def text(self, node: _Located) -> str:
         start, end = self.span(node)
         return self.data[start:end].decode("utf-8")
 
-    def replace(self, node: ast.AST, new: str) -> tuple[int, int, str]:
+    def replace(self, node: _Located, new: str) -> tuple[int, int, str]:
         return (*self.span(node), new)
 
 
@@ -261,14 +272,15 @@ def _plain_command(node: ast.AST) -> list[str] | None:
     return words if words and "=" not in words[0] else None
 
 
-def _eval(src, call, name, statements, scope) -> Iterator[Hit]:
+def _eval(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     if name != "eval" or not call.args:
         return
     state = _taint(scope, call.args[0])
     if state == "clean":
         return  # eval of a literal/internal value cannot be reached by input
 
-    def fix():
+    def fix() -> Fix | None:
         # A literal cannot be run, called or dotted, so those uses need a rewrite by hand.
         if (len(call.args) != 1 or call.keywords or id(call) in statements
                 or id(call) in src.used_as_object):
@@ -281,11 +293,12 @@ def _eval(src, call, name, statements, scope) -> Iterator[Hit]:
     yield Hit("py/eval", call.lineno, fix, confidence, severity)
 
 
-def _os_system(src, call, name, statements, scope) -> Iterator[Hit]:
+def _os_system(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     if name != "os.system":
         return
 
-    def fix():
+    def fix() -> Fix | None:
         words = _plain_command(call.args[0]) if len(call.args) == 1 else None
         # Only when the return value is unused: run() returns a different type.
         if words is None or id(call) not in statements:
@@ -298,12 +311,13 @@ def _os_system(src, call, name, statements, scope) -> Iterator[Hit]:
     yield Hit("py/os-system", call.lineno, fix, confidence, severity)
 
 
-def _shell_true(src, call, name, statements, scope) -> Iterator[Hit]:
+def _shell_true(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     shell = _keyword(call, "shell")
     if not (name.startswith("subprocess.") and shell and _is_constant(shell.value, True)):
         return
 
-    def fix():
+    def fix() -> Fix | None:
         if call.args and isinstance(call.args[0], (ast.List, ast.Tuple)):
             # Already an argument list: only the shell flag is wrong.
             return Fix([src.replace(shell.value, "False")],
@@ -318,7 +332,8 @@ def _shell_true(src, call, name, statements, scope) -> Iterator[Hit]:
     yield Hit("py/shell-true", call.lineno, fix, confidence, severity)
 
 
-def _yaml_load(src, call, name, statements, scope) -> Iterator[Hit]:
+def _yaml_load(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     if name != "yaml.load":
         return
     args = call.args
@@ -327,7 +342,7 @@ def _yaml_load(src, call, name, statements, scope) -> Iterator[Hit]:
     if chosen is not None and "Safe" in dotted_name(chosen):
         return
 
-    def fix():
+    def fix() -> Fix | None:
         if len(args) != 1 or any(k.arg != "Loader" for k in call.keywords):
             return None
         return Fix([src.replace(call, f"yaml.safe_load({src.text(args[0])})")],
@@ -336,7 +351,8 @@ def _yaml_load(src, call, name, statements, scope) -> Iterator[Hit]:
     yield Hit("py/yaml-load", call.lineno, fix, confidence, severity)
 
 
-def _pickle(src, call, name, statements, scope) -> Iterator[Hit]:
+def _pickle(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     if name in {"pickle.loads", "pickle.load"} and call.args:
         state = _taint(scope, call.args[0])
         if state == "clean":
@@ -348,14 +364,15 @@ def _pickle(src, call, name, statements, scope) -> Iterator[Hit]:
 _WEAK_NAME = re.compile(r"(?i)md5|sha_?1(?!\d)")
 
 
-def _weak_hash(src, call, name, statements, scope) -> Iterator[Hit]:
+def _weak_hash(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     opt_out = _keyword(call, "usedforsecurity")
     if name not in {"hashlib.md5", "hashlib.sha1"}:
         return
     if opt_out and _is_constant(opt_out.value, False):
         return
 
-    def fix():
+    def fix() -> Fix | None:
         if id(call) in src.implements_weak_hash:
             return None  # the code is named after the algorithm: swapping it breaks it
         return Fix([src.replace(call.func, "hashlib.sha256")],
@@ -399,7 +416,8 @@ def _joined(part: ast.expr) -> list[ast.expr]:
 
 
 
-def _sql(src, call, name, statements, scope) -> Iterator[Hit]:
+def _sql(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     method = call.func.attr if isinstance(call.func, ast.Attribute) else ""
     if method not in {"execute", "executemany"} or not call.args:
         return
@@ -421,7 +439,8 @@ def _sql(src, call, name, statements, scope) -> Iterator[Hit]:
     yield Hit("py/sql-injection", call.lineno, None, confidence, severity)
 
 
-def _tls_off(src, call, name, statements, scope) -> Iterator[Hit]:
+def _tls_off(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     verify = _keyword(call, "verify")
     root = dotted_name(call.func).split(".")[0]
     client = (name.split(".")[0] in {"requests", "httpx"} or root in scope.sessions
@@ -430,7 +449,7 @@ def _tls_off(src, call, name, statements, scope) -> Iterator[Hit]:
     if not (client and verify and _is_constant(verify.value, False)):
         return
 
-    def fix():
+    def fix() -> Fix | None:
         start, end = src.span(verify)
         head = src.data[:start].rstrip()
         if head.endswith(b","):
@@ -451,20 +470,22 @@ def _tls_off(src, call, name, statements, scope) -> Iterator[Hit]:
     yield Hit("py/tls-off", verify.value.lineno, fix)
 
 
-def _debug_on(src, call, name, statements, scope) -> Iterator[Hit]:
+def _debug_on(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     debug = _keyword(call, "debug")
     root = dotted_name(call.func).split(".")[0]
     flask = root in scope.flask_apps or root.endswith(("app", "application"))
     if not (name.endswith(".run") and flask and debug and _is_constant(debug.value, True)):
         return
 
-    def fix():
+    def fix() -> Fix | None:
         return Fix([src.replace(debug.value, "False")], "Turns the interactive debugger off.")
     yield Hit("py/debug-on", debug.value.lineno, fix)
 
 
 
-def _deserialize(src, call, name, statements, scope) -> Iterator[Hit]:
+def _deserialize(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     if name in {"marshal.load", "marshal.loads", "dill.load", "dill.loads",
                 "shelve.open"} and call.args:
         state = _taint(scope, call.args[0])
@@ -474,12 +495,13 @@ def _deserialize(src, call, name, statements, scope) -> Iterator[Hit]:
         yield Hit("py/unsafe-deserialize", call.lineno, None, confidence, severity)
 
 
-def _jwt(src, call, name, statements, scope) -> Iterator[Hit]:
+def _jwt(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     if name != "jwt.decode":
         return
     verify = _keyword(call, "verify")
     if verify and _is_constant(verify.value, False):
-        def fix():
+        def fix() -> Fix | None:
             return Fix([src.replace(verify.value, "True")],
                        "Verifies the signature, so forged tokens are rejected.")
         yield Hit("py/jwt-verify-off", call.lineno, fix)
@@ -489,17 +511,18 @@ def _jwt(src, call, name, statements, scope) -> Iterator[Hit]:
         for key, value in zip(options.value.keys, options.value.values, strict=True):
             if (isinstance(key, ast.Constant) and key.value == "verify_signature"
                     and _is_constant(value, False)):
-                def fix(value=value):
+                def fix_value(value: ast.expr = value) -> Fix | None:
                     return Fix([src.replace(value, "True")],
                                "Verifies the signature, so forged tokens are rejected.")
-                yield Hit("py/jwt-verify-off", call.lineno, fix)
+                yield Hit("py/jwt-verify-off", call.lineno, fix_value)
 
 
-def _xxe(src, call, name, statements, scope) -> Iterator[Hit]:
+def _xxe(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     if name == "lxml.etree.XMLParser":
         resolve = _keyword(call, "resolve_entities")
         if resolve and _is_constant(resolve.value, True):
-            def fix():
+            def fix() -> Fix | None:
                 return Fix([src.replace(resolve.value, "False")],
                            "External entities are no longer resolved.")
             yield Hit("py/xxe", call.lineno, fix)
@@ -508,7 +531,7 @@ def _xxe(src, call, name, statements, scope) -> Iterator[Hit]:
         if _keyword(call, "parser") is not None:
             return  # a parser was chosen explicitly; assume it is configured
 
-        def fix():
+        def fix() -> Fix | None:
             if call.keywords:
                 return None
             return Fix([src.replace(
@@ -521,7 +544,8 @@ def _xxe(src, call, name, statements, scope) -> Iterator[Hit]:
 _HTTP_METHODS = {"get", "post", "put", "patch", "delete", "head", "request"}
 
 
-def _ssrf(src, call, name, statements, scope) -> Iterator[Hit]:
+def _ssrf(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     parts = name.split(".")
     http = (len(parts) == 2 and parts[0] in {"requests", "httpx"}
             and parts[1] in _HTTP_METHODS) or name in {
@@ -535,7 +559,8 @@ def _ssrf(src, call, name, statements, scope) -> Iterator[Hit]:
         yield Hit("py/ssrf", call.lineno, None, confidence, severity)
 
 
-def _path_traversal(src, call, name, statements, scope) -> Iterator[Hit]:
+def _path_traversal(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     if name in {"open", "io.open", "os.open"} and call.args:
         state = _taint(scope, call.args[0])
         if state in {"tainted", "local"}:
@@ -543,7 +568,8 @@ def _path_traversal(src, call, name, statements, scope) -> Iterator[Hit]:
             yield Hit("py/path-traversal", call.lineno, None, confidence, severity)
 
 
-def _cors(src, call, name, statements, scope) -> Iterator[Hit]:
+def _cors(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     origins = _keyword(call, "allow_origins")
     credentials = _keyword(call, "allow_credentials")
     if not (origins and credentials and _is_constant(credentials.value, True)):
@@ -553,19 +579,21 @@ def _cors(src, call, name, statements, scope) -> Iterator[Hit]:
             for elt in origins.value.elts)):
         return
 
-    def fix():
+    def fix() -> Fix | None:
         return Fix([src.replace(credentials.value, "False")],
                    "Credentials are no longer sent to any origin. Better: list the "
                    "exact origins you trust and keep credentials on.")
     yield Hit("py/cors-open", call.lineno, fix)
 
 
-def _tempfile(src, call, name, statements, scope) -> Iterator[Hit]:
+def _tempfile(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     if name == "tempfile.mktemp":
         yield Hit("py/insecure-tempfile", call.lineno)
 
 
-def _chmod(src, call, name, statements, scope) -> Iterator[Hit]:
+def _chmod(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope) -> Iterator[Hit]:
     if name != "os.chmod" or len(call.args) < 2:
         return
     mode = call.args[1]
@@ -574,7 +602,7 @@ def _chmod(src, call, name, statements, scope) -> Iterator[Hit]:
     if mode.value & 0o006 == 0o006:  # world-readable and world-writable
         safer = "0o700" if mode.value & 0o100 else "0o600"
 
-        def fix():
+        def fix() -> Fix | None:
             return Fix([src.replace(mode, safer)],
                        f"Only the owner can access it now ({safer}).")
         yield Hit("py/chmod-wide", call.lineno, fix)
@@ -583,11 +611,13 @@ def _chmod(src, call, name, statements, scope) -> Iterator[Hit]:
 _SECRET_CONTEXT = re.compile(r"(?i)(token|password|passwd|secret|session|otp|api_?key)")
 
 
-def _weak_random(src, call, name, statements, scope, target: str = "") -> Iterator[Hit]:
+def _weak_random(src: _Source, call: ast.Call, name: str,
+          statements: set[int], scope: _Scope,
+          target: str = "") -> Iterator[Hit]:
     if not name.startswith("random.") or not _SECRET_CONTEXT.search(target):
         return
 
-    def fix():
+    def fix() -> Fix | None:
         if name != "random.choice":
             return None
         return Fix([src.replace(call.func, "secrets.choice")],
@@ -609,6 +639,8 @@ _SLUG = re.compile(r"_?[a-z]+(?:[_-][a-z]+)+")
 
 
 def _secret_hits(src: _Source, node: ast.Assign | ast.AnnAssign) -> Iterator[Hit]:
+    target: ast.expr
+    value: ast.expr | None
     if isinstance(node, ast.AnnAssign):
         target, value = node.target, node.value
     else:
@@ -625,7 +657,7 @@ def _secret_hits(src: _Source, node: ast.Assign | ast.AnnAssign) -> Iterator[Hit
             or (_SLUG.fullmatch(text) and _SECRET_NAME.search(text))):
         return
 
-    def fix_secret():
+    def fix_secret() -> Fix | None:
         variable = target.id.upper()
         return Fix([src.replace(value, f'os.environ["{variable}"]')],
                    f"Reads the value from the {variable} environment variable instead. "
@@ -634,7 +666,8 @@ def _secret_hits(src: _Source, node: ast.Assign | ast.AnnAssign) -> Iterator[Hit
     yield Hit("py/secret", node.lineno, fix_secret)
 
 
-def _default_hits(src: _Source, function: ast.FunctionDef) -> Iterator[Hit]:
+def _default_hits(src: _Source,
+                  function: ast.FunctionDef | ast.AsyncFunctionDef) -> Iterator[Hit]:
     arguments = function.args
     positional = arguments.posonlyargs + arguments.args
     pairs = list(zip(positional[len(positional) - len(arguments.defaults):],
@@ -644,7 +677,8 @@ def _default_hits(src: _Source, function: ast.FunctionDef) -> Iterator[Hit]:
         if not isinstance(default, (ast.List, ast.Dict, ast.Set)):
             continue
 
-        def fix_default(argument=argument, default=default):
+        def fix_default(argument: ast.arg = argument,
+                        default: ast.expr = default) -> Fix | None:
             body = function.body
             first = body[0]
             docstring = (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
@@ -656,7 +690,8 @@ def _default_hits(src: _Source, function: ast.FunctionDef) -> Iterator[Hit]:
             indent_start = line_start
             if docstring and len(body) == 1:
                 # Keep the docstring a docstring: the guard goes after it.
-                indent_start = src.starts[first.end_lineno] if first.end_lineno < len(src.starts) \
+                indent_start = src.starts[first.end_lineno] \
+                    if first.end_lineno is not None and first.end_lineno < len(src.starts) \
                     else len(src.data)
             if indent.strip() or getattr(first, "decorator_list", None):
                 return None
@@ -669,9 +704,16 @@ def _default_hits(src: _Source, function: ast.FunctionDef) -> Iterator[Hit]:
         yield Hit("py/mutable-default", default.lineno, fix_default)
 
 
-def _mark_uses(src: _Source, tree: ast.Module) -> None:
-    """Note the calls where a mechanical fix would break the surrounding code."""
+def _mark_uses(src: _Source, tree: ast.Module) -> set[int]:
+    """Note the calls where a mechanical fix would break the surrounding code.
+
+    Also returns the statement-level calls, collected in the same walk:
+    this used to be a second full ast.walk per Python file.
+    """
+    statements: set[int] = set()
     for node in ast.walk(tree):
+        if isinstance(node, ast.Expr):
+            statements.add(id(node.value))
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Call):
             src.used_as_object.add(id(node.func))
         elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Call):
@@ -680,6 +722,7 @@ def _mark_uses(src: _Source, tree: ast.Module) -> None:
                 and _WEAK_NAME.search(node.name)):
             src.implements_weak_hash.update(
                 id(inner) for inner in ast.walk(node) if isinstance(inner, ast.Call))
+    return statements
 
 
 def _bind(scope: _Scope, target: ast.AST, state: str) -> None:
@@ -755,11 +798,11 @@ def _visit(src: _Source, node: ast.AST, scope: _Scope,
                         if isinstance(value, ast.Call) else "")
             for target in targets:
                 if isinstance(target, ast.Name):
-                    for inner in ast.walk(value):
-                        if isinstance(inner, ast.Call):
+                    for nested in ast.walk(value):
+                        if isinstance(nested, ast.Call):
                             yield from _weak_random(
-                                src, inner,
-                                _resolve(scope, dotted_name(inner.func)),
+                                src, nested,
+                                _resolve(scope, dotted_name(nested.func)),
                                 statements, scope, target.id)
                     if resolved in {"flask.Flask", "Flask"}:
                         scope.flask_apps.add(target.id)
@@ -791,7 +834,7 @@ def _visit(src: _Source, node: ast.AST, scope: _Scope,
         return
     if isinstance(node, ast.ExceptHandler):
         if node.type is None:
-            def fix_except(node=node):
+            def fix_except(node: ast.ExceptHandler = node) -> Fix | None:
                 start = src.offset(node.lineno, node.col_offset)
                 return Fix([(start, start + len("except"), "except Exception")],
                            "Catches errors but lets Ctrl+C and shutdown through.")
@@ -819,9 +862,11 @@ def _python_hits(data: bytes) -> Iterator[Hit]:
     except (SyntaxError, ValueError, RecursionError):
         return
     src = _Source(data)
-    statement_calls = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr)}
-    _mark_uses(src, tree)
-    yield from _visit(src, tree, _Scope(), statement_calls)
+    try:
+        statement_calls = _mark_uses(src, tree)
+        yield from _visit(src, tree, _Scope(), statement_calls)
+    except RecursionError:
+        return  # pathologically nested file: line rules still reported
 
 _JAVA_HASH = re.compile(rb'MessageDigest\.getInstance\(\s*"(MD5|SHA-?1)"')
 _JAVA_EXEC = re.compile(rb"Runtime\.getRuntime\(\)\.exec\(")
@@ -880,7 +925,7 @@ def _line_hits(data: bytes, suffix: str) -> Iterator[Hit]:
             visible = visible_lines[number - 1]
             match = _JAVA_HASH.search(visible)
             if match:
-                def fix_hash(match=match, base=offset):
+                def fix_hash(match: re.Match[bytes] = match, base: int = offset) -> Fix | None:
                     return Fix([(base + match.start(1), base + match.end(1), "SHA-256")],
                                "SHA-256 is collision resistant. Digests change, so migrate "
                                "any stored values.")
@@ -920,17 +965,22 @@ def _register_extra_rules() -> None:
     base_analyze = analyze
 
     def analyze_all(path: str, data: bytes) -> list[Hit]:
-        hits = base_analyze(path, data)
-        hits += analyze_web(path, data)
-        hits += analyze_infra(path, data)
-        hits += analyze_agent(path, data)
-        hits += analyze_more(path, data)
+        hits: list[Hit] = []
+        for pack in (base_analyze, analyze_web, analyze_infra,
+                     analyze_agent, analyze_more):
+            try:
+                hits += pack(path, data)
+            except RecursionError:
+                continue  # one pack choking on nesting must not lose the rest
         # Explicit suppression: `codeguardian:ignore=<rule-id>` on the same
         # line, for fixtures and reviewed exceptions. No blanket ignores.
-        lines = data.decode("utf-8", "replace").split("\n")
-        hits = [h for h in hits if not (
-            1 <= h.line <= len(lines)
-            and f"codeguardian:ignore={h.rule}" in lines[h.line - 1])]
+        # The byte check first: almost no file carries a suppression, and
+        # decoding + splitting every file just to look for one is waste.
+        if b"codeguardian:ignore=" in data:
+            lines = data.decode("utf-8", "replace").split("\n")
+            hits = [h for h in hits if not (
+                1 <= h.line <= len(lines)
+                and f"codeguardian:ignore={h.rule}" in lines[h.line - 1])]
         # One finding per rule and line; keep the first (base rules win,
         # they carry the most specific fix).
         # A literal secret that is also a known key format is one finding.
