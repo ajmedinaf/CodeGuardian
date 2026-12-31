@@ -36,7 +36,10 @@ def call(server, method, path, body=None, **headers):
 
 def test_page_and_full_review_over_http(server):
     status, page = call(server, "GET", "/")
-    assert status == 200 and server.token.encode() in page
+    # The token is never served: it only travels in the launch URL, so a
+    # local process fetching the page cannot learn it.
+    assert status == 200 and server.token.encode() not in page
+    assert server.token in server.url
     for asset in ("/app.js", "/style.css"):
         assert call(server, "GET", asset)[0] == 200
     fid = json.loads(call(server, "GET", "/api/state")[1])["findings"][0]["id"]

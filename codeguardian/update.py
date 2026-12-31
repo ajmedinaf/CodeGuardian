@@ -67,6 +67,7 @@ from pathlib import Path
 from typing import Any
 
 from codeguardian import __version__ as CURRENT_VERSION
+from codeguardian.errors import GuardianError
 
 REPO = "ajmedinaf/CodeGuardian"
 SIGNER_WORKFLOW = f"{REPO}/.github/workflows/release.yml"
@@ -104,8 +105,12 @@ Opener = Callable[[urllib.request.Request, float], Any]
 SignatureVerifier = Callable[[Path], str]
 
 
-class UpdateError(RuntimeError):
-    """An update operation failed in a way that is safe to show the user."""
+class UpdateError(GuardianError):
+    """An update operation failed in a way that is safe to show the user.
+
+    A GuardianError so the CLI reports it as one clean line (exit 2)
+    instead of a traceback.
+    """
 
 
 class VerificationError(UpdateError):
@@ -239,11 +244,16 @@ def _url_allowed(url: str) -> bool:
         parsed = urllib.parse.urlsplit(url)
     except ValueError:
         return False
+    try:
+        port = parsed.port
+    except ValueError:
+        return False
     return (
         parsed.scheme == "https"
         and parsed.hostname in ALLOWED_HOSTS
         and parsed.username is None
         and parsed.password is None
+        and port in (None, 443)
     )
 
 
@@ -505,8 +515,12 @@ def verify_signature(path: Path, *, timeout: float = 60.0) -> str:
     gh = shutil.which("gh")
     if gh is None:
         return "unavailable"
+    # No inherited tokens, and no GH_HOST/GH_CONFIG_DIR redirection: the
+    # attestation must be checked against github.com, not an enterprise
+    # host some environment variable points at.
     env = {k: v for k, v in os.environ.items()
-           if k not in ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN")}
+           if k not in ("GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN",
+                        "GH_HOST", "GH_CONFIG_DIR", "GH_REPO")}
     env["GH_PROMPT_DISABLED"] = "1"
     try:
         result = subprocess.run(
@@ -746,8 +760,10 @@ def _extract_binary(archive: Path, dest_dir: Path, binary: str) -> Path:
             except BaseException:
                 temp.unlink(missing_ok=True)
                 raise
-    except zipfile.BadZipFile as exc:
-        raise UpdateError(f"{archive} is not a valid ZIP archive.") from exc
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
+        # Corrupt, encrypted or exotic-compression archives: a clean refusal,
+        # not a traceback (RuntimeError is what zipfile raises for those).
+        raise UpdateError(f"{archive} is not a usable ZIP archive.") from exc
     if os.name == "posix":
         temp.chmod(0o755)
     return temp

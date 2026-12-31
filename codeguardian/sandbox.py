@@ -19,7 +19,12 @@ from .files import SKIP_DIRS
 
 DEFAULT_IMAGE = "python:3.11-slim-bookworm"
 DEFAULT_COMMAND = "python -m unittest discover -s tests"
-_PRIVATE = shutil.ignore_patterns(*SKIP_DIRS, ".env*", "*.pem", "*.key")
+# Never copy credentials into the sandbox, even though it has no network:
+# the test output channel (pass/fail, counts) must not become an oracle.
+_PRIVATE = shutil.ignore_patterns(
+    *SKIP_DIRS, ".env*", "*.pem", "*.key", "*.p12", "*.pfx", ".ssh", ".aws",
+    ".gnupg", "id_rsa*", "id_ed25519*", "id_ecdsa*", "credentials.json",
+    ".npmrc", ".pypirc", ".netrc")
 
 
 def _docker_env() -> dict:

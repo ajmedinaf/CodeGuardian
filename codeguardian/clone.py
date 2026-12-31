@@ -199,10 +199,34 @@ def _validate_host(hostname: str, original: str) -> str:
     host = hostname.rstrip(".").lower()
     if not host:
         raise GuardianError(f"Repository URL has no host: {original!r}")
+    if host == "localhost" or host.endswith(".localhost"):
+        raise GuardianError(
+            "Refusing to clone from a loopback address. Clone it yourself "
+            f"and pass the folder: {original!r}")
     try:
-        return str(ipaddress.ip_address(host))
+        address = ipaddress.ip_address(host)
     except ValueError:
-        pass
+        address = None
+    if address is not None:
+        # Unwrap IPv4-mapped IPv6 (::ffff:127.0.0.1) before judging it.
+        mapped = getattr(address, "ipv4_mapped", None)
+        judged = mapped if mapped is not None else address
+        if (judged.is_loopback or judged.is_link_local or judged.is_multicast
+                or judged.is_unspecified or judged.is_reserved):
+            # Loopback/link-local includes cloud metadata endpoints
+            # (169.254.169.254): a pasted URL must not turn the clone into
+            # a request against services on this machine or its link.
+            # RFC1918 addresses stay allowed: self-hosted company git
+            # servers legitimately live there, and the user typed the URL.
+            raise GuardianError(
+                "Refusing to clone from a loopback or link-local address. "
+                f"Clone it yourself and pass the folder: {original!r}")
+        return str(address)
+    labels = host.split(".")
+    if all(re.fullmatch(r"0x[0-9a-f]+|[0-9]+", label) for label in labels):
+        # Non-canonical IPv4 forms (2130706433, 0x7f.0.0.1, 0177.0.0.1):
+        # curl/git would read these as addresses the checks above never saw.
+        raise GuardianError(f"Not a valid host in repository URL: {original!r}")
     try:
         host = host.encode("idna").decode("ascii")
     except UnicodeError:
@@ -470,10 +494,17 @@ def _warn_stderr(message: str) -> None:
     print(message, file=sys.stderr)
 
 
+# Overrides applied to every git invocation inside a clone, so a local
+# config edited during review (e.g. an accepted fix touching .git/config)
+# cannot turn `git status` into command execution via fsmonitor/hooks.
+_GIT_SAFE = ["-c", "core.fsmonitor=false", "-c", f"core.hooksPath={os.devnull}",
+             "-c", "core.untrackedCache=false", "-c", "credential.helper="]
+
+
 def _git_output(git: str, repo: Path, args: list[str],
                 env: dict[str, str]) -> str:
     try:
-        result = _run_git([git, "-C", str(repo), *args],
+        result = _run_git([git, "-C", str(repo), *_GIT_SAFE, *args],
                           timeout=_STATUS_TIMEOUT, env=env)
     except (_GitTimeout, OSError):
         return ""
@@ -533,7 +564,7 @@ class TemporaryClone:
         env = _git_env()
         try:
             result = _run_git(
-                [self._git, "-C", str(self.path), "status",
+                [self._git, "-C", str(self.path), *_GIT_SAFE, "status",
                  "--porcelain=v1", "--untracked-files=normal"],
                 timeout=_STATUS_TIMEOUT, env=env)
         except (_GitTimeout, OSError):

@@ -1,0 +1,684 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "tools": [
+      {
+        "vendor": "CodeGuardian",
+        "name": "scripts/sbom.py"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "bom-ref": "pkg:pypi/codeguardian-review@2.0.0",
+      "name": "codeguardian-review",
+      "version": "2.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/codeguardian-review@2.0.0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ajmedinaf/CodeGuardian"
+        }
+      ],
+      "properties": [
+        {
+          "name": "codeguardian:runtime-dependencies",
+          "value": "none"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "llama.cpp-b13842-llama-b13842-bin-macos-arm64.tar.gz",
+      "name": "llama.cpp (llama-server)",
+      "version": "b13842",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "521315441466304bd7af15533003b6f95eb5e0ef6e204c7c5f1b9327a756b3bd"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13842/llama-b13842-bin-macos-arm64.tar.gz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "codeguardian:platform",
+          "value": "Darwin arm64"
+        },
+        {
+          "name": "codeguardian:filename",
+          "value": "llama-b13842-bin-macos-arm64.tar.gz"
+        },
+        {
+          "name": "codeguardian:size-bytes",
+          "value": "17992012"
+        },
+        {
+          "name": "codeguardian:usage",
+          "value": "downloaded once on user request; SHA-256 verified"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "llama.cpp-b13842-llama-b13842-bin-ubuntu-arm64.tar.gz",
+      "name": "llama.cpp (llama-server)",
+      "version": "b13842",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bd69e066b5a1874d9d20869d04344501ab39efbc9bf99ee0ed41c426149405ae"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13842/llama-b13842-bin-ubuntu-arm64.tar.gz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "codeguardian:platform",
+          "value": "Linux aarch64"
+        },
+        {
+          "name": "codeguardian:filename",
+          "value": "llama-b13842-bin-ubuntu-arm64.tar.gz"
+        },
+        {
+          "name": "codeguardian:size-bytes",
+          "value": "20345409"
+        },
+        {
+          "name": "codeguardian:usage",
+          "value": "downloaded once on user request; SHA-256 verified"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "llama.cpp-b13842-llama-b13842-bin-ubuntu-vulkan-x64.tar.gz",
+      "name": "llama.cpp (llama-server)",
+      "version": "b13842",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0a772665022f125b53fbbdbeec3c20e70b6cc033e94c3af75eddfba43e530495"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13842/llama-b13842-bin-ubuntu-vulkan-x64.tar.gz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "codeguardian:platform",
+          "value": "Linux x86_64"
+        },
+        {
+          "name": "codeguardian:filename",
+          "value": "llama-b13842-bin-ubuntu-vulkan-x64.tar.gz"
+        },
+        {
+          "name": "codeguardian:size-bytes",
+          "value": "33124405"
+        },
+        {
+          "name": "codeguardian:usage",
+          "value": "downloaded once on user request; SHA-256 verified"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "llama.cpp-b13842-llama-b13842-bin-ubuntu-x64.tar.gz",
+      "name": "llama.cpp (llama-server)",
+      "version": "b13842",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "77d2cc20229571c4cbd219449eff19c3e3cd19bb414bff5e78327c066fbe22f4"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13842/llama-b13842-bin-ubuntu-x64.tar.gz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "codeguardian:platform",
+          "value": "Linux x86_64"
+        },
+        {
+          "name": "codeguardian:filename",
+          "value": "llama-b13842-bin-ubuntu-x64.tar.gz"
+        },
+        {
+          "name": "codeguardian:size-bytes",
+          "value": "24914138"
+        },
+        {
+          "name": "codeguardian:usage",
+          "value": "downloaded once on user request; SHA-256 verified"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "llama.cpp-b13842-llama-b13842-bin-win-cpu-arm64.zip",
+      "name": "llama.cpp (llama-server)",
+      "version": "b13842",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "58402f7eb2f2d41374ec484c44fc3639dd8ff459cd7545ee18432ba3fd997660"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13842/llama-b13842-bin-win-cpu-arm64.zip"
+        }
+      ],
+      "properties": [
+        {
+          "name": "codeguardian:platform",
+          "value": "Windows ARM64"
+        },
+        {
+          "name": "codeguardian:filename",
+          "value": "llama-b13842-bin-win-cpu-arm64.zip"
+        },
+        {
+          "name": "codeguardian:size-bytes",
+          "value": "15666353"
+        },
+        {
+          "name": "codeguardian:usage",
+          "value": "downloaded once on user request; SHA-256 verified"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "llama.cpp-b13842-llama-b13842-bin-win-cpu-x64.zip",
+      "name": "llama.cpp (llama-server)",
+      "version": "b13842",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a6c9d4ab72451987e386e99ea1c44e8770eff8ae1593cbfd57e2b52ec0691a01"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13842/llama-b13842-bin-win-cpu-x64.zip"
+        }
+      ],
+      "properties": [
+        {
+          "name": "codeguardian:platform",
+          "value": "Windows AMD64"
+        },
+        {
+          "name": "codeguardian:filename",
+          "value": "llama-b13842-bin-win-cpu-x64.zip"
+        },
+        {
+          "name": "codeguardian:size-bytes",
+          "value": "27846331"
+        },
+        {
+          "name": "codeguardian:usage",
+          "value": "downloaded once on user request; SHA-256 verified"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "llama.cpp-b13842-llama-b13842-bin-win-vulkan-x64.zip",
+      "name": "llama.cpp (llama-server)",
+      "version": "b13842",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b1c734dc22d56592f142b4632a7d6d7e8ad6f9c597006472ff2661998d2c9d17"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13842/llama-b13842-bin-win-vulkan-x64.zip"
+        }
+      ],
+      "properties": [
+        {
+          "name": "codeguardian:platform",
+          "value": "Windows AMD64"
+        },
+        {
+          "name": "codeguardian:filename",
+          "value": "llama-b13842-bin-win-vulkan-x64.zip"
+        },
+        {
+          "name": "codeguardian:size-bytes",
+          "value": "31263475"
+        },
+        {
+          "name": "codeguardian:usage",
+          "value": "downloaded once on user request; SHA-256 verified"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model-lite",
+      "name": "Qwen2.5-Coder 3B Instruct (Q4_K_M)",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct-GGUF/resolve/main/qwen2.5-coder-3b-instruct-q4_k_m.gguf"
+        }
+      ],
+      "properties": [
+        {
+          "name": "codeguardian:tier",
+          "value": "lite"
+        },
+        {
+          "name": "codeguardian:size-bytes",
+          "value": "2104932800"
+        },
+        {
+          "name": "codeguardian:usage",
+          "value": "downloaded once on user request; SHA-256 verified"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model-pro",
+      "name": "Qwen3-Coder 30B-A3B Instruct (Q4_K_M)",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fadc3e5f8d42bf7e894a785b05082e47daee4df26680389817e2093056f088ad"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/main/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf"
+        }
+      ],
+      "properties": [
+        {
+          "name": "codeguardian:tier",
+          "value": "pro"
+        },
+        {
+          "name": "codeguardian:size-bytes",
+          "value": "18556689568"
+        },
+        {
+          "name": "codeguardian:usage",
+          "value": "downloaded once on user request; SHA-256 verified"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model-standard",
+      "name": "Qwen2.5-Coder 7B Instruct (Q4_K_M)",
+      "scope": "optional",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/main/qwen2.5-coder-7b-instruct-q4_k_m.gguf"
+        }
+      ],
+      "properties": [
+        {
+          "name": "codeguardian:tier",
+          "value": "standard"
+        },
+        {
+          "name": "codeguardian:size-bytes",
+          "value": "4683073536"
+        },
+        {
+          "name": "codeguardian:usage",
+          "value": "downloaded once on user request; SHA-256 verified"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/colorama@0.4.6",
+      "name": "colorama",
+      "version": "0.4.6",
+      "scope": "excluded",
+      "purl": "pkg:pypi/colorama@0.4.6",
+      "properties": [
+        {
+          "name": "codeguardian:usage",
+          "value": "development and CI only; not shipped"
+        },
+        {
+          "name": "codeguardian:environment-marker",
+          "value": "s"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/iniconfig@2.3.0",
+      "name": "iniconfig",
+      "version": "2.3.0",
+      "scope": "excluded",
+      "purl": "pkg:pypi/iniconfig@2.3.0",
+      "properties": [
+        {
+          "name": "codeguardian:usage",
+          "value": "development and CI only; not shipped"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f631c04d2c48c52b84d0d0549c99ff3859c98df65b3101406327ecc7d53fbf12"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/packaging@26.3",
+      "name": "packaging",
+      "version": "26.3",
+      "scope": "excluded",
+      "purl": "pkg:pypi/packaging@26.3",
+      "properties": [
+        {
+          "name": "codeguardian:usage",
+          "value": "development and CI only; not shipped"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pluggy@1.6.0",
+      "name": "pluggy",
+      "version": "1.6.0",
+      "scope": "excluded",
+      "purl": "pkg:pypi/pluggy@1.6.0",
+      "properties": [
+        {
+          "name": "codeguardian:usage",
+          "value": "development and CI only; not shipped"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e920276dd6813095e9377c0bc5566d94c932c33b27a3e3945d8389c374dd4746"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pygments@2.20.0",
+      "name": "Pygments",
+      "version": "2.20.0",
+      "scope": "excluded",
+      "purl": "pkg:pypi/pygments@2.20.0",
+      "properties": [
+        {
+          "name": "codeguardian:usage",
+          "value": "development and CI only; not shipped"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "81a9e26dd42fd28a23a2d169d86d7ac03b46e2f8b59ed4698fb4785f946d0176"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/pytest@9.1.1",
+      "name": "pytest",
+      "version": "9.1.1",
+      "scope": "excluded",
+      "purl": "pkg:pypi/pytest@9.1.1",
+      "properties": [
+        {
+          "name": "codeguardian:usage",
+          "value": "development and CI only; not shipped"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "37a86b45efb9a47a61a36449063e8e18d0cab3161329fc099eb21783169c4f0c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/ruff@0.17.8",
+      "name": "ruff",
+      "version": "0.17.8",
+      "scope": "excluded",
+      "purl": "pkg:pypi/ruff@0.17.8",
+      "properties": [
+        {
+          "name": "codeguardian:usage",
+          "value": "development and CI only; not shipped"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2d0b10cb54b8b27767f1d1e4380be7073e35782706b8558b647f06d81769182b"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "32e7799f9786c9247209890d60192fb13a79dba6fbf3563b4fa36e045e46ec4e"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "4df43606bfb61b83e832f78b561b77b9906e4204699ed55e56b0c5ad1fa7fb4b"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "50575bffb2dca4d030675804713f9530aa96d5051af66311d42e5d791c80fdbe"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "587f1062e2ad0edcee1531ec91658b4fc2380c3773c7ea94db4a4d9348002efe"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "5f911a0f292b81f9c22c5f1631e8aae7eca27a504297a49215af2eb42282bfbd"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "6dc7334818f4479f68919e4e18ecc4c17915738c738b7d3124724b64356213f0"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "7e7c2dfccb55165da4030be2bef959aaf5e5d80aa8b4e47c6d37089ef3fcf909"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "8113402adfdac5d658656755bc8c56f457d28a9396aa6668c97d14df7f6a46d2"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "905fbc444636ab1625d9344b7a73053224a1012d18341d589cdce69b8f924c04"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "94fd372d8e90cb23893354cc2225efcc36620659b7ecbb3c993d16c1ef1c0dae"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "9c84f91cdd882f8ac036c1fb18f9db3dd22f4dd7c8bb3cb293269a2c11aca71c"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "a075991ca59c12f20d78c89e4e461449ef91e5eb723d62aa8a471caaa753c35c"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "c7bd5ecaa7d7546b337e0219be60a935b1bb9ef390fa337c7879b691bc022824"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "c868910abb6414d441e2fd2107c26ab535f54989c9801db3779b15a4a35f92df"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "e38042321446dd24bd5204cab6aac498f01565ee4710d84c0ffaa1bc092a8a24"
+        },
+        {
+          "alg": "SHA-256",
+          "content": "fa99ad7d33d49ef792889959f9916ca37cf4ad87f5b796a36ab0dbd3c31c1e40"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/setuptools@84.2.1",
+      "name": "setuptools",
+      "version": "84.2.1",
+      "scope": "excluded",
+      "purl": "pkg:pypi/setuptools@84.2.1",
+      "properties": [
+        {
+          "name": "codeguardian:usage",
+          "value": "development and CI only; not shipped"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/wheel@0.48.0",
+      "name": "wheel",
+      "version": "0.48.0",
+      "scope": "excluded",
+      "purl": "pkg:pypi/wheel@0.48.0",
+      "properties": [
+        {
+          "name": "codeguardian:usage",
+          "value": "development and CI only; not shipped"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "pyinstaller-build-tool",
+      "name": "PyInstaller",
+      "scope": "excluded",
+      "properties": [
+        {
+          "name": "codeguardian:usage",
+          "value": "build tool for release executables; its bootloader is part of the shipped binary"
+        },
+        {
+          "name": "codeguardian:pinning",
+          "value": "NOT pinned in .github/workflows/release.yml yet; version intentionally omitted rather than invented"
+        }
+      ]
+    },
+    {
+      "type": "platform",
+      "bom-ref": "python-runtime",
+      "name": "Python",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "codeguardian:requires-python",
+          "value": ">=3.11"
+        },
+        {
+          "name": "codeguardian:usage",
+          "value": "standard library only; bundled into release executables by PyInstaller (Python 3.12 in CI)"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:pypi/codeguardian-review@2.0.0",
+      "dependsOn": [
+        "python-runtime"
+      ]
+    }
+  ]
+}

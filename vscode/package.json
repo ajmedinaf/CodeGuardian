@@ -1,0 +1,105 @@
+{
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "bugs": {
+    "url": "https://github.com/ajmedinaf/CodeGuardian/issues"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "category": "CodeGuardian",
+        "command": "codeguardian.scanWorkspace",
+        "title": "Scan workspace"
+      },
+      {
+        "category": "CodeGuardian",
+        "command": "codeguardian.openReport",
+        "title": "Open HTML report"
+      },
+      {
+        "category": "CodeGuardian",
+        "command": "codeguardian.reviewWorkspace",
+        "title": "Review workspace (local browser UI)"
+      },
+      {
+        "category": "CodeGuardian",
+        "command": "codeguardian.clearDiagnostics",
+        "title": "Clear diagnostics"
+      }
+    ],
+    "configuration": {
+      "properties": {
+        "codeguardian.command": {
+          "default": "codeguardian",
+          "description": "Command that runs the CodeGuardian CLI. May include arguments, e.g. \"python -m codeguardian\", or a full path if it is not on your PATH. Executed without a shell.",
+          "type": "string"
+        },
+        "codeguardian.reportPath": {
+          "default": "codeguardian-report.html",
+          "description": "Where the HTML report is written, relative to the first workspace root (or absolute).",
+          "type": "string"
+        },
+        "codeguardian.scanArgs": {
+          "default": [],
+          "description": "Extra arguments appended to every `codeguardian scan` invocation, e.g. [\"--findings\", \"results.sarif\"].",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "codeguardian.scanOnSave": {
+          "default": true,
+          "description": "Re-scan the workspace (debounced) whenever a file in it is saved.",
+          "type": "boolean"
+        },
+        "codeguardian.useBaseline": {
+          "default": true,
+          "description": "When .codeguardian-baseline.json exists in a workspace root, pass --baseline so only new findings become diagnostics. The CLI does the filtering.",
+          "type": "boolean"
+        }
+      },
+      "title": "CodeGuardian"
+    }
+  },
+  "description": "Local code review findings in the Problems panel, from the CodeGuardian CLI. Nothing leaves your machine; fixes are only applied when you accept them in the local review UI.",
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.0",
+    "typescript": "^5.4.0"
+  },
+  "displayName": "CodeGuardian",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "homepage": "https://github.com/ajmedinaf/CodeGuardian",
+  "keywords": [
+    "code review",
+    "security",
+    "static analysis",
+    "local-first",
+    "baseline"
+  ],
+  "license": "MIT",
+  "main": "./out/extension.js",
+  "name": "codeguardian",
+  "publisher": "codeguardian-placeholder",
+  "repository": {
+    "directory": "vscode",
+    "type": "git",
+    "url": "https://github.com/ajmedinaf/CodeGuardian.git"
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "package": "vsce package",
+    "test": "npm run compile && node --test out/parse.test.js",
+    "vscode:prepublish": "npm run compile",
+    "watch": "tsc -watch -p ./"
+  },
+  "version": "0.1.0"
+}

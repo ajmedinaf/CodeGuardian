@@ -1,4 +1,10 @@
-"""Loopback-only web app. Every write requires the per-launch token and origin."""
+"""Loopback-only web app. Every write requires the per-launch token and origin.
+
+The token is never served by this server: it only exists in the launch URL
+printed in the user's terminal (and passed to the browser), so another local
+user or process that can reach the loopback port cannot fetch the page and
+learn it. The page moves it into sessionStorage and strips it from the URL.
+"""
 
 from __future__ import annotations
 
@@ -41,9 +47,17 @@ class Server(ThreadingHTTPServer):
         # Plain HTTP on the loopback interface; nothing leaves the machine.
         return f"http://127.0.0.1:{self.server_address[1]}"  # NOSONAR
 
+    @property
+    def url(self) -> str:
+        """Launch URL carrying the token; only for the user's terminal/browser."""
+        return f"{self.origin}/?token={self.token}"
+
 
 class Handler(BaseHTTPRequestHandler):
     server: Server
+    # Bound how long a connection may drip-feed a request (slow-loris);
+    # ThreadingHTTPServer would otherwise keep the thread forever.
+    timeout = 30
 
     def log_message(self, *args) -> None:
         pass  # request lines can reveal file names; stay quiet
@@ -75,11 +89,9 @@ class Handler(BaseHTTPRequestHandler):
         if path in ASSETS:
             name, content_type = ASSETS[path]
             body = resources.files("codeguardian").joinpath("ui", name).read_bytes()
-            if name == "index.html":
-                body = body.replace(b"__TOKEN__", self.server.token.encode())
             return self._send(200, body, content_type)
         if not self._authorized():
-            return self._json(403, {"error": "Reload the page"})
+            return self._json(403, {"error": "Open the address printed in the terminal"})
         if path == "/api/state":
             return self._json(200, self.server.project.state())
         if path == "/api/report.html":
@@ -94,7 +106,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:  # noqa: N802
         if (not self._local() or self.headers.get("Origin") != self.server.origin
                 or not self._authorized()):
-            return self._json(403, {"error": "Reload the page"})
+            return self._json(403, {"error": "Open the address printed in the terminal"})
         try:
             length = int(self.headers.get("Content-Length", "0"))
             kind = self.headers.get_content_type()
